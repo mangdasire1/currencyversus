@@ -28,11 +28,11 @@ for (let y = 2005; y <= 2026; y++) {
 }
 const rows: YearRow[] = yearlyRows(euro, "USD", "TRY", new Date("2026-11-25T12:00:00Z"))
 
-test("by-year: six pairs in English, two of them in Turkish, at the agreed addresses", () => {
+test("by-year: seven pairs in English, two of them in Turkish, at the agreed addresses", () => {
   assert.deepEqual(YEARLY_PAIRS.map((p) => yearlyPath(p.base, p.target)), [
-    "/usd-vs-try/by-year/", "/eur-vs-try/by-year/", "/usd-vs-eur/by-year/", "/eur-vs-gbp/by-year/", "/eur-vs-chf/by-year/", "/usd-vs-jpy/by-year/",
+    "/usd-vs-try/by-year/", "/eur-vs-try/by-year/", "/usd-vs-eur/by-year/", "/eur-vs-usd/by-year/", "/eur-vs-gbp/by-year/", "/eur-vs-chf/by-year/", "/usd-vs-jpy/by-year/",
   ])
-  assert.deepEqual(yearlySlugs(), ["usd-vs-try", "eur-vs-try", "usd-vs-eur", "eur-vs-gbp", "eur-vs-chf", "usd-vs-jpy"])
+  assert.deepEqual(yearlySlugs(), ["usd-vs-try", "eur-vs-try", "usd-vs-eur", "eur-vs-usd", "eur-vs-gbp", "eur-vs-chf", "usd-vs-jpy"])
   assert.deepEqual(TR_YEARLY_PAIRS, [
     { tr: "/tr/dolar-tl/yillara-gore/", en: "/usd-vs-try/by-year/" },
     { tr: "/tr/euro-tl/yillara-gore/", en: "/eur-vs-try/by-year/" },
@@ -175,12 +175,12 @@ test("by-year: pages, CSV and images are routes of their own; linked from the pa
   assert.match(read("app", "(tr)", "tr", "page.tsx"), /\{TR_YEARLY_PAIRS\.map\(\(p\) => \(\s*<li key=\{p\.tr\}>\s*<Link href=\{p\.tr\}/)
 })
 
-test("by-year: the eight pages in the sitemap, the CSV files not; checked by verify-by-year in every build", () => {
+test("by-year: the nine pages in the sitemap, the CSV files not; checked by verify-by-year in every build", () => {
   const root = path.join(here, "..", "..")
   const sitemap = fs.readFileSync(path.join(root, "scripts", "sitemap-lastmod.mjs"), "utf8")
   assert.match(sitemap, /urls\.push\(\.\.\.YEARLY_PAIRS\.map\(\(p\) => yearlyPath\(p\.base, p\.target\)\), \.\.\.TR_YEARLY_PAIRS\.map\(\(p\) => p\.tr\)\)/)
   assert.doesNotMatch(sitemap, /yearlyCsvPath|\.csv/)
-  assert.equal(YEARLY_PAIRS.length + TR_YEARLY_PAIRS.length, 8)
+  assert.equal(YEARLY_PAIRS.length + TR_YEARLY_PAIRS.length, 9)
   const build = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).scripts
   assert.match(build.build, /npm run verify:by-year &&/)
   assert.equal(build["verify:by-year"], "node scripts/verify-by-year.mjs")

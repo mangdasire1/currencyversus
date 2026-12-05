@@ -1,6 +1,6 @@
 // By-year pages in out/ (task C2). Fails the build on any problem.
 //
-// For each of the eight pages (src/lib/by-year.ts):
+// For each of the nine pages (src/lib/by-year.ts):
 // - every year from the pair's first to the current one has its row in the
 //   static HTML, newest first, the current year labelled as year to date;
 // - the chart line is in the static HTML, one point per year;
@@ -28,6 +28,7 @@ const PAGES = [
   { en: "/usd-vs-try/by-year/", tr: "/tr/dolar-tl/yillara-gore/", base: "USD", target: "TRY", first: 2005, trPair: "/tr/dolar-tl/", trName: "Dolar/TL" },
   { en: "/eur-vs-try/by-year/", tr: "/tr/euro-tl/yillara-gore/", base: "EUR", target: "TRY", first: 2005, trPair: "/tr/euro-tl/", trName: "Euro/TL" },
   { en: "/usd-vs-eur/by-year/", base: "USD", target: "EUR", first: 1999 },
+  { en: "/eur-vs-usd/by-year/", base: "EUR", target: "USD", first: 1999 },
   { en: "/eur-vs-gbp/by-year/", base: "EUR", target: "GBP", first: 1999 },
   { en: "/eur-vs-chf/by-year/", base: "EUR", target: "CHF", first: 1999 },
   { en: "/usd-vs-jpy/by-year/", base: "USD", target: "JPY", first: 1999 },
