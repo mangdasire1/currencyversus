@@ -7,7 +7,7 @@ import { YearlyView } from "@/components/yearly/YearlyView"
 import { PV, MONO, SANS } from "@/components/pilot/palette"
 import { getBuildTimeYearly } from "@/lib/build-data"
 import { yearlySlugs, yearlyPairBySlug, yearlyPath, yearlyTitleEn, yearlyH1En, yearlyDescriptionEn, yearlyCrumbsEn } from "@/lib/by-year"
-import { alternatesFor, languageLinkFor } from "@/lib/tr-pages"
+import { alternatesFor, languageLinksFor } from "@/lib/i18n-pages"
 import { yearlyCardFor } from "@/lib/share-image"
 import { OG_SIZE } from "@/lib/og-card"
 
@@ -47,7 +47,7 @@ export default async function ByYearPage({ params }: { params: Promise<{ pair: s
   const rows = await getBuildTimeYearly(p.base, p.target)
   return (
     <div className="min-h-screen flex flex-col" style={{ background: PV.bg, color: PV.text, ...SANS }}>
-      <Header width="max-w-3xl" current="currencies" languageLink={languageLinkFor(yearlyPath(p.base, p.target))} />
+      <Header width="max-w-3xl" current="currencies" languageLinks={languageLinksFor(yearlyPath(p.base, p.target))} />
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 pb-10 flex flex-col gap-8">
         <div className="flex flex-col gap-1">
           <Breadcrumbs crumbs={yearlyCrumbsEn(p.base, p.target)} />

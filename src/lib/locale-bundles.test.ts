@@ -1,0 +1,79 @@
+// A language's words load only on its own pages (task C7-0). The browser code
+// of the English pages starts at the client components ("use client") outside
+// the language folders; nothing they import, directly or not, may be a
+// module of another language or one holding Turkish text. The built pages
+// are checked too, after every build (scripts/verify-i18n.mjs); this test
+// names the import that would bring the words in.
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
+const SRC = path.join(ROOT, "src")
+
+const all: string[] = []
+const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.tsx?$/.test(e.name) && !e.name.endsWith(".test.ts")) all.push(p) } }
+walk(SRC)
+const rel = (f: string) => path.relative(SRC, f).replace(/\\/g, "/")
+const code = (f: string) => fs.readFileSync(f, "utf8")
+
+// Folders whose components belong to one language (they may load its text).
+export const LANGUAGE_FOLDERS: Record<string, RegExp> = { tr: /^(components\/tr\/|app\/\(tr\)\/)/ }
+// Modules with another language's words, or with every language's page lists.
+const LANGUAGE_MODULE = /(^|\/)([a-z-]+-(tr|es)|(tr|es)-[a-z-]+|ui-(tr|es))\.tsx?$|^lib\/(i18n-pages|by-year|by-year-text|yearly|og-card|share-image|locale-metadata)\.tsx?$/
+const TURKISH_LETTERS = /["'`][^"'`\n]*[ğışİĞŞ][^"'`\n]*["'`]/
+
+function resolve(from: string, spec: string): string | null {
+  let base: string
+  if (spec.startsWith("@/")) base = path.join(SRC, spec.slice(2))
+  else if (spec.startsWith(".")) base = path.join(path.dirname(from), spec)
+  else return null // a package
+  for (const c of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")]) if (fs.existsSync(c) && fs.statSync(c).isFile()) return c
+  return null
+}
+// Imports that load code in the browser: not `import type`, not type-only exports.
+function imports(f: string): string[] {
+  const s = code(f)
+  const specs = [...s.matchAll(/^\s*(?:import|export)\s+(?!type\s)(?:[^"';]*?\s+from\s+)?["']([^"']+)["']/gm)].map((m) => m[1])
+  return specs.map((x) => resolve(f, x)).filter((x): x is string => x !== null)
+}
+
+// Every module an entry loads, with the import chain that reaches it.
+function reach(entry: string): Map<string, string[]> {
+  const seen = new Map<string, string[]>([[entry, [rel(entry)]]])
+  const queue = [entry]
+  while (queue.length) {
+    const f = queue.shift()!
+    for (const g of imports(f)) if (!seen.has(g)) { seen.set(g, [...seen.get(f)!, rel(g)]); queue.push(g) }
+  }
+  return seen
+}
+
+const isClient = (f: string) => /^\s*["']use client["']/.test(code(f))
+const folderLanguage = (f: string) => Object.entries(LANGUAGE_FOLDERS).find(([, re]) => re.test(rel(f)))?.[0] ?? null
+const shared = all.filter((f) => isClient(f) && folderLanguage(f) === null)
+
+test("the English pages' browser code reaches no other language's module and no Turkish text", () => {
+  assert.ok(shared.length >= 15, `only ${shared.length} shared client components found`)
+  for (const name of ["components/pilot/PairChart.tsx", "components/pilot/TwoDatesTool.tsx", "components/MetalUnitConverter.tsx", "app/(en)/[pair]/PilotPairPageClient.tsx", "app/(en)/HomeClient.tsx"]) {
+    assert.ok(shared.some((f) => rel(f) === name), `${name} is not seen as a shared client component`)
+  }
+  const problems: string[] = []
+  for (const entry of shared) {
+    for (const [f, chain] of reach(entry)) {
+      if (LANGUAGE_MODULE.test(rel(f))) problems.push(`${chain.join(" → ")}: a language's module`)
+      else if (TURKISH_LETTERS.test(code(f).replace(/^\s*\/\/.*$/gm, ""))) problems.push(`${chain.join(" → ")}: holds Turkish text`)
+    }
+  }
+  assert.deepEqual([...new Set(problems)], [])
+})
+
+test("the Turkish components load the Turkish text; the import scan sees it (it would see a leak)", () => {
+  const fx = all.find((f) => rel(f) === "components/tr/TrFxPage.tsx")!
+  const reached = [...reach(fx).keys()].map(rel)
+  for (const m of ["lib/ui-tr.ts", "lib/format-tr.ts", "lib/pilot-format-tr.ts", "lib/history-table-tr.ts", "components/pilot/PairChart.tsx"]) assert.ok(reached.includes(m), m)
+  assert.ok(LANGUAGE_MODULE.test("lib/ui-tr.ts") && LANGUAGE_MODULE.test("lib/format-es.ts") && LANGUAGE_MODULE.test("lib/tr-pages.ts") && !LANGUAGE_MODULE.test("lib/format.ts"))
+  assert.ok(TURKISH_LETTERS.test(code(path.join(SRC, "lib", "ui-tr.ts"))))
+})

@@ -5,8 +5,9 @@ import type { ShareImageDownload } from "@/components/ShareImageLink"
 import { CURRENCIES } from "@/lib/currencies"
 import { getInitialRateData, getBuildTimeMetalPrice, getBuildTimeHistory, getBuildTimeChart } from "@/lib/build-data"
 import { getFAQSchema } from "@/lib/structured-data"
-import { routeCatalog, METAL_SLUGS, isValidPairRoute, codeToSlug } from "@/lib/routes"
-import { alternatesFor } from "@/lib/tr-pages"
+import { routeCatalog, METAL_SLUGS, isValidPairRoute, codeToSlug, pairPath } from "@/lib/routes"
+import { yearlyPair, yearlyPath } from "@/lib/by-year"
+import { alternatesFor, languageLinksFor } from "@/lib/i18n-pages"
 import { METALS } from "@/lib/metals"
 import { PilotPairPageClient } from "./PilotPairPageClient"
 import { MetalPageClient } from "./MetalPageClient"
@@ -180,6 +181,8 @@ export default async function PairPage({
           chart={chart}
           builtAt={new Date().toISOString()}
           shareImage={shareImage}
+          languageLinks={languageLinksFor(pairPath(base, target))}
+          yearlyHref={yearlyPair(base, target) ? yearlyPath(base, target) : null}
         />
       </>
     )
@@ -229,6 +232,7 @@ export default async function PairPage({
       initialUsdToTargetRate={initialUsdToTargetRate}
       initialFxDate={target === "USD" ? null : (usdRateData?.date ?? null)}
       shareImage={shareImage}
+      languageLinks={languageLinksFor(pairPath(metal, target))}
     />
   )
 }

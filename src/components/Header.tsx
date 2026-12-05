@@ -1,8 +1,7 @@
 import Link from "next/link"
 import { TrendingUp } from "lucide-react"
 import { PV } from "./pilot/palette"
-import { TR_HOME, TR_NAV } from "@/lib/tr-pages"
-import type { LanguageLink } from "@/lib/tr-pages"
+import type { LanguageLink } from "@/lib/i18n-pages"
 
 // The site header, on every page: the logo (a link home) and the main menu —
 // Currencies, Metals, Method — as plain <a href> in the static HTML.
@@ -12,10 +11,12 @@ import type { LanguageLink } from "@/lib/tr-pages"
 // - On narrow screens the menu wraps to its own row under the logo; no menu
 //   script, every link at least 44 px tall.
 // - The section the page belongs to is marked with aria-current.
-// - Turkish pages (lang="tr") get the Turkish menu (src/lib/tr-pages.ts) and
-//   a logo that leads to the Turkish home.
-// - A page with a version in the other language shows a link to it, last in
-//   the menu row, named in that language and marked with its lang.
+// - Pages in another language hand in their menu, its name and their home
+//   (e.g. TR_HEADER, src/lib/tr-pages.ts): the logo leads to that home. The
+//   English menu is the default, so no other language's words are needed here.
+// - A page with versions in other languages shows a link to each, last in
+//   the menu row, named in that language and marked with its lang
+//   (languageLinksFor, src/lib/i18n-pages.ts, computed by the page on the server).
 //
 // No source label here: the footers name the sources (ECB via Frankfurter,
 // gold-api.com for metals).
@@ -26,6 +27,11 @@ export const NAV = [
 ] as const
 
 export type NavKey = (typeof NAV)[number]["key"]
+export interface NavItem {
+  key: string
+  href: string
+  label: string
+}
 
 // The content column each page uses (its <main> max width).
 export type HeaderWidth = "max-w-6xl" | "max-w-4xl" | "max-w-3xl"
@@ -33,18 +39,21 @@ export type HeaderWidth = "max-w-6xl" | "max-w-4xl" | "max-w-3xl"
 export function Header({
   width = "max-w-6xl",
   current,
-  lang = "en",
-  languageLink = null,
+  nav = NAV,
+  home = "/",
+  navLabel = "Main",
+  languageLinks = [],
 }: {
   width?: HeaderWidth
-  current?: NavKey
-  lang?: "en" | "tr"
-  languageLink?: LanguageLink | null
+  current?: string // the key of the page's section in `nav`
+  nav?: readonly NavItem[]
+  home?: string
+  navLabel?: string
+  languageLinks?: readonly LanguageLink[]
 }) {
-  const nav = lang === "tr" ? TR_NAV : NAV
   return (
     <header className={`relative z-10 w-full ${width} mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-x-6`}>
-      <Link href={lang === "tr" ? TR_HOME.tr : "/"} className="flex items-center gap-2 min-h-[44px]">
+      <Link href={home} className="flex items-center gap-2 min-h-[44px]">
         <span className="flex items-center justify-center w-8 h-8 rounded-lg" style={{ background: PV.raised, border: `1px solid ${PV.border}` }}>
           <TrendingUp className="w-4 h-4" style={{ color: PV.accentText }} aria-hidden="true" />
         </span>
@@ -52,7 +61,7 @@ export function Header({
           Currency<span style={{ color: PV.accentText }}>Versus</span>
         </span>
       </Link>
-      <nav aria-label={lang === "tr" ? "Ana menü" : "Main"} className="w-full sm:w-auto -mx-3">
+      <nav aria-label={navLabel} className="w-full sm:w-auto -mx-3">
         <ul className="flex items-center">
           {nav.map(({ key, href, label }) => (
             <li key={key}>
@@ -66,20 +75,20 @@ export function Header({
               </Link>
             </li>
           ))}
-          {languageLink && (
-            <li>
+          {languageLinks.map((link) => (
+            <li key={link.lang}>
               {/* another root layout: a full page load either way, so a plain <a> */}
               <a
-                href={languageLink.href}
-                hrefLang={languageLink.lang}
-                lang={languageLink.lang}
+                href={link.href}
+                hrefLang={link.lang}
+                lang={link.lang}
                 className="inline-flex items-center min-h-[44px] min-w-[44px] px-3 text-sm underline underline-offset-4"
                 style={{ color: PV.dim }}
               >
-                {languageLink.label}
+                {link.label}
               </a>
             </li>
-          )}
+          ))}
         </ul>
       </nav>
     </header>

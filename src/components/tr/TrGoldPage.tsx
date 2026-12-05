@@ -7,6 +7,7 @@ import type { WeightUnit } from "@/lib/metal-units"
 import { trUtcTime, trDateShort } from "@/lib/format-tr"
 import type { ExchangeRate } from "@/lib/types"
 import { MetalUnitConverter } from "@/components/MetalUnitConverter"
+import { TR_METAL_CONVERTER } from "@/lib/ui-tr"
 import { PV, MONO } from "@/components/pilot/palette"
 import { TrStaleNote } from "./TrStaleNote"
 
@@ -45,7 +46,7 @@ export function TrGoldPage({ target, initialOzPriceUsd, initialPriceTime, initia
         pricePerTroyOunce={perOz.rate}
         significant={significant}
         status={perOz.status === "loading" ? "Fiyat yükleniyor…" : perOz.rate === null ? "Fiyat şu anda alınamıyor." : null}
-        locale="tr"
+        text={TR_METAL_CONVERTER}
         initialUnit={initialUnit}
         resultNote={
           <>

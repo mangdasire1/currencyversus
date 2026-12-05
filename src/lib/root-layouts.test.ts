@@ -37,3 +37,16 @@ test("global 404: the same document, metadata and content, enabled in next.confi
   assert.match(build, /^next build && .*npm run verify:404 &&/)
   assert.ok(fs.existsSync(path.join(ROOT, "scripts", "verify-404.mjs")))
 })
+
+test("every other language: its own route group and root layout, with its <html lang> and Open Graph locale (task C7-0)", async () => {
+  const { LOCALES, OG_LOCALE } = await import("./i18n.ts")
+  for (const lang of LOCALES.filter((l) => l !== "en")) {
+    const layout = read(APP, `(${lang})`, "layout.tsx")
+    assert.ok(layout.includes(`export const metadata: Metadata = localeLayoutMetadata("${lang}");`), lang)
+    assert.ok(layout.includes(`<SiteDocument lang="${lang}" webAppSchema={false}>`), lang)
+    assert.match(OG_LOCALE[lang as keyof typeof OG_LOCALE], /^[a-z]{2}_[A-Z]{2}$/, lang)
+    // its pages live under /<lang>/ only: no route of the group outside that folder
+    for (const e of fs.readdirSync(path.join(APP, `(${lang})`))) assert.ok(e === lang || e === "layout.tsx", `(${lang})/${e}`)
+  }
+  assert.ok(!fs.existsSync(path.join(APP, "(en)", "tr")), "a Turkish folder in the English group")
+})

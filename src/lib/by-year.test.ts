@@ -12,7 +12,8 @@ import {
 import { yearlyText } from "./by-year-text.ts"
 import { yearlyRows } from "./yearly.ts"
 import type { DailyEuroRates, YearRow } from "./yearly.ts"
-import { hreflangFor, alternatesFor, languageLinkFor, trCrumbs, TR_YEARLY_PAIRS, TR_PAIRS } from "./tr-pages.ts"
+import { trCrumbs, TR_YEARLY_PAIRS, TR_PAIRS } from "./tr-pages.ts"
+import { hreflangFor, alternatesFor, languageLinksFor } from "./i18n-pages.ts"
 import { yearlyCard, trYearlyCard } from "./og-card.ts"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -68,10 +69,10 @@ test("by-year: hreflang both ways for the two pairs with a Turkish page only", (
   assert.deepEqual(alternatesFor("/eur-vs-try/by-year/").languages?.tr, `${SITE}/tr/euro-tl/yillara-gore/`)
   for (const p of ["/usd-vs-eur/by-year/", "/eur-vs-gbp/by-year/", "/eur-vs-chf/by-year/", "/usd-vs-jpy/by-year/"]) {
     assert.deepEqual(alternatesFor(p), { canonical: `${SITE}${p}` }, p)
-    assert.equal(languageLinkFor(p), null, p)
+    assert.deepEqual(languageLinksFor(p), [], p)
   }
-  assert.deepEqual(languageLinkFor("/usd-vs-try/by-year/"), { href: "/tr/dolar-tl/yillara-gore/", label: "Türkçe", lang: "tr" })
-  assert.deepEqual(languageLinkFor("/tr/euro-tl/yillara-gore/"), { href: "/eur-vs-try/by-year/", label: "English", lang: "en" })
+  assert.deepEqual(languageLinksFor("/usd-vs-try/by-year/"), [{ href: "/tr/dolar-tl/yillara-gore/", label: "Türkçe", lang: "tr" }])
+  assert.deepEqual(languageLinksFor("/tr/euro-tl/yillara-gore/"), [{ href: "/eur-vs-try/by-year/", label: "English", lang: "en" }])
 })
 
 test("by-year: figures rounded only for display, to the ECB's significant digits, no thousands separator", () => {
@@ -163,7 +164,9 @@ test("by-year: pages, CSV and images are routes of their own; linked from the pa
     assert.match(read("app", "(tr)", "tr", s, "yillara-gore", "share.png", "route.tsx"), new RegExp(`trYearlyShareImage\\("/tr/${s}/yillara-gore/"\\)`))
   }
   // pair page → by-year
-  assert.match(read("app", "(en)", "[pair]", "PilotPairPageClient.tsx"), /\{yearlyPair\(base, target\) && \(\s*<p[^>]*>\s*<Link href=\{yearlyPath\(base, target\)\}/)
+  // (the server decides, so the English pages' JavaScript does not hold the by-year list and its Turkish names)
+  assert.match(read("app", "(en)", "[pair]", "page.tsx"), /yearlyHref=\{yearlyPair\(base, target\) \? yearlyPath\(base, target\) : null\}/)
+  assert.match(read("app", "(en)", "[pair]", "PilotPairPageClient.tsx"), /\{yearlyHref && \(\s*<p[^>]*>\s*<Link href=\{yearlyHref\}/)
   assert.match(read("components", "tr", "TrFxPage.tsx"), /\{yearlyPairByTrPath\(`\$\{path\}yillara-gore\/`\) && \(\s*<p[^>]*>\s*<Link href=\{`\$\{path\}yillara-gore\/`\}/)
   // by-year → pair page
   assert.match(read("components", "yearly", "YearlyView.tsx"), /<Link href=\{tr \? pair\.tr!\.pairPath : pairPath\(base, target\)\}/)
@@ -199,7 +202,7 @@ test("by-year: table newest first in the static HTML, scrolling inside its own b
   assert.match(view, /<div className="relative overflow-x-auto rounded-xl"[^>]*>\s*<table className="w-full min-w-\[640px\]/)
   assert.match(view, /\{newestFirst\(rows\)\.map\(\(r\) => \{\s*const c = yearCells\(r\)/)
   assert.match(view, /const g = chartGeometry\(points, BOX\)/)
-  assert.match(view, /<Direction value=\{c\.changePct\} locale=\{lang\} \/>/)
+  assert.match(view, /<Direction value=\{c\.changePct\} text=\{tr \? TR_DIRECTION : undefined\} \/>/)
   // text in the table in `dim`, never `faint`: a row's 1px line is drawn inside the
   // cells, and faint on that line is 4.35:1 (measured at 414 px), dim 5.53:1
   const table = view.slice(view.indexOf("<table"), view.indexOf("</table>"))

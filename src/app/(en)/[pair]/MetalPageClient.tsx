@@ -2,8 +2,7 @@
 
 import { Header } from "@/components/Header"
 import { metalCrumbs } from "@/lib/breadcrumbs"
-import { pairPath } from "@/lib/routes"
-import { languageLinkFor } from "@/lib/tr-pages"
+import type { LanguageLink } from "@/lib/i18n-pages"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { useConversionInputs } from "@/hooks/useConversion"
 import { MetalUnitConverter } from "@/components/MetalUnitConverter"
@@ -31,6 +30,8 @@ interface MetalPageClientProps {
   initialUsdToTargetRate: number | null
   initialFxDate: string | null
   shareImage: ShareImageDownload
+  // links to this page in other languages, from the server (i18n-pages.ts)
+  languageLinks: LanguageLink[]
 }
 
 export function MetalPageClient({
@@ -41,6 +42,7 @@ export function MetalPageClient({
   initialUsdToTargetRate,
   initialFxDate,
   shareImage,
+  languageLinks,
 }: MetalPageClientProps) {
   // Build-time FX seed (USD→target) so the first paint has a price.
   const initialFx: ExchangeRate | null =
@@ -90,7 +92,7 @@ export function MetalPageClient({
     <>
       {/* Plain surface: no decorative background behind prices and text (Phase 8) */}
       <div className="plain-page relative z-10 min-h-screen flex flex-col">
-        <Header width="max-w-6xl" current="metals" languageLink={languageLinkFor(pairPath(metal, target))} />
+        <Header width="max-w-6xl" current="metals" languageLinks={languageLinks} />
 
         <main className="flex-1 container mx-auto px-4 py-6 max-w-6xl">
           <div className="flex flex-col gap-6">

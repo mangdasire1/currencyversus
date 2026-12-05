@@ -1,6 +1,6 @@
 import { getBuildTimeMetalPrice, getInitialRateData, getBuildTimeHistory, getBuildTimeChart } from "@/lib/build-data"
 import { HomeClient } from "./HomeClient"
-import { alternatesFor } from "@/lib/tr-pages"
+import { alternatesFor, languageLinksFor } from "@/lib/i18n-pages"
 import type { Metadata } from "next"
 
 // hreflang en/tr/x-default with the Turkish home (/tr/). Here, not in
@@ -44,6 +44,7 @@ export default async function Page() {
       initialDate={rateData?.date ?? null}
       initialHistory={history}
       initialChart={chart}
+      languageLinks={languageLinksFor("/")}
     />
   )
 }

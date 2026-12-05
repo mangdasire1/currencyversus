@@ -6,20 +6,8 @@
 
 import { trNumber, trDateShort } from "./format-tr.ts"
 import { trCurrencyName, TR_PERIOD_SHORT, TR_SAVED_DATA } from "./pilot-format-tr.ts"
-
-export interface HistoryTableText {
-  heading: string
-  columns: readonly [period: string, then: string, usedDay: string, change: string]
-  now: (label: string | null, date: string | null) => string
-  period: (key: string) => string
-  rate: (en: string) => string // from formatFxRate's text
-  day: (iso: string) => string
-  requested: (iso: string) => string // under the used day, when another was asked for
-  coverage: (iso: string) => string
-  direction: string
-  footnote: string
-  saved: string // the rows are saved ones: a check for newer ones failed
-}
+import { TR_DIRECTION } from "./ui-tr.ts"
+import type { HistoryTableText } from "./ui-text.ts"
 
 // "1 doların", "1 euronun"
 const GENITIVE: Record<string, string> = { USD: "doların", EUR: "euronun" }
@@ -41,6 +29,7 @@ export function trHistoryTableText(base: "USD" | "EUR", target: "TRY"): HistoryT
     // directionNote (pilot-format.ts): no value judgement, only whom it helps
     direction: `Sayının yükselmesi, 1 ${GENITIVE[base]} daha çok ${to} ettiği anlamına gelir: elinde ${from} olan için iyidir, geliri ${to} olan için değil.`,
     saved: TR_SAVED_DATA,
+    change: TR_DIRECTION,
     footnote:
       "“O zaman”, dönemin başladığı gün ya da ondan önceki son iş günü yayımlanan günlük ECB referans kurudur (gün içi seviye değildir). " +
       "“istenen”, hafta sonuna ya da tatile denk geldiği için kuru olmayan tarihi gösterir.",

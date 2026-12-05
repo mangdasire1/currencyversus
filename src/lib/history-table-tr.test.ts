@@ -38,8 +38,9 @@ test("history table wiring: the English component with Turkish text, build-time 
     assert.match(page, /initialHistory=\{history\}/)
   }
   const table = read("components", "pilot", "PilotHistoryTable.tsx")
-  assert.match(table, /<Direction value=\{c\.percentChange\} locale=\{t \? "tr" : "en"\} \/>/) // neutral colours, Turkish percent
+  assert.match(table, /<Direction value=\{c\.percentChange\} text=\{t\?\.change\} \/>/) // neutral colours, Turkish percent
+  assert.match(read("lib", "history-table-tr.ts"), /change: TR_DIRECTION,/)
   // only the type: English pages must not load the Turkish text
-  assert.match(table, /import type \{ HistoryTableText \} from "@\/lib\/history-table-tr"/)
+  assert.match(table, /import type \{ HistoryTableText \} from "@\/lib\/ui-text"/)
   assert.doesNotMatch(table, /import \{[^}]*\} from "@\/lib\/(history-table-tr|format-tr|pilot-format-tr)"/)
 })

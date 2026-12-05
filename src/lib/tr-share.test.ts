@@ -35,6 +35,18 @@ test("image font: next/og's Geist draws every Turkish letter; ₺ is missing and
   assert.deepEqual(missingGlyphs("çğıİöşüÇĞÖŞÜ ▲▼ – · € $ %", font), [])
   assert.deepEqual(missingGlyphs("178.975 ₺", font), ["₺"]) // why the pages and images write "TL"
   assert.deepEqual(missingGlyphs("a b\nc", font), [])
+})
+
+test("image font: the letters of Spanish, Portuguese and French pages (é ñ ç ã õ à ü …); the narrow no-break space is missing and reported", () => {
+  for (const [lang, letters] of [
+    ["es", "áéíóúüñÁÉÍÓÚÜÑ¿¡ºª"],
+    ["pt", "áâãàçéêíóôõúüÁÂÃÀÇÉÊÍÓÔÕÚ"],
+    ["fr", "àâæçéèêëîïôœùûüÿÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ«»’"],
+  ]) assert.deepEqual(missingGlyphs(letters, font), [], lang)
+  assert.deepEqual(missingGlyphs("R$ 5,43 · US$ 1.234,56 · 1 234,56 €", font), []) // no-break space: in the font
+  // French thousands are written with U+202F, which Geist lacks: a card must use
+  // another space, and the check names this one instead of skipping it as a space
+  assert.deepEqual(missingGlyphs("1 234,56 €", font), [" "])
   for (const [name, c] of Object.entries(cards)) assert.deepEqual(missingGlyphs(text(c) + " " + c.alt, font), [], name)
 })
 
@@ -75,10 +87,13 @@ test("wiring: /tr/<page>/share.png for each of the six pages, in og:image and tw
     assert.ok(route.includes(`return trShareImage("${p.tr}")`), p.tr)
     assert.match(route, /export const dynamic = "force-static"/)
   }
-  const meta = fs.readFileSync(path.join(SRC, "lib", "tr-metadata.ts"), "utf8")
+  assert.match(fs.readFileSync(path.join(SRC, "lib", "tr-metadata.ts"), "utf8"), /return localePageMetadata\("tr", path, title, description, card\.alt\)/)
+  assert.match(fs.readFileSync(path.join(SRC, "lib", "i18n.ts"), "utf8"), /tr: "tr_TR"/)
+  // every language's pages: the same metadata (task C7-0)
+  const meta = fs.readFileSync(path.join(SRC, "lib", "locale-metadata.ts"), "utf8")
   assert.match(meta, /url: `\$\{url\}share\.png`/)
-  assert.match(meta, /alt: card\.alt/)
-  assert.match(meta, /openGraph: \{[^}]*locale: "tr_TR"[^}]*images: \[image\] \}/)
+  assert.match(meta, /alt: imageAlt/)
+  assert.match(meta, /openGraph: \{[^}]*locale: OG_LOCALE\[lang\][^}]*images: \[image\] \}/)
   assert.match(meta, /twitter: \{[^}]*images: \[image\] \}/)
   assert.match(meta, /alternates: alternatesFor\(path\)/)
   const share = fs.readFileSync(path.join(SRC, "lib", "share-image.tsx"), "utf8")

@@ -3,7 +3,8 @@ import { Header } from "@/components/Header"
 import type { HeaderWidth } from "@/components/Header"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { PV, SANS } from "@/components/pilot/palette"
-import { trSection, trCrumbs, languageLinkFor, TR_HOME, TR_PAGES } from "@/lib/tr-pages"
+import { trSection, trCrumbs, TR_HOME, TR_PAGES, TR_HEADER } from "@/lib/tr-pages"
+import { languageLinksFor } from "@/lib/i18n-pages"
 
 // Frame of every Turkish pilot page: Turkish menu with the link to the
 // English version, Turkish breadcrumb trail (and its BreadcrumbList), the H1,
@@ -25,7 +26,7 @@ export function TrPageShell({
   const page = path === TR_HOME.tr ? null : { section: trSection(path) }
   return (
     <div className="plain-page min-h-screen flex flex-col" style={{ background: PV.bg, color: PV.text, ...SANS }}>
-      <Header width={width} lang="tr" current={page?.section} languageLink={languageLinkFor(path)} />
+      <Header width={width} {...TR_HEADER} current={page?.section} languageLinks={languageLinksFor(path)} />
 
       <main className={`flex-1 w-full ${width} mx-auto px-4 pb-12 flex flex-col gap-8`}>
         <div className={page ? "flex flex-col gap-2" : "flex flex-col gap-2 pt-2"}>

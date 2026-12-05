@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { yearlyPair, yearlyPath } from "@/lib/by-year"
 import { pairCrumbs } from "@/lib/breadcrumbs"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { Header } from "@/components/Header"
@@ -15,7 +14,7 @@ import { editorialReviewLabel } from "@/lib/editorial"
 import { funFactCards } from "@/lib/editorial-sections"
 import { pairTitle } from "@/lib/pilot-format"
 import { pairPath } from "@/lib/routes"
-import { languageLinkFor } from "@/lib/tr-pages"
+import type { LanguageLink } from "@/lib/i18n-pages"
 import { readShareState, shareQuery, sharedLinkNote, shareFieldCount, SHARE_DEFAULT_AMOUNT } from "@/lib/share-state"
 import { pairRelatedLinks } from "@/lib/related"
 import { RelatedLinks, MethodFooterLink } from "@/components/RelatedLinks"
@@ -40,11 +39,14 @@ interface PilotPairPageClientProps {
   chart: ChartPeriod[] | null
   builtAt: string
   shareImage: ShareImageDownload
+  // links to this page in other languages, from the server (i18n-pages.ts)
+  languageLinks: LanguageLink[]
+  yearlyHref: string | null // the pair's by-year page, where there is one (task C2)
 }
 
 // Pilot layout (Phase 7) for the fixed set in src/lib/pilot.ts. Answer first:
 // title, the single converter and the result fill the first screen on mobile.
-export function PilotPairPageClient({ base, target, initialRate, initialDate, initialHistory, chart, builtAt, shareImage }: PilotPairPageClientProps) {
+export function PilotPairPageClient({ base, target, initialRate, initialDate, initialHistory, chart, builtAt, shareImage, languageLinks, yearlyHref }: PilotPairPageClientProps) {
   const serverRate: ExchangeRate | null =
     initialRate !== null && initialDate !== null ? { base, date: initialDate, rates: { [target]: initialRate } } : null
 
@@ -105,7 +107,7 @@ export function PilotPairPageClient({ base, target, initialRate, initialDate, in
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: PV.bg, color: PV.text, ...SANS }}>
-      <Header width="max-w-3xl" current="currencies" languageLink={languageLinkFor(pairPath(base, target))} />
+      <Header width="max-w-3xl" current="currencies" languageLinks={languageLinks} />
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 pb-10 flex flex-col gap-8">
         {/* 1. Title, under the breadcrumb trail */}
@@ -181,9 +183,9 @@ export function PilotPairPageClient({ base, target, initialRate, initialDate, in
           initialRows={initialHistory}
         />
         {/* the pair's by-year page, where there is one (task C2) */}
-        {yearlyPair(base, target) && (
+        {yearlyHref && (
           <p className="text-[15px] -mt-4">
-            <Link href={yearlyPath(base, target)} className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>
+            <Link href={yearlyHref} className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>
               {base}/{target} by year: year-end rate, average, low and high for every year
             </Link>
           </p>

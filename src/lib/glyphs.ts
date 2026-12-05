@@ -43,8 +43,10 @@ export function cmapCodePoints(font: Uint8Array): Set<number> {
   return has
 }
 
-// Distinct characters of `text` the font cannot draw (spaces and line breaks
-// need no glyph).
+// Distinct characters of `text` the font cannot draw. Only the ordinary space,
+// tab and line breaks need no glyph: other spaces do (the no-break space
+// U+00A0, the narrow no-break space U+202F of French thousands), and a font
+// without one would make the renderer look for another (task C7-0).
 export function missingGlyphs(text: string, has: Set<number>): string[] {
-  return [...new Set([...text])].filter((c) => !/\s/.test(c) && !has.has(c.codePointAt(0)!))
+  return [...new Set([...text])].filter((c) => !/[ \t\n\r]/.test(c) && !has.has(c.codePointAt(0)!))
 }

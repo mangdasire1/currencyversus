@@ -18,6 +18,7 @@ import { PairChart } from "@/components/pilot/PairChart"
 import { TwoDatesTool } from "@/components/pilot/TwoDatesTool"
 import { PilotHistoryTable } from "@/components/pilot/PilotHistoryTable"
 import { trHistoryTableText } from "@/lib/history-table-tr"
+import { TR_CHART, TR_TWO_DATES } from "@/lib/ui-tr"
 import { PV, MONO } from "@/components/pilot/palette"
 import { TrStaleNote } from "./TrStaleNote"
 
@@ -156,7 +157,7 @@ export function TrFxPage({ path, base, target, initialRate, initialDate, chart, 
         <p style={MONO}>Kur tarihi: {trDateShort(fxDate) ?? "—"}</p>
       </section>
 
-      {chart && <PairChart base={base} target={target} periods={chart} selected={period} onSelect={setPeriod} locale="tr" />}
+      {chart && <PairChart base={base} target={target} periods={chart} selected={period} onSelect={setPeriod} text={TR_CHART} />}
 
       <TwoDatesTool
         base={base}
@@ -174,7 +175,7 @@ export function TrFxPage({ path, base, target, initialRate, initialDate, chart, 
         currentRate={rate}
         currentDate={fxDate}
         builtAt={builtAt}
-        locale="tr"
+        text={TR_TWO_DATES}
       />
 
       <PilotHistoryTable

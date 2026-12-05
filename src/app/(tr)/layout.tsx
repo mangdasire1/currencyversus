@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import { SiteDocument } from "../site-document";
+import { localeLayoutMetadata } from "@/lib/locale-metadata";
 
 // Root layout of the Turkish pilot pages (task C3): <html lang="tr">, the same
 // document as the English site (fonts, styles, CacheJanitor) without the
 // English WebApplication JSON-LD. Each page sets its own title, description,
-// canonical and hreflang (src/lib/tr-pages.ts).
-export const metadata: Metadata = {
-  metadataBase: new URL("https://currencyversus.com"),
-  openGraph: { siteName: "CurrencyVersus", locale: "tr_TR", type: "website" },
-  twitter: { card: "summary_large_image" },
-};
+// canonical and hreflang (src/lib/locale-metadata.ts). Every language other
+// than English has a route group and a root layout like this one (task C7-0).
+export const metadata: Metadata = localeLayoutMetadata("tr");
 
 export default function TurkishRootLayout({
   children,

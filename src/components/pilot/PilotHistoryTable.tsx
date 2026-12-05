@@ -6,7 +6,7 @@ import { pairSignificantDigits } from "@/lib/ecb"
 import { directionNote } from "@/lib/pilot-format"
 import type { PeriodHistory } from "@/lib/history"
 import type { TimePeriod } from "@/lib/types"
-import type { HistoryTableText } from "@/lib/history-table-tr"
+import type { HistoryTableText } from "@/lib/ui-text"
 import { SavedDataNote } from "@/components/SavedDataNote"
 import { Direction } from "./Direction"
 import { PV, MONO, SANS } from "./palette"
@@ -18,8 +18,9 @@ interface PilotHistoryTableProps {
   currentLabel: string | null // "1 USD = 49.6280 TRY"
   currentDate: string | null
   initialRows: PeriodHistory<TimePeriod>[] | null
-  // Turkish pages hand in their text and formats (history-table-tr.ts); without
-  // it the table is English. Same rows and arithmetic either way.
+  // Pages in another language hand in their text and formats (ui-text.ts,
+  // e.g. history-table-tr.ts); without it the table is English. Same rows and
+  // arithmetic either way.
   text?: HistoryTableText
 }
 
@@ -79,7 +80,7 @@ export function PilotHistoryTable({ base, target, currentRate, currentLabel, cur
                   )}
                 </td>
                 <td className="text-right py-3 px-4">
-                  <Direction value={c.percentChange} locale={t ? "tr" : "en"} />
+                  <Direction value={c.percentChange} text={t?.change} />
                 </td>
               </tr>
             ))}

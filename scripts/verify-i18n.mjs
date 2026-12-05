@@ -1,15 +1,19 @@
-// Turkish pilot pages in out/ (task C3-5). Fails the build on any problem.
+// Pages in more than one language, in out/ (tasks C3-5, C7-0). Fails the
+// build on any problem.
 //
-// For the Turkish home /tr/ and each of the five pages (src/lib/tr-pages.ts):
-// - lang="tr", canonical is the page itself;
-// - hreflang en/tr/x-default on the Turkish page AND on its English pair, the
-//   same three links on both sides, each pointing to a page in out/; no other
-//   page carries hreflang;
-// - the visible language link both ways;
+// Every set of versions (src/lib/i18n-pages.ts: an English page and its
+// versions in other languages):
+// - each version: its <html lang>, canonical is the page itself;
+// - hreflang: every version plus x-default → the English page, the same list
+//   on every version (written here from the set, not from hreflangFor), each
+//   pointing to a page in out/; no other page carries hreflang;
+// - the visible language links on every version: one to each other version,
+//   named in that language, in LOCALES order;
+// Turkish pages (the home /tr/ and its five pages, src/lib/tr-pages.ts):
 // - breadcrumb trail: BreadcrumbList with the Turkish names, and the visible
 //   trail with the same links ("Ana sayfa" → /tr/); none on /tr/ itself;
-// - logo and menu stay inside the Turkish pages (Döviz, Altın, Yöntem, English),
-//   and the menu's sections exist on /tr/;
+// - logo and menu stay inside the Turkish pages (Döviz, Altın, Yöntem, then
+//   the language links), and the menu's sections exist on /tr/;
 // - /tr/: the five pages listed, four of them with exactly the English page's figure;
 // - its own share.png (1200x630 PNG, complete) in og:image and twitter:image;
 // - links to the other four Turkish pages;
@@ -19,11 +23,18 @@
 //   figure, in Turkish formats, with the same neutral colours and arrows;
 // - gold pages: the build-time price in the static HTML, the English page's
 //   figure in Turkish format (per gram in TL; per troy ounce in USD).
+// JavaScript (task C7-0): a language's words reach only its own pages. No
+// page loads a script holding another language's text (English pages hold
+// none but English); each language's own pages do hold theirs (so the check
+// cannot pass by finding nothing).
 import fs from "node:fs"
 import path from "node:path"
-import { TR_HOME, TR_PAGES, TR_PAIRS, TR_YEARLY_PAIRS, hreflangFor, trCrumbs } from "../src/lib/tr-pages.ts"
+import { LOCALE_PAGES } from "../src/lib/i18n-pages.ts"
+import { LOCALES } from "../src/lib/i18n.ts"
+import { TR_HOME, TR_PAGES, TR_PAIRS, trCrumbs } from "../src/lib/tr-pages.ts"
 import { trNumber } from "../src/lib/format-tr.ts"
-import { TR_PERIOD_SHORT } from "../src/lib/pilot-format-tr.ts"
+import { TR_PERIOD_SHORT, TR_SAVED_DATA } from "../src/lib/pilot-format-tr.ts"
+import { TR_CHART, TR_TWO_DATES, TR_DIRECTION, TR_METAL_CONVERTER } from "../src/lib/ui-tr.ts"
 
 const SITE = "https://currencyversus.com"
 const outDir = path.resolve(process.cwd(), process.argv[2] ?? "out")
@@ -34,6 +45,44 @@ const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(
 const text = (h) => decode(h.replace(/<script\b[\s\S]*?<\/script>/g, " ").replace(/<style\b[\s\S]*?<\/style>/g, " ").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ")
 const alternates = (h) => Object.fromEntries([...h.matchAll(/<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"\/>/g)].map((m) => [m[1], m[2]]))
 const fileFor = (url) => path.join(outDir, url.replace(SITE, ""), "index.html")
+
+let checks = 0
+const ok = (cond, page, what) => { checks++; if (!cond) fail(page, what) }
+
+// A language's name in that language: the text of a link to it (written out
+// here, not imported, so that a wrong LANGUAGE_NAME fails too).
+const NAME = { en: "English", tr: "Türkçe" }
+
+// ---------------------------------------------------------------------------
+// Every set of versions
+const sets = new Map()
+for (const p of LOCALE_PAGES) {
+  if (!sets.has(p.en)) sets.set(p.en, [["en", p.en]])
+  sets.get(p.en).push([p.lang, p.path])
+}
+const paired = new Set()
+for (const [en, members] of sets) {
+  const versions = [...members].sort((a, b) => LOCALES.indexOf(a[0]) - LOCALES.indexOf(b[0]))
+  ok(new Set(versions.map(([l]) => l)).size === versions.length, en, `two versions in one language: ${versions.map((v) => v.join(" ")).join(", ")}`)
+  const want = { ...Object.fromEntries(versions.map(([l, p]) => [l, `${SITE}${p}`])), "x-default": `${SITE}${en}` }
+  for (const [lang, p] of versions) {
+    paired.add(p)
+    const h = html(p)
+    if (!h) { fail(p, "missing from out/"); continue }
+    ok(new RegExp(`^<!DOCTYPE html><html lang="${lang}"[ >]`).test(h), p, `not lang="${lang}"`)
+    ok(h.includes(`<link rel="canonical" href="${SITE}${p}"/>`), p, "canonical is not the page itself")
+    const alt = alternates(h)
+    ok(JSON.stringify(alt) === JSON.stringify(want), p, `hreflang ${JSON.stringify(alt)} ≠ ${JSON.stringify(want)}`)
+    for (const url of Object.values(alt)) ok(fs.existsSync(fileFor(url)), p, `hreflang target ${url} is not a page in out/`)
+    const header = h.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+    const links = [...header.matchAll(/<a href="([^"]+)" hrefLang="([^"]+)" lang="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map((m) => `${m[4]}→${m[1]} (${m[2]}/${m[3]})`).join(" ")
+    const wanted = versions.filter(([l]) => l !== lang).map(([l, q]) => `${NAME[l]}→${q} (${l}/${l})`).join(" ")
+    ok(links === wanted, p, `language links "${links}" ≠ "${wanted}"`)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The Turkish pages
 
 // The history table as text cells. Written without the site's formatters on
 // purpose: a bug in format-tr.ts must not be able to agree with itself here.
@@ -79,31 +128,16 @@ function checkHistory(page, trHtml, enHtml, base) {
   })
 }
 
-let checks = 0
-const ok = (cond, page, what) => { checks++; if (!cond) fail(page, what) }
-
 for (const p of TR_PAIRS) {
   const tr = html(p.tr)
   const en = html(p.en)
-  if (!tr) { fail(p.tr, "missing from out/"); continue }
-  if (!en) { fail(p.en, "English pair missing from out/"); continue }
-  const want = hreflangFor(p.tr)
-
-  ok(/^<!DOCTYPE html><html lang="tr"[ >]/.test(tr), p.tr, `not lang="tr"`)
-  ok(tr.includes(`<link rel="canonical" href="${SITE}${p.tr}"/>`), p.tr, "canonical is not the page itself")
-  ok(en.includes(`<link rel="canonical" href="${SITE}${p.en}"/>`), p.en, "canonical is not the page itself")
-  for (const [page, h] of [[p.tr, tr], [p.en, en]]) {
-    const alt = alternates(h)
-    ok(JSON.stringify(alt) === JSON.stringify(want), page, `hreflang ${JSON.stringify(alt)} ≠ ${JSON.stringify(want)}`)
-    for (const url of Object.values(alt)) ok(fs.existsSync(fileFor(url)), page, `hreflang target ${url} is not a page in out/`)
-  }
-  ok(tr.includes(`<a href="${p.en}" hrefLang="en" lang="en"`), p.tr, `no "English" link to ${p.en}`)
-  ok(en.includes(`<a href="${p.tr}" hrefLang="tr" lang="tr"`), p.en, `no "Türkçe" link to ${p.tr}`)
+  if (!tr || !en) continue // reported above
 
   // logo and menu: written out here, not imported, so that a wrong TR_NAV fails too
   const header = tr.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
   const headerLinks = [...header.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => `${text(m[2]).replace(/ /g, "")}→${m[1]}`).join(" ")
-  const menu = `CurrencyVersus→/tr/ Döviz→/tr/#doviz Altın→/tr/#altin Yöntem→/tr/yontem/ English→${p.en}`
+  const languages = (sets.get(p.en) ?? []).filter(([l]) => l !== "tr").sort((a, b) => LOCALES.indexOf(a[0]) - LOCALES.indexOf(b[0])).map(([l, q]) => `${NAME[l]}→${q}`).join(" ")
+  const menu = `CurrencyVersus→/tr/ Döviz→/tr/#doviz Altın→/tr/#altin Yöntem→/tr/yontem/ ${languages}`
   ok(headerLinks === menu, p.tr, `header links "${headerLinks}" ≠ "${menu}"`)
 
   // breadcrumbs: structured data and the visible trail, Turkish names
@@ -174,16 +208,47 @@ for (const p of TR_PAIRS) {
   }
 }
 
-// hreflang only on the twelve paired pages
-const paired = new Set([...TR_PAIRS, ...TR_YEARLY_PAIRS].flatMap((p) => [p.tr, p.en]))
+// ---------------------------------------------------------------------------
+// hreflang only on pages with versions; the language's words only in its pages' scripts
+
+// Words only that language's modules hold, from the modules themselves.
+const MARKERS = {
+  tr: [TR_TWO_DATES.heading, TR_TWO_DATES.copy, TR_TWO_DATES.loadError, TR_CHART.periodsLabel, TR_DIRECTION.kind.up, TR_METAL_CONVERTER.troyNote.slice(0, 40), TR_SAVED_DATA, "Ana menü", "Sayfa yolu", "Yıllara göre"],
+}
+// pages of a language whose scripts must hold its words (the converters' text)
+const MUST_HOLD = { tr: ["/tr/dolar-tl/", "/tr/gram-altin/"] }
+// script text as written, with \uXXXX and \xXX escapes read back
+const chunkText = new Map()
+const scriptText = (src) => {
+  if (!chunkText.has(src)) {
+    const f = path.join(outDir, src.replace(/^\//, "").split("?")[0])
+    const raw = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : ""
+    chunkText.set(src, raw.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))))
+  }
+  return chunkText.get(src)
+}
+const holds = (h, lang) => {
+  const js = [...new Set([...h.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]))].map(scriptText).join("\n")
+  return MARKERS[lang].filter((w) => js.includes(w))
+}
+let scanned = 0
 const walk = (d, rel = "/") => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.isDirectory()) walk(path.join(d, e.name), `${rel}${e.name}/`); else if (e.name === "index.html") {
+  const h = fs.readFileSync(path.join(d, e.name), "utf8")
   checks++
-  if (!paired.has(rel) && /<link rel="alternate" hrefLang=/.test(fs.readFileSync(path.join(d, e.name), "utf8"))) fail(rel, "hreflang on a page without a Turkish/English pair")
+  if (!paired.has(rel) && /<link rel="alternate" hrefLang=/.test(h)) fail(rel, "hreflang on a page without versions in other languages")
+  const lang = h.match(/^<!DOCTYPE html><html lang="([a-z]+)"/)?.[1] ?? "?"
+  scanned++
+  for (const other of Object.keys(MARKERS)) {
+    if (other === lang) continue
+    const found = holds(h, other)
+    ok(found.length === 0, rel, `its scripts hold ${other} text: ${found.map((w) => JSON.stringify(w)).join(", ")}`)
+  }
 } } }
 walk(outDir)
+for (const [lang, pages] of Object.entries(MUST_HOLD)) for (const p of pages) ok(holds(html(p) ?? "", lang).length > 0, p, `no ${lang} text found in its own scripts: the script check would find nothing anywhere`)
 ok(!/<link rel="alternate" hrefLang=/.test(fs.readFileSync(path.join(outDir, "404.html"), "utf8")), "/404.html", "hreflang on the 404")
 
-console.log(`verify-tr: ${TR_PAIRS.length} Turkish pages and their English pairs, ${checks} checks, ${problems.length} problem(s)`)
+console.log(`verify-i18n: ${sets.size} sets of versions (${paired.size} pages), ${TR_PAIRS.length} Turkish pages in detail, scripts of ${scanned} pages, ${checks} checks, ${problems.length} problem(s)`)
 if (problems.length) {
   console.log("  " + problems.slice(0, 20).join("\n  "))
   process.exit(1)

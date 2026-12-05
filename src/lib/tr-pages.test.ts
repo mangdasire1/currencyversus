@@ -4,7 +4,8 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { TR_HOME, TR_PAGES, TR_PAIRS, TR_NAV, hreflangFor, alternatesFor, languageLinkFor, trCrumbs } from "./tr-pages.ts"
+import { TR_HOME, TR_PAGES, TR_PAIRS, TR_NAV, TR_HEADER, trCrumbs } from "./tr-pages.ts"
+import { hreflangFor, alternatesFor, languageLinksFor } from "./i18n-pages.ts"
 import { breadcrumbSchema } from "./breadcrumbs.ts"
 import { routeCatalog } from "./routes.ts"
 
@@ -43,10 +44,10 @@ test("hreflang: both directions and x-default (English) on the six pairs only; c
 })
 
 test("language link: \"Türkçe\" on the English page, \"English\" on the Turkish one, none elsewhere", () => {
-  assert.deepEqual(languageLinkFor("/usd-vs-try/"), { href: "/tr/dolar-tl/", label: "Türkçe", lang: "tr" })
-  assert.deepEqual(languageLinkFor("/tr/dolar-tl/"), { href: "/usd-vs-try/", label: "English", lang: "en" })
-  assert.deepEqual(languageLinkFor("/method/"), { href: "/tr/yontem/", label: "Türkçe", lang: "tr" })
-  for (const other of ["/eur-vs-usd/", "/try-vs-usd/", "/gold-vs-eur/", "/currencies/"]) assert.equal(languageLinkFor(other), null, other)
+  assert.deepEqual(languageLinksFor("/usd-vs-try/"), [{ href: "/tr/dolar-tl/", label: "Türkçe", lang: "tr" }])
+  assert.deepEqual(languageLinksFor("/tr/dolar-tl/"), [{ href: "/usd-vs-try/", label: "English", lang: "en" }])
+  assert.deepEqual(languageLinksFor("/method/"), [{ href: "/tr/yontem/", label: "Türkçe", lang: "tr" }])
+  for (const other of ["/eur-vs-usd/", "/try-vs-usd/", "/gold-vs-eur/", "/currencies/"]) assert.deepEqual(languageLinksFor(other), [], other)
 })
 
 test("Turkish trail: Ana sayfa (/tr/) › the page, two real pages; BreadcrumbList the same", () => {
@@ -60,17 +61,18 @@ test("Turkish trail: Ana sayfa (/tr/) › the page, two real pages; BreadcrumbLi
 
 test("Turkish menu and logo stay inside the Turkish pages: Döviz, Altın, Yöntem", () => {
   assert.deepEqual(TR_NAV.map((n) => [n.label, n.href]), [["Döviz", "/tr/#doviz"], ["Altın", "/tr/#altin"], ["Yöntem", "/tr/yontem/"]])
-  assert.match(read("components", "Header.tsx"), /<Link href=\{lang === "tr" \? TR_HOME\.tr : "\/"\}/)
+  assert.deepEqual(TR_HEADER, { nav: TR_NAV, home: "/tr/", navLabel: "Ana menü" })
+  assert.match(read("components", "Header.tsx"), /<Link href=\{home\} className/)
   const list = read("components", "tr", "TrHomeList.tsx")
   for (const id of ["doviz", "altin"]) assert.ok(list.includes(`<section id="${id}"`), id)
 })
 
 test("Turkish home: paired with /, lists the five pages with the detail pages' own conversion", () => {
   assert.deepEqual(TR_HOME, { tr: "/tr/", en: "/" })
-  assert.deepEqual(languageLinkFor("/"), { href: "/tr/", label: "Türkçe", lang: "tr" })
-  assert.deepEqual(languageLinkFor("/tr/"), { href: "/", label: "English", lang: "en" })
-  assert.match(read("app", "(en)", "page.tsx"), /alternates: alternatesFor\("\/"\)/)
-  assert.match(read("app", "(en)", "HomeClient.tsx"), /<Header width="max-w-6xl" languageLink=\{languageLinkFor\("\/"\)\} \/>/)
+  assert.deepEqual(languageLinksFor("/"), [{ href: "/tr/", label: "Türkçe", lang: "tr" }])
+  assert.deepEqual(languageLinksFor("/tr/"), [{ href: "/", label: "English", lang: "en" }])
+  assert.match(read("app", "(en)", "page.tsx"), /alternates: alternatesFor\("\/"\)[\s\S]*languageLinks=\{languageLinksFor\("\/"\)\}/)
+  assert.match(read("app", "(en)", "HomeClient.tsx"), /<Header width="max-w-6xl" languageLinks=\{languageLinks\} \/>/)
   assert.doesNotMatch(read("app", "site-metadata.ts"), /languages/) // would reach the 404
   const page = read("app", "(tr)", "tr", "page.tsx")
   const list = read("components", "tr", "TrHomeList.tsx")
@@ -89,17 +91,19 @@ test("wiring: lang=\"tr\" root layout; every Turkish page uses its own alternate
     assert.match(page, /<TrPageShell path=\{PATH\}/)
   }
   const shell = read("components", "tr", "TrPageShell.tsx")
-  assert.match(shell, /<Header width=\{width\} lang="tr" current=\{page\?\.section\} languageLink=\{languageLinkFor\(path\)\} \/>/)
+  assert.match(shell, /<Header width=\{width\} \{\.\.\.TR_HEADER\} current=\{page\?\.section\} languageLinks=\{languageLinksFor\(path\)\} \/>/)
   assert.match(shell, /<Breadcrumbs crumbs=\{trCrumbs\(path\)\} label="Sayfa yolu" \/>/)
   const header = read("components", "Header.tsx")
-  assert.match(header, /const nav = lang === "tr" \? TR_NAV : NAV/)
-  assert.match(header, /hrefLang=\{languageLink\.lang\}\s+lang=\{languageLink\.lang\}/)
-  // English side: hreflang through alternatesFor, the link through languageLinkFor
+  assert.match(header, /nav = NAV,/) // the English menu unless a page hands in its own
+  assert.match(header, /hrefLang=\{link\.lang\}\s+lang=\{link\.lang\}/)
+  // English side: hreflang through alternatesFor, the links through languageLinksFor, on the server
   const pairPage = read("app", "(en)", "[pair]", "page.tsx")
   assert.equal((pairPage.match(/alternates: alternatesFor\(/g) ?? []).length, 2) // currency and metal pages
-  assert.match(read("app", "(en)", "method", "page.tsx"), /alternates: alternatesFor\("\/method\/"\)[\s\S]*languageLink=\{languageLinkFor\("\/method\/"\)\}/)
-  assert.match(read("app", "(en)", "[pair]", "PilotPairPageClient.tsx"), /languageLink=\{languageLinkFor\(pairPath\(base, target\)\)\}/)
-  assert.match(read("app", "(en)", "[pair]", "MetalPageClient.tsx"), /languageLink=\{languageLinkFor\(pairPath\(metal, target\)\)\}/)
+  assert.match(read("app", "(en)", "method", "page.tsx"), /alternates: alternatesFor\("\/method\/"\)[\s\S]*languageLinks=\{languageLinksFor\("\/method\/"\)\}/)
+  assert.match(pairPage, /languageLinks=\{languageLinksFor\(pairPath\(base, target\)\)\}/)
+  assert.match(pairPage, /languageLinks=\{languageLinksFor\(pairPath\(metal, target\)\)\}/)
+  assert.match(read("app", "(en)", "[pair]", "PilotPairPageClient.tsx"), /<Header width="max-w-3xl" current="currencies" languageLinks=\{languageLinks\} \/>/)
+  assert.match(read("app", "(en)", "[pair]", "MetalPageClient.tsx"), /languageLinks=\{languageLinks\} \/>/)
 })
 
 test("discovery: the Turkish home and five pages in the sitemap, checked after every build, and linked to each other", () => {
@@ -109,7 +113,7 @@ test("discovery: the Turkish home and five pages in the sitemap, checked after e
   assert.match(sitemap, /const urls = \[[^\n]*\.\.\.TR_PAIRS\.map\(\(p\) => p\.tr\)\]/)
   assert.equal(1 + 3 + routeCatalog().length + TR_PAIRS.length, 259) // home, 3 indexes, 249 pair/metal pages, 6 Turkish
   const build = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts.build as string
-  assert.match(build, /npm run verify:tr &&/)
+  assert.match(build, /npm run verify:i18n &&/)
   // every Turkish page links the other four (the shell renders the list)
   const shell = read("components", "tr", "TrPageShell.tsx")
   assert.match(shell, /\{TR_PAGES\.filter\(\(p\) => p\.tr !== path\)\.map\(\(p\) => \(/)

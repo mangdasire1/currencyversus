@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { Header } from "@/components/Header"
-import { alternatesFor, languageLinkFor } from "@/lib/tr-pages"
+import { alternatesFor, languageLinksFor } from "@/lib/i18n-pages"
 import Link from "next/link"
 import { CHART_PERIODS } from "@/lib/history"
 import type { ChartSampling } from "@/lib/history"
@@ -44,7 +44,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export default function MethodPage() {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: PV.bg, color: PV.text, ...SANS }}>
-      <Header width="max-w-3xl" current="method" languageLink={languageLinkFor("/method/")} />
+      <Header width="max-w-3xl" current="method" languageLinks={languageLinksFor("/method/")} />
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 pb-12 flex flex-col gap-10">
         <div className="flex flex-col gap-2 pt-2">

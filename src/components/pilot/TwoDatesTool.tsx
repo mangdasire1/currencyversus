@@ -7,10 +7,7 @@ import { formatMoney } from "@/lib/format"
 import { usedDayNote, twoDatesSentence } from "@/lib/pilot-format"
 import { CURRENCY_MAP } from "@/lib/currencies"
 import type { HistoricalPoint } from "@/lib/types"
-import { trMoney, trDateShort, trDateLong } from "@/lib/format-tr"
-import { trParseAmount, trAmountErrorMessage } from "@/lib/amount-tr"
-import { trUsedDayNote, trTwoDatesSentence, trCurrencyName } from "@/lib/pilot-format-tr"
-import type { Locale } from "@/lib/i18n"
+import type { TwoDatesText } from "@/lib/ui-text"
 import { PV, MONO, SANS } from "./palette"
 
 const EARLIEST = "1999-01-04" // first ECB reference rate
@@ -36,9 +33,9 @@ interface TwoDatesToolProps {
   currentRate: number | null
   currentDate: string | null // ECB date of the current rate
   builtAt: string // ISO; server and first client render use it as "today"
-  // "tr" on the Turkish pilot pages: Turkish text, figures and amount input
-  // ("1.000,5"); the arithmetic and the fetches are the same.
-  locale?: Locale
+  // A page in another language hands in its text, figures and amount input
+  // ("1.000,5") (ui-text.ts); the arithmetic and the fetches are the same.
+  text?: TwoDatesText
 }
 
 interface Loaded {
@@ -89,9 +86,8 @@ export function TwoDatesTool({
   currentRate,
   currentDate,
   builtAt,
-  locale = "en",
+  text: t,
 }: TwoDatesToolProps) {
-  const tr = locale === "tr"
   const id = useId()
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle")
   const [shareState, setShareState] = useState<"idle" | "copied" | "failed">("idle")
@@ -104,11 +100,11 @@ export function TwoDatesTool({
   const dateValid = inRange(date)
   const secondValid = secondDate === null || inRange(secondDate)
 
-  // the same amount policy in both languages; Turkish writes "1.000,5" (amount-tr.ts)
-  const parsed = tr ? trParseAmount(amount) : parseAmount(amount)
+  // the same amount policy in every language; Turkish writes "1.000,5" (amount-tr.ts)
+  const parsed = t ? t.parseAmount(amount) : parseAmount(amount)
   const value = parsed.ok ? parsed.value : null
-  const amountError = parsed.ok ? null : tr ? trAmountErrorMessage(parsed.reason) : amountErrorMessage(parsed.reason as Exclude<typeof parsed.reason, "dot">)
-  const loadError = tr ? "Bu tarihin kuru yüklenemedi. Lütfen tekrar deneyin." : "The rate for that date could not be loaded. Please try again."
+  const amountError = parsed.ok ? null : "error" in parsed ? parsed.error : amountErrorMessage(parsed.reason)
+  const loadError = t ? t.loadError : "The rate for that date could not be loaded. Please try again."
 
   const first = useRateOn(date, dateValid, base, target, defaultUsed ? { requested: defaultRequested, used: defaultUsed } : null, loadError)
   const second = useRateOn(secondDate, secondValid, base, target, null, loadError)
@@ -118,18 +114,18 @@ export function TwoDatesTool({
     secondDate === null ? (currentRate !== null && currentDate ? { date: currentDate, rate: currentRate } : null) : second.used
 
   const dec = CURRENCY_MAP[target]?.decimals ?? 2
-  const money = (n: number) => (tr ? trMoney(formatMoney(n, dec), target) : `${formatMoney(n, dec)} ${target}`)
-  const day = (iso: string) => (tr ? (trDateShort(iso) ?? iso) : iso)
+  const money = (n: number) => (t ? t.money(formatMoney(n, dec), target) : `${formatMoney(n, dec)} ${target}`)
+  const day = (iso: string) => (t ? t.day(iso) : iso)
   const firstValue = first.used && value !== null ? value * first.used.rate : null
   const secondValue = secondPoint && value !== null ? value * secondPoint.rate : null
-  const note = tr ? trUsedDayNote : usedDayNote
+  const note = t ? t.usedDay : usedDayNote
   const notes = [
     first.used ? note(date, first.used.date) : null,
     secondDate !== null && second.used ? note(secondDate, second.used.date) : null,
   ].filter((n): n is string => n !== null)
   const sentence =
     value !== null && first.used && secondPoint && firstValue !== null && secondValue !== null
-      ? (tr ? trTwoDatesSentence : twoDatesSentence)(value, base, target, { date: first.used.date, value: firstValue }, { date: secondPoint.date, value: secondValue })
+      ? (t ? t.sentence : twoDatesSentence)(value, base, target, { date: first.used.date, value: firstValue }, { date: secondPoint.date, value: secondValue })
       : null
 
   // A new result invalidates "Copied".
@@ -162,7 +158,7 @@ export function TwoDatesTool({
   return (
     <section aria-labelledby={`${id}-h`} className="flex flex-col gap-4">
       <h2 id={`${id}-h`} className="text-lg font-semibold" style={{ ...SANS, color: PV.text }}>
-        {tr ? "Aynı tutar, iki tarih" : "Same amount, two dates"}
+        {t ? t.heading : "Same amount, two dates"}
       </h2>
       {sharedNote && (
         <p role="status" className="text-sm rounded-xl p-3" style={{ color: PV.text, background: PV.surface, border: `1px solid ${PV.border}` }}>
@@ -172,7 +168,7 @@ export function TwoDatesTool({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-amount`} className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>
-            {tr ? `Tutar (${trCurrencyName(base)})` : <>Amount ({base})</>}
+            {t ? t.amountLabel(base) : <>Amount ({base})</>}
           </label>
           <input
             id={`${id}-amount`}
@@ -192,7 +188,7 @@ export function TwoDatesTool({
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-date`} className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>
-            {tr ? "Birinci tarih" : "First date"}
+            {t ? t.firstDate : "First date"}
           </label>
           <input
             id={`${id}-date`}
@@ -208,13 +204,13 @@ export function TwoDatesTool({
           />
           {!dateValid && (
             <p id={`${id}-date-error`} role="alert" className="text-xs" style={{ color: PV.up }}>
-              {tr ? `${trDateLong(EARLIEST)} ile ${trDateLong(today)} arasında bir tarih seçin.` : <>Choose a date between {EARLIEST} and {today}.</>}
+              {t ? t.range(EARLIEST, today) : <>Choose a date between {EARLIEST} and {today}.</>}
             </p>
           )}
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-date2`} className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>
-            {tr ? "İkinci tarih" : "Second date"}
+            {t ? t.secondDate : "Second date"}
           </label>
           <input
             id={`${id}-date2`}
@@ -230,13 +226,13 @@ export function TwoDatesTool({
           />
           {!secondValid ? (
             <p id={`${id}-date2-error`} role="alert" className="text-xs" style={{ color: PV.up }}>
-              {tr ? `${trDateLong(EARLIEST)} ile ${trDateLong(today)} arasında bir tarih seçin.` : <>Choose a date between {EARLIEST} and {today}.</>}
+              {t ? t.range(EARLIEST, today) : <>Choose a date between {EARLIEST} and {today}.</>}
             </p>
           ) : (
             <p id={`${id}-date2-hint`} className="text-xs" style={{ color: PV.dim }}>
-              {secondDate === null ? (tr ? "Bugün: en son ECB referans kuru." : "Today: the latest ECB reference rate.") : (
+              {secondDate === null ? (t ? t.todayHint : "Today: the latest ECB reference rate.") : (
                 <button type="button" onClick={() => onSecondDateChange(null)} className="underline underline-offset-4 min-h-[44px]" style={{ color: PV.accentText }}>
-                  {tr ? "Bugüne dön" : "Back to today"}
+                  {t ? t.backToToday : "Back to today"}
                 </button>
               )}
             </p>
@@ -247,7 +243,7 @@ export function TwoDatesTool({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" aria-live="polite">
         <div className="rounded-xl p-4 min-w-0" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
           <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>
-            {tr ? day(first.used ? first.used.date : date) : <>On {first.used ? first.used.date : date}</>}
+            {t ? t.onDay(day(first.used ? first.used.date : date)) : <>On {first.used ? first.used.date : date}</>}
           </p>
           <p className="mt-1 text-2xl break-words" style={{ ...MONO, color: PV.text }}>
             {first.loading ? "…" : firstValue !== null ? money(firstValue) : "—"}
@@ -255,8 +251,8 @@ export function TwoDatesTool({
         </div>
         <div className="rounded-xl p-4 min-w-0" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
           <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>
-            {tr
-              ? secondDate === null ? `Bugün${currentDate ? ` (ECB ${day(currentDate)})` : ""}` : day(second.used ? second.used.date : secondDate)
+            {t
+              ? secondDate === null ? t.today(currentDate ? day(currentDate) : null) : t.onDay(day(second.used ? second.used.date : secondDate))
               : secondDate === null ? `Today${currentDate ? ` (ECB ${currentDate})` : ""}` : `On ${second.used ? second.used.date : secondDate}`}
           </p>
           <p className="mt-1 text-2xl break-words" style={{ ...MONO, color: PV.text }}>
@@ -278,10 +274,10 @@ export function TwoDatesTool({
             className="self-start sm:self-auto inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-4 rounded-xl text-sm font-semibold"
             style={{ ...MONO, background: PV.selectedFill, color: "#FFFFFF" }}
           >
-            {tr ? "Cümleyi kopyala" : "Copy sentence"}
+            {t ? t.copy : "Copy sentence"}
           </button>
           <span role="status" className="text-xs" style={{ color: PV.dim }}>
-            {copyState === "copied" ? (tr ? "Kopyalandı." : "Copied.") : copyState === "failed" ? (tr ? "Kopyalanamadı; cümleyi seçip kopyalayabilirsiniz." : "Could not copy; select the sentence to copy it.") : ""}
+            {copyState === "copied" ? (t ? t.copied : "Copied.") : copyState === "failed" ? (t ? t.copyFailed : "Could not copy; select the sentence to copy it.") : ""}
           </span>
         </div>
       )}
@@ -293,22 +289,22 @@ export function TwoDatesTool({
           className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-4 rounded-xl text-sm"
           style={{ ...MONO, background: PV.raised, border: `1px solid ${PV.border}`, color: PV.text }}
         >
-          {tr ? "Bu karşılaştırmayı paylaş" : "Share this comparison"}
+          {t ? t.share : "Share this comparison"}
         </button>
         <span role="status" className="text-xs" style={{ color: PV.dim }}>
           {shareState === "copied"
             ? secondDate === null
-              ? tr ? "Bağlantı kopyalandı. İkinci tarih için, bağlantının açıldığı günün kuru kullanılır." : "Link copied. It opens with today's rate for the second date."
-              : tr ? "Bağlantı kopyalandı. İki tarih de bağlantıda sabit." : "Link copied. Both dates are fixed in it."
+              ? t ? t.linkCopiedToday : "Link copied. It opens with today's rate for the second date."
+              : t ? t.linkCopiedFixed : "Link copied. Both dates are fixed in it."
             : shareState === "failed"
-              ? tr ? "Kopyalanamadı; bağlantı adres çubuğunda." : "Could not copy; the link is in the address bar."
+              ? t ? t.shareFailed : "Could not copy; the link is in the address bar."
               : ""}
         </span>
       </div>
 
       <p className="text-sm" style={{ color: PV.dim }}>
-        {tr ? (
-          "Bu, iki tarihteki döviz kurlarını karşılaştırır. Bir yatırım getirisi değildir: enflasyonu, kazanılan faizi ve hiçbir masrafı hesaba katmaz."
+        {t ? (
+          t.notAReturn
         ) : (
           <>
             This compares exchange rates on two dates. It is not an investment return: it does not account for inflation,

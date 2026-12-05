@@ -261,7 +261,7 @@ test("two dates: second date selectable (default today), a used-day note for eac
   assert.match(tool, /secondDate: string \| null/)
   assert.match(read("app/(en)/[pair]/PilotPairPageClient.tsx"), /useState<string \| null>\(null\)/) // default: today
   assert.match(tool, /value=\{secondDate \?\? today\}/)
-  assert.match(tool, /const note = tr \? trUsedDayNote : usedDayNote/) // English pages: usedDayNote
+  assert.match(tool, /const note = t \? t\.usedDay : usedDayNote/) // English pages: usedDayNote
   assert.match(tool, /note\(date, first\.used\.date\)/)
   assert.match(tool, /note\(secondDate, second\.used\.date\)/)
   assert.match(tool, /navigator\.clipboard\.writeText\(sentence\)/)

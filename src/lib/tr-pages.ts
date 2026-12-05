@@ -1,16 +1,11 @@
 // Turkish pilot pages (task C3): the Turkish home /tr/ and five pages, each
 // paired with one English page. Pure — tested in tr-pages.test.ts.
 //
-// One list feeds everything that links the two languages, so they cannot
-// drift apart:
-// - hreflang both ways (en ↔ tr) plus x-default → the English page, on these
-//   six pairs only; every other English page has no hreflang;
-// - the visible language link ("Türkçe" / "English"), only where a pair exists;
-// - the Turkish pages' breadcrumb trail and menu section. Both stay inside
-//   the Turkish pages: only the "English" link leaves them.
+// These lists feed the Turkish pages' breadcrumb trail, menu and section,
+// which stay inside the Turkish pages, and the language sets of
+// i18n-pages.ts (hreflang and the language links, task C7-0).
 // Addresses use no Turkish letters (ş, ğ, ı): /tr/dolar-tl/, /tr/gram-altin/.
 
-import { SITE } from "./breadcrumbs.ts"
 import type { Crumb } from "./breadcrumbs.ts"
 import { YEARLY_PAIRS, yearlyPath, yearlyPairByTrPath, yearlyCrumbsTr } from "./by-year.ts"
 
@@ -57,38 +52,6 @@ export const TR_YEARLY_PAIRS: readonly { tr: string; en: string }[] = YEARLY_PAI
   en: yearlyPath(p.base, p.target),
 }))
 
-const pairOf = (path: string) => [...TR_PAIRS, ...TR_YEARLY_PAIRS].find((p) => p.en === path || p.tr === path) ?? null
-
-// hreflang for a page of either language: both versions and x-default (the
-// English page). null for a page without a Turkish/English pair.
-export function hreflangFor(path: string): Record<string, string> | null {
-  const p = pairOf(path)
-  if (!p) return null
-  return { en: `${SITE}${p.en}`, tr: `${SITE}${p.tr}`, "x-default": `${SITE}${p.en}` }
-}
-
-// Metadata `alternates` for a page: its canonical (itself) and, only when it
-// has a pair, the hreflang languages. A page's `alternates` replaces the
-// layout's, so both go together.
-export function alternatesFor(path: string): { canonical: string; languages?: Record<string, string> } {
-  const languages = hreflangFor(path)
-  return languages ? { canonical: `${SITE}${path}`, languages } : { canonical: `${SITE}${path}` }
-}
-
-export interface LanguageLink {
-  href: string // the other language's page
-  label: string // in that language: "Türkçe" / "English"
-  lang: "tr" | "en"
-}
-
-// The visible link to the same page in the other language; null when the
-// page has no pair (no link is shown).
-export function languageLinkFor(path: string): LanguageLink | null {
-  const p = pairOf(path)
-  if (!p) return null
-  return path === p.en ? { href: p.tr, label: "Türkçe", lang: "tr" } : { href: p.en, label: "English", lang: "en" }
-}
-
 // Turkish menu. There are no Turkish index pages in the pilot, so Döviz and
 // Altın lead to those two sections of the Turkish home, which lists every
 // page of the section with its value.
@@ -97,6 +60,9 @@ export const TR_NAV = [
   { key: "metals", href: "/tr/#altin", label: "Altın" },
   { key: "method", href: "/tr/yontem/", label: "Yöntem" },
 ] as const
+
+// The header of the Turkish pages: Turkish menu, logo to the Turkish home.
+export const TR_HEADER = { nav: TR_NAV, home: TR_HOME.tr, navLabel: "Ana menü" } as const
 
 // Turkish trail: Ana sayfa › Dolar/TL. Two steps, since every step of a trail
 // is a real page (breadcrumbs.ts) and a section of /tr/ is not one; the site

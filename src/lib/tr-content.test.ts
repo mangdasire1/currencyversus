@@ -11,23 +11,24 @@ const read = (...p: string[]) => fs.readFileSync(path.join(SRC, ...p), "utf8")
 const page = (slug: string) => read("app", "(tr)", "tr", slug, "page.tsx")
 const code = (s: string) => s.replace(/^\s*\/\/.*$/gm, "") // without line comments
 
-test("shared components: English by default, Turkish only with locale=\"tr\"", () => {
+test("shared components: English by default, another language only with its text handed in", () => {
   for (const [f, sig] of [
-    ["components/pilot/PairChart.tsx", /locale = "en" \}: PairChartProps/],
-    ["components/pilot/TwoDatesTool.tsx", /locale = "en",\n\}: TwoDatesToolProps/],
-    ["components/pilot/Direction.tsx", /locale = "en" \}: \{/],
-    ["components/MetalUnitConverter.tsx", /locale = "en", initialUnit = DEFAULT_WEIGHT_UNIT, resultNote \}/],
+    ["components/pilot/PairChart.tsx", /text: t \}: PairChartProps/],
+    ["components/pilot/TwoDatesTool.tsx", /text: t,\n\}: TwoDatesToolProps/],
+    ["components/pilot/Direction.tsx", /text \}: \{ value: number \| null; className\?: string; text\?: DirectionText \}/],
+    ["components/MetalUnitConverter.tsx", /text: t, initialUnit = DEFAULT_WEIGHT_UNIT, resultNote \}/],
   ] as const) {
     const src = read(...f.split("/")).replace(/\r\n/g, "\n")
     assert.match(src, sig, f)
-    assert.match(src, /const tr = locale === "tr"|locale === "tr" \?/, f)
+    // no other language's module: its words would reach every English page
+    assert.doesNotMatch(src, /from "@\/lib\/(format-tr|pilot-format-tr|amount-tr|ui-tr|history-table-tr|tr-pages|i18n-pages|by-year)"/, f)
   }
 })
 
 test("currency pages: 7-period chart, two-dates tool with its share link, and a short visible note on what the rate is", () => {
   const fx = read("components", "tr", "TrFxPage.tsx")
-  assert.match(fx, /<PairChart [^>]*locale="tr" \/>/)
-  assert.match(fx, /<TwoDatesTool[\s\S]*sharePath=\{path \+ query\}[\s\S]*locale="tr"/)
+  assert.match(fx, /<PairChart [^>]*text=\{TR_CHART\} \/>/)
+  assert.match(fx, /<TwoDatesTool[\s\S]*sharePath=\{path \+ query\}[\s\S]*text=\{TR_TWO_DATES\}/)
   assert.match(fx, /readShareState\(window\.location\.search/) // the English page's share link rules
   // the note: ECB daily reference rate, ~16:00 CET on business days, not a live rate, not a bank's buy/sell rate
   const note = fx.replace(/\s+/g, " ")

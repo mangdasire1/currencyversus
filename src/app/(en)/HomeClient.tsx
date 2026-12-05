@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Header } from "@/components/Header"
-import { languageLinkFor } from "@/lib/tr-pages"
+import type { LanguageLink } from "@/lib/i18n-pages"
 import { CurrencyConverter } from "@/components/CurrencyConverter"
 import { HomeHistoryTable } from "@/components/HomeHistoryTable"
 import { PairChart } from "@/components/pilot/PairChart"
@@ -53,6 +53,8 @@ interface HomeClientProps {
   initialDate: string | null
   initialHistory: PeriodHistory<TimePeriod>[] | null
   initialChart: ChartPeriod[] | null
+  // links to this page in other languages, from the server (i18n-pages.ts)
+  languageLinks: LanguageLink[]
 }
 
 // Precious Metals cards. Each links to the metal's USD page.
@@ -75,6 +77,7 @@ export function HomeClient({
   initialDate,
   initialHistory,
   initialChart,
+  languageLinks,
 }: HomeClientProps) {
   const [base, setBase] = useState(defaultBase)
   const [target, setTarget] = useState(defaultTarget)
@@ -109,7 +112,7 @@ export function HomeClient({
     <>
       {/* Plain surface: no decorative background behind prices and text (Phase 8) */}
       <div className="plain-page relative z-10 min-h-screen flex flex-col">
-        <Header width="max-w-6xl" languageLink={languageLinkFor("/")} />
+        <Header width="max-w-6xl" languageLinks={languageLinks} />
         <main className="flex-1 container mx-auto px-4 py-6 max-w-6xl">
           <div className="flex flex-col gap-6">
             {/* Hero + Converter */}

@@ -1,0 +1,102 @@
+// Text of the shared page components in a language other than English
+// (task C7-0). Types only: no words live here.
+//
+// The components (PairChart, TwoDatesTool, PilotHistoryTable, Direction,
+// MetalUnitConverter) are written in English and render exactly as before
+// when no text is handed in. A page in another language hands in its own
+// language's text (ui-tr.ts, ui-es.ts, …) from its own components, so a
+// language's words reach only that language's pages: the English pages'
+// JavaScript holds no other language (checked after every build by
+// scripts/verify-i18n.mjs, and in src/lib/locale-bundles.test.ts).
+
+import type { ChartPeriod } from "./history.ts"
+import type { TwoDatesPoint } from "./pilot-format.ts"
+import type { WeightUnit } from "./metal-units.ts"
+
+export type ChangeKind = "up" | "down" | "unchanged"
+
+// Sign + arrow of a change (Direction.tsx): the percentage in the page's
+// format, and the word read by screen readers.
+export interface DirectionText {
+  percent: (en: string) => string // "+60.07%" → "+%60,07"
+  kind: Readonly<Record<ChangeKind, string>>
+}
+
+// Figures in the page's format, from the English formatters' text.
+export interface FigureText {
+  number: (en: string) => string // "4,962.80" → "4.962,80"
+  day: (iso: string) => string // tables, compact places: "21.11.2026"
+}
+
+export interface ChartText extends FigureText {
+  heading: (base: string, target: string) => string
+  periodsLabel: string // the tab list's name
+  period: (key: string) => string // tab text: "1 ay"
+  ariaLabel: (base: string, target: string, p: Pick<ChartPeriod, "points" | "changePct" | "start" | "end">) => string
+  change: string
+  low: string
+  high: string
+  coverage: (day: string) => string // data starts later than the period
+  observation: (p: Pick<ChartPeriod, "sampling" | "observations">) => string
+  usedDay: (requested: string, used: string | null) => string | null
+  direction: DirectionText
+}
+
+export type ParsedAmount = { ok: true; value: number; canonical: string } | { ok: false; error: string | null }
+
+export interface TwoDatesText {
+  heading: string
+  amountLabel: (base: string) => string
+  parseAmount: (raw: string) => ParsedAmount // the language's decimal comma, same policy (amount.ts)
+  loadError: string
+  money: (en: string, code: string) => string
+  day: (iso: string) => string
+  firstDate: string
+  secondDate: string
+  range: (from: string, to: string) => string // ISO dates in, sentence out
+  todayHint: string
+  backToToday: string
+  onDay: (day: string) => string // a card's label for a chosen date
+  today: (ecbDay: string | null) => string // the second card's label for today
+  usedDay: (requested: string, used: string | null) => string | null
+  sentence: (amount: number, base: string, target: string, first: TwoDatesPoint, second: TwoDatesPoint) => string
+  copy: string
+  copied: string
+  copyFailed: string
+  share: string
+  linkCopiedToday: string
+  linkCopiedFixed: string
+  shareFailed: string
+  notAReturn: string
+}
+
+export interface HistoryTableText {
+  heading: string
+  columns: readonly [period: string, then: string, usedDay: string, change: string]
+  now: (label: string | null, date: string | null) => string
+  period: (key: string) => string
+  rate: (en: string) => string // from formatFxRate's text
+  day: (iso: string) => string
+  requested: (iso: string) => string // under the used day, when another was asked for
+  coverage: (iso: string) => string
+  direction: string
+  footnote: string
+  saved: string // the rows are saved ones: a check for newer ones failed
+  change: DirectionText
+}
+
+export interface MetalConverterText {
+  parseAmount: (raw: string) => ParsedAmount
+  number: (en: string) => string
+  currency: (code: string) => string
+  heading: (metal: string, quoteLabel: string) => string
+  unitLegend: string
+  unitLabel: (unit: WeightUnit) => string // control text
+  weightLabel: (unit: WeightUnit) => string
+  valueLabel: (quoteLabel: string) => string
+  // "1 gram altın = 5.754,2 TL": the typed or computed weight and value, as shown
+  sentence: (weight: string, weightValue: number, unit: WeightUnit, metal: string, value: string, code: string) => string
+  troyNote: string
+  avoirdupoisNote: string
+  spotNote: string | null // the page says it elsewhere when null
+}

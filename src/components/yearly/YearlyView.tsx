@@ -2,6 +2,7 @@ import Link from "next/link"
 import { chartGeometry } from "@/lib/chart"
 import type { ChartBox } from "@/lib/chart"
 import { trNumber, trDateShort, trDateLong } from "@/lib/format-tr"
+import { TR_DIRECTION } from "@/lib/ui-tr"
 import type { YearRow } from "@/lib/yearly"
 import { yearCells, newestFirst, yearLabel, yearlyCsvPath, yearEndPoints, yearSpan, rateText } from "@/lib/by-year"
 import type { YearlyPair } from "@/lib/by-year"
@@ -99,7 +100,7 @@ export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearR
                       <span className="block text-xs" style={{ color: PV.dim }}>{day(c.highDate)}</span>
                     </td>
                     <td className="text-right py-3 px-3">
-                      <Direction value={c.changePct} locale={lang} />
+                      <Direction value={c.changePct} text={tr ? TR_DIRECTION : undefined} />
                     </td>
                   </tr>
                 )
