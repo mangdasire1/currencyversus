@@ -21,6 +21,8 @@ import type { ChartBox } from "./chart.ts"
 import type { ChartPeriod } from "./history.ts"
 import { trPercent, trMonthYear, trDateShort, trUtcTime } from "./format-tr.ts"
 import { trCurrencyName, trRateLabel } from "./pilot-format-tr.ts"
+import { esPercent, esMonthYear, esDateShort, esUtcTime } from "./format-es.ts"
+import { esRateLabel } from "./pilot-format-es.ts"
 
 export const OG_SIZE = { width: 1200, height: 630 }
 export const OG_CHART_BOX: ChartBox = { width: 1040, height: 220, padTop: 8, padBottom: 8 }
@@ -233,3 +235,104 @@ export function trMethodCard(): OgCard {
 }
 
 const capitalTr = (s: string) => s.replace(/^./, (c) => c.toLocaleUpperCase("tr"))
+
+// ---- Spanish pilot pages (task C7-1) -------------------------------------
+// Same layout and rules as the Turkish cards; Spanish text and formats
+// (format-es.ts, pilot-format-es.ts). Every character must be in the image
+// font (glyphs.ts; checked before drawing).
+
+const ES_TITLE: Record<string, string> = { EUR: "Euro", USD: "Dólar", MXN: "peso mexicano" }
+const ES_TITLE_TARGET: Record<string, string> = { USD: "dólar", MXN: "peso mexicano" }
+
+export function esCurrencyCard(base: string, target: string, rate: number | null, ecbDate: string | null, tenYear: ChartPeriod | null): OgCard {
+  const title = `${ES_TITLE[base] ?? base} / ${ES_TITLE_TARGET[target] ?? target}`
+  const d = tenYear?.changePct != null ? directionOf(tenYear.changePct) : null
+  const path = tenYear && tenYear.points.length > 1 ? chartGeometry(tenYear.points, OG_CHART_BOX).path : null
+  const first = tenYear?.points[0]?.date
+  const last = tenYear?.points.at(-1)?.date
+  const figure = rate !== null ? esRateLabel(base, target, rate) : null
+  const change = d ? esPercent(d.text) : null
+  const fix = target === "MXN" ? "No es el tipo FIX del Banco de México" : null
+  return {
+    eyebrow: "Tipo de cambio",
+    title,
+    codes: `${base} / ${target}`,
+    figure,
+    change: d ? { text: change!, kind: d.kind, label: `Variación del ${base}/${target} en 10 años` } : null,
+    path,
+    range: first && last ? `${esMonthYear(first)} – ${esMonthYear(last)}` : null,
+    dataLines: [ecbDate ? `Tipo de referencia del BCE, ${esDateShort(ecbDate)}` : "Tipo de referencia del BCE", fix].filter((x): x is string => x !== null),
+    source: "Fuente: Banco Central Europeo (a través de Frankfurter API)",
+    alt: `${title} (${base}/${target}): ${figure ?? "tipo de cambio"}${change ? `, ${change} en 10 años` : ""}${ecbDate ? `, tipo de referencia del BCE del ${esDateShort(ecbDate)}` : ""}${fix ? `. ${fix}` : ""}. CurrencyVersus`,
+    date: ecbDate,
+  }
+}
+
+// Gold per troy ounce in USD: figure as the page's converter shows it.
+export function esGoldCard(figure: string | null, priceTime: string | null): OgCard {
+  const time = esUtcTime(priceTime)
+  return {
+    eyebrow: "Precio del oro (USD)",
+    title: "Precio del oro",
+    codes: "XAU / USD",
+    figure,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: [time ? `Hora del precio ${time} (proveedor)` : "Precio al contado", "Valor teórico; no es precio de joyería ni de banco"],
+    source: "Fuente: gold-api.com",
+    alt: `Precio del oro: ${figure ?? "precio al contado"}${time ? `, hora del proveedor ${time}` : ""}. Valor teórico a partir del precio al contado; no es precio de joyería, de banco ni de un comerciante de metales. CurrencyVersus`,
+    date: priceTime ? priceTime.slice(0, 10) : null,
+  }
+}
+
+// The Spanish home: the pages it lists, no figure.
+export function esHomeCard(): OgCard {
+  return {
+    eyebrow: "Español",
+    title: "Euro, dólar y oro",
+    codes: "Euro/dólar · Dólar/peso mexicano · Precio del oro",
+    figure: null,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: ["No son tipos de bancos ni precios de joyerías"],
+    source: "Fuentes: Banco Central Europeo, gold-api.com",
+    alt: "Euro/dólar, dólar/peso mexicano y precio del oro: páginas en español con tipos de referencia y precios al contado. CurrencyVersus",
+    date: null,
+  }
+}
+
+// The method page: no figure, what the page is about.
+export function esMethodCard(): OgCard {
+  return {
+    eyebrow: "Método",
+    title: "¿De dónde salen los tipos y los precios?",
+    codes: "Tipos de referencia del BCE · precios al contado de gold-api.com",
+    figure: null,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: ["Tipos cruzados, onza troy, datos históricos, avisos de errores"],
+    source: "¿Por qué difieren el tipo del banco y el precio de la joyería?",
+    alt: "Método: de dónde salen y cómo se calculan los tipos de cambio y los precios del oro de CurrencyVersus. CurrencyVersus",
+    date: null,
+  }
+}
+
+export function esYearlyCard(base: string, target: string, name: string, line: YearEndLine): OgCard {
+  const title = `${name.replace(/^./, (c) => c.toUpperCase())} por año`
+  return {
+    eyebrow: "Tipo de cambio por año",
+    title,
+    codes: `${base} / ${target}`,
+    figure: null,
+    change: null,
+    path: line.points.length > 1 ? chartGeometry(line.points, OG_CHART_BOX).path : null,
+    range: `${line.firstYear} – ${line.lastYear}`,
+    dataLines: [`Tipos de referencia del BCE al cierre de cada año; último tipo ${esDateShort(line.latestDate)}`],
+    source: "Fuente: Banco Central Europeo (a través de Frankfurter API)",
+    alt: `${title} (${base}/${target}): tipos de referencia del BCE al cierre de cada año, ${line.firstYear}–${line.lastYear}, último tipo ${esDateShort(line.latestDate)}. CurrencyVersus`,
+    date: line.latestDate,
+  }
+}

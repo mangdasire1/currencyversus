@@ -1,0 +1,45 @@
+"use client"
+
+import Link from "next/link"
+import { ES_FX } from "@/lib/ui-es"
+import { LocaleFxPage } from "@/components/pilot/LocaleFxPage"
+import type { LocaleFxPageProps } from "@/components/pilot/LocaleFxPage"
+import { PV } from "@/components/pilot/palette"
+
+// Spanish pilot currency page (task C7-1): Euro/dólar, Dólar/peso mexicano.
+// The shared one-pair page (LocaleFxPage) with the Spanish text (ui-es.ts),
+// which only the Spanish pages load.
+// `note`: a paragraph of the page's own after what the rate is (the
+// Banco de México FIX note on the peso page); `yearly`: its by-year page.
+export function EsFxPage({ note, yearly, ...props }: LocaleFxPageProps & { note?: React.ReactNode; yearly?: { href: string; label: string } | null }) {
+  return (
+    <LocaleFxPage
+      {...props}
+      text={ES_FX}
+      about={
+        <>
+          <p>
+            Es el tipo de cambio de referencia diario del Banco Central Europeo (BCE), obtenido a través de Frankfurter API. El
+            BCE lo publica una vez cada día hábil, hacia las 16:00 CET.{" "}
+            <strong style={{ color: PV.text }}>No es un tipo de mercado en tiempo real ni el tipo de compra o venta de un banco o
+            una casa de cambio.</strong>
+          </p>
+          <p>
+            El tipo que verá en un banco o una casa de cambio será distinto, y es normal: añaden su propio margen de compra y venta
+            y actualizan sus tipos durante el día. Esta página muestra el valor de referencia que se publica una vez al día.
+          </p>
+          {note}
+        </>
+      }
+      after={
+        yearly && (
+          <p className="text-[15px] -mt-4">
+            <Link href={yearly.href} className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>
+              {yearly.label}
+            </Link>
+          </p>
+        )
+      }
+    />
+  )
+}

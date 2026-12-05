@@ -23,6 +23,16 @@
 //   figure, in Turkish formats, with the same neutral colours and arrows;
 // - gold pages: the build-time price in the static HTML, the English page's
 //   figure in Turkish format (per gram in TL; per troy ounce in USD).
+// Spanish pages (task C7-1: the home /es/, four pages, one by-year page,
+// src/lib/es-pages.ts), the same way:
+// - trail (BreadcrumbList and visible: "Inicio" → /es/), menu (Divisas, Oro,
+//   Método, then the language links), share image, links to the other Spanish pages;
+// - /es/: three values, each exactly the English page's figure in Spanish format;
+// - currency pages: the 7 Spanish chart tabs, the line, the same rate as the
+//   English page ("1 USD = 18.235 MXN" ⇔ "1 USD = 18,235 MXN"), the history
+//   table row for row; the peso page says it is not Banco de México's FIX;
+// - gold page: per troy ounce and per gram, the English page's figures.
+// (The by-year page's figures: scripts/verify-by-year.mjs.)
 // JavaScript (task C7-0): a language's words reach only its own pages. No
 // page loads a script holding another language's text (English pages hold
 // none but English); each language's own pages do hold theirs (so the check
@@ -35,6 +45,9 @@ import { TR_HOME, TR_PAGES, TR_PAIRS, trCrumbs } from "../src/lib/tr-pages.ts"
 import { trNumber } from "../src/lib/format-tr.ts"
 import { TR_PERIOD_SHORT, TR_SAVED_DATA } from "../src/lib/pilot-format-tr.ts"
 import { TR_CHART, TR_TWO_DATES, TR_DIRECTION, TR_METAL_CONVERTER } from "../src/lib/ui-tr.ts"
+import { ES_HOME, ES_PAGES, ES_PAIRS, esCrumbs } from "../src/lib/es-pages.ts"
+import { ES_PERIOD_SHORT, ES_SAVED_DATA } from "../src/lib/pilot-format-es.ts"
+import { ES_CHART, ES_TWO_DATES, ES_DIRECTION, ES_METAL_CONVERTER } from "../src/lib/ui-es.ts"
 
 const SITE = "https://currencyversus.com"
 const outDir = path.resolve(process.cwd(), process.argv[2] ?? "out")
@@ -51,7 +64,7 @@ const ok = (cond, page, what) => { checks++; if (!cond) fail(page, what) }
 
 // A language's name in that language: the text of a link to it (written out
 // here, not imported, so that a wrong LANGUAGE_NAME fails too).
-const NAME = { en: "English", tr: "Türkçe" }
+const NAME = { en: "English", tr: "Türkçe", es: "Español" }
 
 // ---------------------------------------------------------------------------
 // Every set of versions
@@ -100,27 +113,51 @@ const swapSeparators = (n) => n.replace(/[.,]/g, (c) => (c === "." ? "," : "."))
 const dotted = (s) => s.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$3.$2.$1")
 const colour = (cell) => cell.html.match(/color:(#[0-9A-Fa-f]{6})/g)?.at(-1)?.slice(6).toUpperCase()
 
-function checkHistory(page, trHtml, enHtml, base) {
+const slashed = (s) => s.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$3/$2/$1")
+
+// What each language's table says, written out here (not imported).
+const HISTORY = {
+  tr: {
+    columns: "Dönem|O zaman|Kullanılan gün|Değişim",
+    periods: TR_PERIODS,
+    now: (base, target, n, d) => `Şimdi: 1 ${base === "USD" ? "dolar" : "euro"} = ${swapSeparators(n)} TL (ECB referans kuru, ${dotted(d)})`,
+    noData: "veri yalnızca",
+    day: (s) => dotted(s).replace(/\bfor /, "istenen: "),
+    change: (arrow, sign, int, dec, kind) => `${arrow}${sign}%${int},${dec} ${{ up: "yükseliş", down: "düşüş", unchanged: "değişmedi" }[kind]}`,
+  },
+  es: {
+    columns: "Periodo|Entonces|Día usado|Variación",
+    periods: ["1 mes", "3 meses", "6 meses", "1 año", "3 años", "5 años", "10 años"],
+    now: (base, target, n, d) => `Ahora: 1 ${base} = ${swapSeparators(n)} ${target} (tipo de referencia del BCE, ${slashed(d)})`,
+    noData: "datos solo desde",
+    day: (s) => slashed(s).replace(/\bfor /, "solicitado: "),
+    // text() folds the no-break space before "%" into a space; the raw HTML is checked for it below
+    change: (arrow, sign, int, dec, kind) => `${arrow}${sign}${int},${dec} % ${{ up: "subida", down: "bajada", unchanged: "sin cambios" }[kind]}`,
+  },
+}
+
+function checkHistory(page, trHtml, enHtml, base, target = "TRY", lang = "tr") {
+  const L = HISTORY[lang]
   const t = historyTable(trHtml)
   const e = historyTable(enHtml)
   ok(t && e, page, "no history table in the static HTML")
   if (!t || !e) return
-  ok(t.columns.join("|") === "Dönem|O zaman|Kullanılan gün|Değişim", page, `history columns "${t.columns.join("|")}"`)
-  const now = e.text.match(new RegExp(`Now: 1 ${base} = ([\\d,.]+) TRY \\(ECB reference rate of ([\\d-]+)\\)`))
-  const nowTr = now && `Şimdi: 1 ${base === "USD" ? "dolar" : "euro"} = ${swapSeparators(now[1])} TL (ECB referans kuru, ${dotted(now[2])})`
-  ok(nowTr && t.text.includes(nowTr), page, `history "Şimdi" line is not "${nowTr}"`)
+  ok(t.columns.join("|") === L.columns, page, `history columns "${t.columns.join("|")}"`)
+  const now = e.text.match(new RegExp(`Now: 1 ${base} = ([\\d,.]+) ${target} \\(ECB reference rate of ([\\d-]+)\\)`))
+  const nowTr = now && L.now(base, target, now[1], now[2])
+  ok(nowTr && t.text.includes(nowTr), page, `history "now" line is not "${nowTr}"`)
   ok(t.rows.length === 7 && e.rows.length === 7, page, `history rows: ${t.rows.length}, English ${e.rows.length}`)
   if (t.rows.length !== 7 || e.rows.length !== 7) return
   e.rows.forEach(([period, then, day, change], i) => {
-    const row = `history row "${TR_PERIODS[i]}"`
+    const row = `history row "${L.periods[i]}"`
     const [trPeriod, trThen, trDay, trChange] = t.rows[i]
-    ok(period.text.startsWith(EN_PERIODS[i]) && trPeriod.text.startsWith(TR_PERIODS[i]), page, `${row}: period "${trPeriod.text}"`)
-    ok(/\d/.test(trThen.text) || trPeriod.text.includes("veri yalnızca"), page, `${row}: no value`)
+    ok(period.text.startsWith(EN_PERIODS[i]) && trPeriod.text.startsWith(L.periods[i]), page, `${row}: period "${trPeriod.text}"`)
+    ok(/\d/.test(trThen.text) || trPeriod.text.includes(L.noData), page, `${row}: no value`)
     ok(trThen.text === swapSeparators(then.text), page, `${row}: then "${trThen.text}", English "${then.text}"`)
-    ok(trDay.text === dotted(day.text).replace(/\bfor /, "istenen: "), page, `${row}: used day "${trDay.text}", English "${day.text}"`)
+    ok(trDay.text === L.day(day.text), page, `${row}: used day "${trDay.text}", English "${day.text}"`)
     const m = change.text.match(/^(?:([▲▼]) ?)?([+-]?)(\d+)\.(\d\d)% ?(up|down|unchanged)$/)
     const wanted = m
-      ? `${m[1] ? m[1] + " " : ""}${m[2]}%${m[3].replace(/\B(?=(\d{3})+$)/g, ".")},${m[4]} ${{ up: "yükseliş", down: "düşüş", unchanged: "değişmedi" }[m[5]]}`
+      ? L.change(m[1] ? m[1] + " " : "", m[2], m[3].replace(/\B(?=(\d{3})+$)/g, "."), m[4], m[5])
       : change.text
     ok(trChange.text === wanted, page, `${row}: change "${trChange.text}", expected "${wanted}"`)
     const neutral = !m ? null : m[5] === "up" ? "#D99A4E" : m[5] === "down" ? "#52B6C4" : "#9AA1AE"
@@ -209,14 +246,108 @@ for (const p of TR_PAIRS) {
 }
 
 // ---------------------------------------------------------------------------
+// The Spanish pages (task C7-1)
+
+const esNumber = (n) => swapSeparators(n) // "18.2345" → "18,2345", "4,215.3" → "4.215,3"
+const isPng = (b) => b.length > 24 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) && b.readUInt32BE(16) === 1200 && b.readUInt32BE(20) === 630 && b.subarray(b.length - 8, b.length - 4).toString("latin1") === "IEND"
+const ES_FX = { "/es/euro-dolar/": ["EUR", "USD"], "/es/dolar-peso-mexicano/": ["USD", "MXN"] }
+
+for (const p of ES_PAIRS) {
+  const es = html(p.es)
+  const en = html(p.en)
+  if (!es || !en) continue // reported above
+
+  // logo and menu: written out here, not imported
+  const header = es.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+  const headerLinks = [...header.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => `${text(m[2]).replace(/ /g, "")}→${m[1]}`).join(" ")
+  const languages = (sets.get(p.en) ?? []).filter(([l]) => l !== "es").sort((a, b) => LOCALES.indexOf(a[0]) - LOCALES.indexOf(b[0])).map(([l, q]) => `${NAME[l]}→${q}`).join(" ")
+  const menu = `CurrencyVersus→/es/ Divisas→/es/#divisas Oro→/es/#oro Método→/es/metodo/ ${languages}`
+  ok(headerLinks === menu, p.es, `header links "${headerLinks}" ≠ "${menu}"`)
+  ok(header.includes('<nav aria-label="Menú principal"'), p.es, "menu not named in Spanish")
+
+  // breadcrumbs: structured data and the visible trail, Spanish names
+  const list = [...es.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].map((m) => JSON.parse(m[1])).find((j) => j["@type"] === "BreadcrumbList")
+  const trail = es.match(/<nav aria-label="Ruta de navegación"[\s\S]*?<\/nav>/)?.[0]
+  if (p.es === ES_HOME.es) ok(!list && !trail, p.es, "the Spanish home has a breadcrumb trail")
+  else {
+    const crumbs = esCrumbs(p.es)
+    const got = list ? list.itemListElement.map((i) => `${i.position}|${i.name}|${i.item}`).join(" ") : "none"
+    ok(got === crumbs.map((c, i) => `${i + 1}|${c.name}|${SITE}${c.path}`).join(" "), p.es, `BreadcrumbList ${got}`)
+    ok(crumbs[0].name === "Inicio" && crumbs[0].path === "/es/", p.es, "trail does not start at Inicio → /es/")
+    const links = trail ? [...trail.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map((m) => `${m[2]}→${m[1]}`).join(" ") : "none"
+    ok(links === crumbs.slice(0, -1).map((c) => `${c.name}→${c.path}`).join(" ") && text(trail).includes(crumbs.at(-1).name), p.es, `visible trail "${links}"`)
+  }
+
+  // share image and Open Graph locale
+  const img = `${SITE}${p.es}share.png`
+  ok(es.includes(`<meta property="og:image" content="${img}"/>`) && es.includes(`<meta name="twitter:image" content="${img}"/>`), p.es, "og:image / twitter:image is not its share.png")
+  ok(es.includes('<meta property="og:locale" content="es_ES"/>'), p.es, "og:locale is not es_ES")
+  const alt = es.match(/<meta property="og:image:alt" content="([^"]+)"/)?.[1]
+  ok(alt && alt !== "CurrencyVersus" && /[áéíóúñ¿]/.test(decode(alt)), p.es, `og:image:alt ${alt ?? "missing"}`)
+  const png = path.join(outDir, p.es, "share.png")
+  ok(fs.existsSync(png) && isPng(fs.readFileSync(png)), p.es, "share.png missing or not a complete 1200x630 PNG")
+
+  // links to the other Spanish pages
+  for (const o of ES_PAGES) if (o.es !== p.es) ok(es.includes(`href="${o.es}"`), p.es, `no link to ${o.es}`)
+
+  // data: present in the static HTML, equal to the English page's
+  const t = text(es)
+  const e = text(en)
+  const figure = (page, re) => text(html(page) ?? "").match(re)?.[1]
+  if (p.es === ES_HOME.es) {
+    for (const id of ["divisas", "oro"]) ok(es.includes(`<section id="${id}"`), p.es, `no section #${id} for the menu`)
+    const main = es.match(/<main[\s\S]*?<\/main>/)?.[0] ?? ""
+    const cards = new Map([...main.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1], text(m[2]).trim()]))
+    for (const [href, before, n, after] of [
+      ["/es/euro-dolar/", "Euro/dólar 1 EUR = ", figure("/eur-vs-usd/", /1 EUR = ([\d,.]+) USD/), " USD"],
+      ["/es/dolar-peso-mexicano/", "Dólar/peso mexicano 1 USD = ", figure("/usd-vs-mxn/", /1 USD = ([\d,.]+) MXN/), " MXN"],
+      ["/es/precio-del-oro/", "Precio del oro 1 onza troy de oro = ", figure("/gold-vs-usd/", /1 troy ounce of gold = ([\d,.]+) USD/), " USD"],
+    ]) {
+      const card = cards.get(href)?.replace(/ +/g, " ")
+      const wanted = n ? before + esNumber(n) + after : null
+      ok(wanted && card === wanted, p.es, `value for ${href}: "${card}", English page gives "${wanted}"`)
+    }
+    ok(cards.has("/es/metodo/") && cards.has("/es/euro-dolar/por-ano/"), p.es, "no link to the method or by-year page")
+    ok(t.includes("El dólar/peso mexicano no es el tipo FIX del Banco de México."), p.es, "no FIX note next to the peso value")
+  }
+  if (ES_FX[p.es]) {
+    const [base, target] = ES_FX[p.es]
+    const tabs = [...es.matchAll(/role="tab"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1])
+    ok(JSON.stringify(tabs) === JSON.stringify(Object.values(ES_PERIOD_SHORT)) && tabs[6] === "10 años", p.es, `chart tabs ${JSON.stringify(tabs)}`)
+    ok(/<svg role="img" aria-label="[^"]+"[^>]*>[\s\S]*?<path d="M[\d.]+/.test(es), p.es, "no chart line in the static HTML")
+    const enRate = e.match(new RegExp(`1 ${base} = ([\\d,.]+) ${target}`))?.[1]
+    // every rate line "1 EUR = … USD ·" / "(…" on the page (converter, history table), not just
+    // one of them; the converter's result "1 EUR = 1,08 USD" is money, rounded to 2 decimals
+    const shown = [...t.matchAll(new RegExp(`1 ${base} = ([\\d,.]+) ${target} [·(]`, "g"))].map((m) => m[1])
+    ok(enRate && shown.length >= 2 && shown.every((n) => n === esNumber(enRate)), p.es, `rate: English "1 ${base} = ${enRate} ${target}", Spanish page lacks "1 ${base} = ${enRate ? esNumber(enRate) : "?"} ${target}"`)
+    checkHistory(p.es, es, en, base, target, "es")
+    // "+14,67 %": a no-break space, so the sign never sits alone at a line end
+    const history = es.match(/<section aria-labelledby="history-heading"[\s\S]*?<\/section>/)?.[0] ?? ""
+    ok(/\d\u00a0%/.test(history) && !/\d[ \t]%/.test(history), p.es, "history percentages without a no-break space before %")
+    ok(t.includes("La misma cantidad en dos fechas"), p.es, "no two-dates tool")
+    const fix = t.includes("No es el tipo de cambio FIX del Banco de México.") && t.includes("se calcula a partir de los tipos de referencia del BCE") && t.includes("puede diferir del FIX")
+    ok(target === "MXN" ? fix : !/FIX/.test(t), p.es, target === "MXN" ? "no FIX note" : "FIX note on a page without the peso")
+  }
+  if (p.es === "/es/precio-del-oro/") {
+    const enOz = e.match(/1 troy ounce of gold = ([\d,.]+) USD/)?.[1]
+    const enGram = e.match(/Price per gram ([\d,.]+) USD/)?.[1]
+    ok(enOz && t.includes(`1 onza troy de oro = ${esNumber(enOz)} USD`), p.es, `price: English "${enOz} USD" per troy ounce, not on the Spanish page`)
+    ok(enGram && t.includes(`1 gramo de oro = ${esNumber(enGram)} USD`), p.es, `price: English "${enGram} USD" per gram, not on the Spanish page`)
+    ok(t.includes("valor teórico") && t.includes("No es el precio de compra o venta de una joyería, un banco ni un comerciante de metales"), p.es, "no theoretical-value note")
+    ok(!/quilates[^.]{0,60}\d+[.,]\d/.test(t), p.es, "a figure next to a karat")
+  }
+}
+
+// ---------------------------------------------------------------------------
 // hreflang only on pages with versions; the language's words only in its pages' scripts
 
 // Words only that language's modules hold, from the modules themselves.
 const MARKERS = {
   tr: [TR_TWO_DATES.heading, TR_TWO_DATES.copy, TR_TWO_DATES.loadError, TR_CHART.periodsLabel, TR_DIRECTION.kind.up, TR_METAL_CONVERTER.troyNote.slice(0, 40), TR_SAVED_DATA, "Ana menü", "Sayfa yolu", "Yıllara göre"],
+  es: [ES_TWO_DATES.heading, ES_TWO_DATES.copy, ES_TWO_DATES.loadError, ES_CHART.periodsLabel, ES_DIRECTION.kind.down, ES_METAL_CONVERTER.troyNote.slice(0, 40), ES_SAVED_DATA, "Menú principal", "Ruta de navegación", "Invertir la dirección"],
 }
 // pages of a language whose scripts must hold its words (the converters' text)
-const MUST_HOLD = { tr: ["/tr/dolar-tl/", "/tr/gram-altin/"] }
+const MUST_HOLD = { tr: ["/tr/dolar-tl/", "/tr/gram-altin/"], es: ["/es/dolar-peso-mexicano/", "/es/precio-del-oro/"] }
 // script text as written, with \uXXXX and \xXX escapes read back
 const chunkText = new Map()
 const scriptText = (src) => {
@@ -248,7 +379,7 @@ walk(outDir)
 for (const [lang, pages] of Object.entries(MUST_HOLD)) for (const p of pages) ok(holds(html(p) ?? "", lang).length > 0, p, `no ${lang} text found in its own scripts: the script check would find nothing anywhere`)
 ok(!/<link rel="alternate" hrefLang=/.test(fs.readFileSync(path.join(outDir, "404.html"), "utf8")), "/404.html", "hreflang on the 404")
 
-console.log(`verify-i18n: ${sets.size} sets of versions (${paired.size} pages), ${TR_PAIRS.length} Turkish pages in detail, scripts of ${scanned} pages, ${checks} checks, ${problems.length} problem(s)`)
+console.log(`verify-i18n: ${sets.size} sets of versions (${paired.size} pages), ${TR_PAIRS.length} Turkish and ${ES_PAIRS.length} Spanish pages in detail, scripts of ${scanned} pages, ${checks} checks, ${problems.length} problem(s)`)
 if (problems.length) {
   console.log("  " + problems.slice(0, 20).join("\n  "))
   process.exit(1)

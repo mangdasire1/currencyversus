@@ -100,3 +100,24 @@ export interface MetalConverterText {
   avoirdupoisNote: string
   spotNote: string | null // the page says it elsewhere when null
 }
+
+// A one-pair currency page in another language (components/pilot/LocaleFxPage.tsx):
+// converter, what the rate is, chart, two dates and history table.
+export interface FxPageText {
+  converter: string // the converter section's name
+  amountLabel: (code: string) => string
+  parseAmount: (raw: string) => ParsedAmount
+  amountInput: (canonical: string) => string // "1000.5" → "1000,5"
+  swap: (to: string, from: string) => string // the swap button's name
+  name: (code: string) => string // after the amount: "1 dolar =", "1 USD ="
+  money: (en: string, code: string) => string
+  rateLabel: (base: string, target: string, rate: number) => string
+  aboutHeading: string
+  rateDate: (day: string) => string // "Kur tarihi: 21.11.2026"
+  day: (iso: string | null) => string | null
+  sharedLinkNote: (to: string | null, ignored: readonly string[], present: number) => string
+  saved: string
+  chart: ChartText
+  twoDates: TwoDatesText
+  history: (base: string, target: string) => HistoryTableText
+}

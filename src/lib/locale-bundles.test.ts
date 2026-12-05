@@ -20,7 +20,12 @@ const rel = (f: string) => path.relative(SRC, f).replace(/\\/g, "/")
 const code = (f: string) => fs.readFileSync(f, "utf8")
 
 // Folders whose components belong to one language (they may load its text).
-export const LANGUAGE_FOLDERS: Record<string, RegExp> = { tr: /^(components\/tr\/|app\/\(tr\)\/)/ }
+export const LANGUAGE_FOLDERS: Record<string, RegExp> = {
+  tr: /^(components\/tr\/|app\/\(tr\)\/)/,
+  es: /^(components\/es\/|app\/\(es\)\/)/,
+}
+// A module of one language, by its name: format-es.ts, es-pages.ts, ui-es.ts.
+const moduleOf = (lang: string) => new RegExp("(^|/)([a-z-]+-" + lang + "|" + lang + "-[a-z-]+|ui-" + lang + ")\\.tsx?$")
 // Modules with another language's words, or with every language's page lists.
 const LANGUAGE_MODULE = /(^|\/)([a-z-]+-(tr|es)|(tr|es)-[a-z-]+|ui-(tr|es))\.tsx?$|^lib\/(i18n-pages|by-year|by-year-text|yearly|og-card|share-image|locale-metadata)\.tsx?$/
 const TURKISH_LETTERS = /["'`][^"'`\n]*[ğışİĞŞ][^"'`\n]*["'`]/
@@ -76,4 +81,23 @@ test("the Turkish components load the Turkish text; the import scan sees it (it 
   for (const m of ["lib/ui-tr.ts", "lib/format-tr.ts", "lib/pilot-format-tr.ts", "lib/history-table-tr.ts", "components/pilot/PairChart.tsx"]) assert.ok(reached.includes(m), m)
   assert.ok(LANGUAGE_MODULE.test("lib/ui-tr.ts") && LANGUAGE_MODULE.test("lib/format-es.ts") && LANGUAGE_MODULE.test("lib/tr-pages.ts") && !LANGUAGE_MODULE.test("lib/format.ts"))
   assert.ok(TURKISH_LETTERS.test(code(path.join(SRC, "lib", "ui-tr.ts"))))
+})
+
+test("each language's components reach no other language's module (task C7-1)", () => {
+  const langs = Object.keys(LANGUAGE_FOLDERS)
+  assert.deepEqual(langs, ["tr", "es"])
+  const problems: string[] = []
+  let entries = 0
+  for (const f of all.filter(isClient)) {
+    const lang = folderLanguage(f)
+    if (!lang) continue
+    entries++
+    for (const [g, chain] of reach(f)) for (const other of langs) if (other !== lang && moduleOf(other).test(rel(g))) problems.push(`${chain.join(" → ")}: a ${other} module`)
+  }
+  assert.ok(entries >= 5, `only ${entries} language client components found`)
+  assert.deepEqual(problems, [])
+  // the Spanish components load the Spanish text, and the scan sees it
+  const es = [...reach(all.find((f) => rel(f) === "components/es/EsFxPage.tsx")!).keys()].map(rel)
+  for (const m of ["lib/ui-es.ts", "lib/format-es.ts", "lib/pilot-format-es.ts", "lib/history-table-es.ts", "components/pilot/LocaleFxPage.tsx"]) assert.ok(es.includes(m), m)
+  assert.ok(moduleOf("es").test("lib/ui-es.ts") && moduleOf("es").test("lib/es-pages.ts") && !moduleOf("es").test("lib/ui-tr.ts") && !moduleOf("tr").test("lib/format.ts"))
 })

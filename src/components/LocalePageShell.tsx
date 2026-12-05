@@ -1,0 +1,120 @@
+import Link from "next/link"
+import { Header } from "@/components/Header"
+import type { HeaderWidth, NavItem } from "@/components/Header"
+import { Breadcrumbs } from "@/components/Breadcrumbs"
+import { PV, SANS } from "@/components/pilot/palette"
+import type { Crumb } from "@/lib/breadcrumbs"
+import { trSection, trCrumbs, TR_HOME, TR_PAGES, TR_HEADER } from "@/lib/tr-pages"
+import { esSection, esCrumbs, ES_HOME, ES_PAGES, ES_HEADER } from "@/lib/es-pages"
+import { languageLinksFor } from "@/lib/i18n-pages"
+import type { Locale } from "@/lib/i18n"
+
+// Frame of every page in a language other than English (tasks C3, C7-1): the
+// language's menu with the links to the page's other versions, its breadcrumb
+// trail (and its BreadcrumbList), the H1, links to the language's other pages,
+// and a footer with the sources and the method page. The language's home has
+// no trail, and its content is that list of pages already, so it gets neither
+// the trail, the list nor the footer's method link.
+// Server side only: every language's words may sit here.
+interface ShellText {
+  header: { nav: readonly NavItem[]; home: string; navLabel: string }
+  home: string
+  section: (path: string) => string
+  crumbs: (path: string) => Crumb[]
+  crumbsLabel: string
+  pages: readonly { path: string; crumb: string }[]
+  pagesId: string
+  pagesHeading: string
+  footer: string
+  method: string
+  methodLink: string
+}
+
+const SHELL: Record<Exclude<Locale, "en">, ShellText> = {
+  tr: {
+    header: TR_HEADER,
+    home: TR_HOME.tr,
+    section: trSection,
+    crumbs: trCrumbs,
+    crumbsLabel: "Sayfa yolu",
+    pages: TR_PAGES.map((p) => ({ path: p.tr, crumb: p.crumb })),
+    pagesId: "tr-pages-heading",
+    pagesHeading: "Türkçe sayfalar",
+    footer: "CurrencyVersus · Veriler: ECB (Frankfurter API üzerinden) ve gold-api.com · Yalnızca bilgi amaçlıdır, yatırım tavsiyesi değildir",
+    method: "/tr/yontem/",
+    methodLink: "Rakamlar nereden geliyor, nasıl hesaplanıyor",
+  },
+  es: {
+    header: ES_HEADER,
+    home: ES_HOME.es,
+    section: esSection,
+    crumbs: esCrumbs,
+    crumbsLabel: "Ruta de navegación",
+    pages: ES_PAGES.map((p) => ({ path: p.es, crumb: p.crumb })),
+    pagesId: "es-pages-heading",
+    pagesHeading: "Páginas en español",
+    footer: "CurrencyVersus · Datos: BCE (a través de Frankfurter API) y gold-api.com · Solo con fines informativos; no es asesoramiento de inversión",
+    method: "/es/metodo/",
+    methodLink: "De dónde salen las cifras y cómo se calculan",
+  },
+}
+
+export function LocalePageShell({
+  lang,
+  path,
+  title,
+  width = "max-w-3xl",
+  children,
+}: {
+  lang: Exclude<Locale, "en">
+  path: string // "/tr/", "/es/euro-dolar/"
+  title: React.ReactNode
+  width?: HeaderWidth
+  children?: React.ReactNode
+}) {
+  const s = SHELL[lang]
+  const page = path === s.home ? null : { section: s.section(path) }
+  return (
+    <div className="plain-page min-h-screen flex flex-col" style={{ background: PV.bg, color: PV.text, ...SANS }}>
+      <Header width={width} {...s.header} current={page?.section} languageLinks={languageLinksFor(path)} />
+
+      <main className={`flex-1 w-full ${width} mx-auto px-4 pb-12 flex flex-col gap-8`}>
+        <div className={page ? "flex flex-col gap-2" : "flex flex-col gap-2 pt-2"}>
+          {page && <Breadcrumbs crumbs={s.crumbs(path)} label={s.crumbsLabel} />}
+          <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{title}</h1>
+        </div>
+        {children}
+
+        {page && (
+          <nav aria-labelledby={s.pagesId} className="flex flex-col gap-2">
+            <h2 id={s.pagesId} className="text-sm font-semibold" style={{ color: PV.text }}>
+              {s.pagesHeading}
+            </h2>
+            <ul className="flex flex-wrap gap-2">
+              {s.pages.filter((p) => p.path !== path).map((p) => (
+                <li key={p.path}>
+                  <Link
+                    href={p.path}
+                    className="inline-flex items-center min-h-[44px] px-3 rounded-lg text-sm underline-offset-4 hover:underline"
+                    style={{ color: PV.text, background: PV.surface, border: `1px solid ${PV.border}` }}
+                  >
+                    {p.crumb}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </main>
+
+      <footer className="text-center py-6 text-xs px-4 flex flex-col items-center" style={{ color: PV.faint }}>
+        <span>{s.footer}</span>
+        {page && page.section !== "method" && (
+          <Link href={s.method} className="underline underline-offset-4 inline-flex items-center min-h-[44px] px-1" style={{ color: PV.dim }}>
+            {s.methodLink}
+          </Link>
+        )}
+      </footer>
+    </div>
+  )
+}

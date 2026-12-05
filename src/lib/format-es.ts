@@ -1,0 +1,49 @@
+// Spanish display formatting (task C7-1): the Spanish spec of the shared
+// locale formatter (locale-format.ts). Pure — tested in format-es.test.ts.
+// Every figure on a Spanish page passes through this module; nothing on an
+// English page does.
+//
+// One Spanish for every Spanish-speaking reader (no per-country copies):
+// - Decimal comma, "." between thousands: "4,962.80" → "4.962,80". Also on
+//   the Mexico page (/es/dolar-peso-mexicano/), although Mexico writes a
+//   decimal point: a deliberate choice of task C7 (one format for all Spanish
+//   pages), stated in the review packet (docs/review/es.md).
+// - Dates: running text "5 de diciembre de 2026"; tables and compact places
+//   "05/12/2026"; chart ranges "diciembre de 2016".
+// - Currencies by ISO code after the number: "18,23 MXN", "1.234,56 USD",
+//   "1,16 EUR". "$" means pesos in Mexico and dollars elsewhere, so no symbol
+//   is used.
+// - Percent after the number, with a no-break space (RAE): "+60,07 %";
+//   the sign of a change stays in front: "-5,10 %", "~0 %".
+
+import { makeLocaleFormat } from "./locale-format.ts"
+
+const MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+export const ES_FORMAT = makeLocaleFormat({
+  name: "es",
+  group: ".",
+  decimal: ",",
+  months: MONTHS_ES,
+  percent: (sign, n) => `${sign}${n}\u00a0%`,
+  dateLong: (d, month, y) => `${d} de ${month} de ${y}`,
+  dateShort: (dd, mm, yyyy) => `${dd}/${mm}/${yyyy}`,
+  monthYear: (month, y) => `${month} de ${y}`,
+  symbols: {},
+  space: " ",
+})
+
+// "4,962.80" → "4.962,80"
+export const esNumber = ES_FORMAT.number
+// "4,962.80" + MXN → "4.962,80 MXN"
+export const esMoney = ES_FORMAT.money
+// "+60.07%" → "+60,07 %" (no-break space)
+export const esPercent = ES_FORMAT.percent
+// "2026-12-05" → "5 de diciembre de 2026"
+export const esDateLong = ES_FORMAT.dateLong
+// "2026-12-05" → "05/12/2026"
+export const esDateShort = ES_FORMAT.dateShort
+// "2026-12-05T13:59:11Z" → "05/12/2026 13:59 UTC"
+export const esUtcTime = ES_FORMAT.utcTime
+// "2016-11" → "noviembre de 2016"
+export const esMonthYear = ES_FORMAT.monthYear

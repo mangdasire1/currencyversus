@@ -30,8 +30,11 @@ test("history table text: Turkish columns, periods, figures and dates", () => {
 })
 
 test("history table wiring: the English component with Turkish text, build-time rows on both pages", () => {
-  const fx = read("components", "tr", "TrFxPage.tsx")
-  assert.match(fx, /<PilotHistoryTable[\s\S]*currentRate=\{rate\}[\s\S]*initialRows=\{initialHistory\}[\s\S]*text=\{trHistoryTableText\(base, target\)\}/)
+  // the shared one-pair page (task C7-1) takes the table's text from the page's pack
+  const fx = read("components", "pilot", "LocaleFxPage.tsx")
+  assert.match(fx, /<PilotHistoryTable[\s\S]*currentRate=\{rate\}[\s\S]*initialRows=\{initialHistory\}[\s\S]*text=\{t\.history\(base, target\)\}/)
+  assert.match(read("lib", "ui-tr.ts"), /history: \(base, target\) => trHistoryTableText\(base as "USD" \| "EUR", target as "TRY"\),/)
+  assert.match(read("components", "tr", "TrFxPage.tsx"), /text=\{TR_FX\}/)
   for (const [slug, base] of [["dolar-tl", "USD"], ["euro-tl", "EUR"]]) {
     const page = read("app", "(tr)", "tr", slug, "page.tsx")
     assert.ok(page.includes(`getBuildTimeHistory("${base}", "TRY")`), slug)

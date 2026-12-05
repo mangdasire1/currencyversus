@@ -18,13 +18,14 @@ export interface YearlyPair {
   base: string
   target: string
   tr: { path: string; pairPath: string; name: string } | null // Turkish page, its pair page, "dolar/TL"
+  es?: { path: string; pairPath: string; name: string } // Spanish page, its pair page, "euro/dólar" (task C7-1)
 }
 
 export const YEARLY_PAIRS: readonly YearlyPair[] = [
   { base: "USD", target: "TRY", tr: { path: "/tr/dolar-tl/yillara-gore/", pairPath: "/tr/dolar-tl/", name: "dolar/TL" } },
   { base: "EUR", target: "TRY", tr: { path: "/tr/euro-tl/yillara-gore/", pairPath: "/tr/euro-tl/", name: "euro/TL" } },
   { base: "USD", target: "EUR", tr: null },
-  { base: "EUR", target: "USD", tr: null },
+  { base: "EUR", target: "USD", tr: null, es: { path: "/es/euro-dolar/por-ano/", pairPath: "/es/euro-dolar/", name: "euro/dólar" } },
   { base: "EUR", target: "GBP", tr: null },
   { base: "EUR", target: "CHF", tr: null },
   { base: "USD", target: "JPY", tr: null },

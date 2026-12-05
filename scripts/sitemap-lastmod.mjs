@@ -16,6 +16,7 @@ import { fingerprint, isManifest, nextManifest, sitemapXml } from "../src/lib/la
 import { routeCatalog } from "../src/lib/routes.ts"
 import { TR_PAIRS } from "../src/lib/tr-pages.ts"
 import { TR_YEARLY_PAIRS } from "../src/lib/tr-pages.ts"
+import { ES_PAIRS } from "../src/lib/es-pages.ts"
 import { YEARLY_PAIRS, yearlyPath } from "../src/lib/by-year.ts"
 
 const SITE = "https://currencyversus.com"
@@ -26,8 +27,10 @@ const today = new Date().toISOString().slice(0, 10)
 
 // the Turkish home and the five Turkish pages (task C3) after the English ones
 const urls = ["/", "/method/", "/metals/", "/currencies/", ...routeCatalog().map((slug) => `/${slug}/`), ...TR_PAIRS.map((p) => p.tr)]
-// the by-year pages (task C2): six English, two Turkish; their CSV files are not pages
+// the by-year pages (task C2): seven English, two Turkish; their CSV files are not pages
 urls.push(...YEARLY_PAIRS.map((p) => yearlyPath(p.base, p.target)), ...TR_YEARLY_PAIRS.map((p) => p.tr))
+// the Spanish home, its four pages and its by-year page (task C7-1)
+urls.push(...ES_PAIRS.map((p) => p.es))
 const fingerprints = {}
 for (const url of urls) {
   const file = path.join(outDir, url, "index.html")

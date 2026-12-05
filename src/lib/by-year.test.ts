@@ -167,20 +167,31 @@ test("by-year: pages, CSV and images are routes of their own; linked from the pa
   // (the server decides, so the English pages' JavaScript does not hold the by-year list and its Turkish names)
   assert.match(read("app", "(en)", "[pair]", "page.tsx"), /yearlyHref=\{yearlyPair\(base, target\) \? yearlyPath\(base, target\) : null\}/)
   assert.match(read("app", "(en)", "[pair]", "PilotPairPageClient.tsx"), /\{yearlyHref && \(\s*<p[^>]*>\s*<Link href=\{yearlyHref\}/)
-  assert.match(read("components", "tr", "TrFxPage.tsx"), /\{yearlyPairByTrPath\(`\$\{path\}yillara-gore\/`\) && \(\s*<p[^>]*>\s*<Link href=\{`\$\{path\}yillara-gore\/`\}/)
+  assert.match(read("components", "tr", "TrFxPage.tsx"), /const yearly = yearlyPairByTrPath\(`\$\{props\.path\}yillara-gore\/`\)[\s\S]*yearly && \(\s*<p[^>]*>\s*<Link href=\{`\$\{props\.path\}yillara-gore\/`\}/)
+  assert.match(read("app", "(es)", "es", "euro-dolar", "page.tsx"), /yearly=\{\{ href: "\/es\/euro-dolar\/por-ano\/", label: /)
+  assert.match(read("components", "es", "EsFxPage.tsx"), /yearly && \(\s*<p[^>]*>\s*<Link href=\{yearly\.href\}/)
+  assert.match(read("app", "(es)", "es", "euro-dolar", "por-ano", "share.png", "route.tsx"), /esShareImage\("\/es\/euro-dolar\/por-ano\/"\)/)
   // by-year → pair page
-  assert.match(read("components", "yearly", "YearlyView.tsx"), /<Link href=\{tr \? pair\.tr!\.pairPath : pairPath\(base, target\)\}/)
+  const view = read("components", "yearly", "YearlyView.tsx")
+  assert.match(view, /<Link href=\{L\.pairHref\(pair\)\}/)
+  assert.match(view, /en: \{[^\n]*pairHref: \(p\) => pairPath\(p\.base, p\.target\) \}/)
+  assert.match(view, /tr: \{[^\n]*pairHref: \(p\) => p\.tr!\.pairPath \}/)
+  assert.match(view, /es: \{[^\n]*pairHref: \(p\) => p\.es!\.pairPath \}/)
   // indexes
   assert.match(read("app", "(en)", "currencies", "page.tsx"), /\{YEARLY_PAIRS\.map\(\(p\) => \(\s*<li key=\{`\$\{p\.base\}\$\{p\.target\}`\}>\s*<Link\s+href=\{yearlyPath\(p\.base, p\.target\)\}/)
   assert.match(read("app", "(tr)", "tr", "page.tsx"), /\{TR_YEARLY_PAIRS\.map\(\(p\) => \(\s*<li key=\{p\.tr\}>\s*<Link href=\{p\.tr\}/)
+  assert.match(read("app", "(es)", "es", "page.tsx"), /\{ES_YEARLY_PAIRS\.map\(\(p\) => \(\s*<li key=\{p\.es\}>\s*<Link href=\{p\.es\}/)
 })
 
-test("by-year: the nine pages in the sitemap, the CSV files not; checked by verify-by-year in every build", () => {
+test("by-year: the ten pages in the sitemap, the CSV files not; checked by verify-by-year in every build", () => {
   const root = path.join(here, "..", "..")
   const sitemap = fs.readFileSync(path.join(root, "scripts", "sitemap-lastmod.mjs"), "utf8")
   assert.match(sitemap, /urls\.push\(\.\.\.YEARLY_PAIRS\.map\(\(p\) => yearlyPath\(p\.base, p\.target\)\), \.\.\.TR_YEARLY_PAIRS\.map\(\(p\) => p\.tr\)\)/)
   assert.doesNotMatch(sitemap, /yearlyCsvPath|\.csv/)
   assert.equal(YEARLY_PAIRS.length + TR_YEARLY_PAIRS.length, 9)
+  // the Spanish one (task C7-1) with the other Spanish pages
+  assert.match(sitemap, /urls\.push\(\.\.\.ES_PAIRS\.map\(\(p\) => p\.es\)\)/)
+  assert.equal(YEARLY_PAIRS.filter((p) => p.es).length, 1)
   const build = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).scripts
   assert.match(build.build, /npm run verify:by-year &&/)
   assert.equal(build["verify:by-year"], "node scripts/verify-by-year.mjs")
@@ -193,7 +204,12 @@ test("by-year: both method pages explain the yearly figures, and the pages link 
   const trP = tr.match(/<p id="yillara-gore">([\s\S]*?)<\/p>/)?.[1].replace(/\s+/g, " ") ?? ""
   for (const w of ["year-end rate", "arithmetic mean", "lowest and highest daily", "previous one", "latest publication day", "3 January 2005", "significant digits", "CSV"]) assert.ok(enP.includes(w), w)
   for (const w of ["yıl sonu kurunu", "aritmetik ortalaması", "en düşük ve en yüksek günlük", "önceki yıl sonu", "son yayın gününe", "3 Ocak 2005", "anlamlı basamak", "CSV"]) assert.ok(trP.includes(w), w)
-  assert.match(read("components", "yearly", "YearlyView.tsx"), /<Link href=\{tr \? "\/tr\/yontem\/#yillara-gore" : "\/method\/#by-year"\}/)
+  const es = read("app", "(es)", "es", "metodo", "page.tsx")
+  const esP = es.match(/<p id="por-ano">([\s\S]*?)<\/p>/)?.[1].replace(/\s+/g, " ") ?? ""
+  for (const w of ["tipo de cierre", "media aritmética", "más bajo y más alto", "cierre del año anterior", "último día de publicación", "cifras significativas", "CSV"]) assert.ok(esP.includes(w), w)
+  const view = read("components", "yearly", "YearlyView.tsx")
+  assert.match(view, /<Link href=\{L\.methodHref\}/)
+  for (const h of ['methodHref: "/method/#by-year"', 'methodHref: "/tr/yontem/#yillara-gore"', 'methodHref: "/es/metodo/#por-ano"']) assert.ok(view.includes(h), h)
 })
 
 test("by-year: table newest first in the static HTML, scrolling inside its own box; chart drawn by chartGeometry", () => {
@@ -202,7 +218,9 @@ test("by-year: table newest first in the static HTML, scrolling inside its own b
   assert.match(view, /<div className="relative overflow-x-auto rounded-xl"[^>]*>\s*<table className="w-full min-w-\[640px\]/)
   assert.match(view, /\{newestFirst\(rows\)\.map\(\(r\) => \{\s*const c = yearCells\(r\)/)
   assert.match(view, /const g = chartGeometry\(points, BOX\)/)
-  assert.match(view, /<Direction value=\{c\.changePct\} text=\{tr \? TR_DIRECTION : undefined\} \/>/)
+  assert.match(view, /<Direction value=\{c\.changePct\} text=\{L\.direction\} \/>/)
+  assert.ok(view.includes("direction: TR_DIRECTION,") && view.includes("direction: ES_DIRECTION,"))
+  assert.doesNotMatch(view.match(/ en: \{[^\n]*/)![0], /direction:/) // English: the component's own words
   // text in the table in `dim`, never `faint`: a row's 1px line is drawn inside the
   // cells, and faint on that line is 4.35:1 (measured at 414 px), dim 5.53:1
   const table = view.slice(view.indexOf("<table"), view.indexOf("</table>"))

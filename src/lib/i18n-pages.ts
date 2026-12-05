@@ -17,6 +17,7 @@ import { SITE } from "./breadcrumbs.ts"
 import { LOCALES, LANGUAGE_NAME } from "./i18n.ts"
 import type { Locale } from "./i18n.ts"
 import { TR_PAIRS, TR_YEARLY_PAIRS } from "./tr-pages.ts"
+import { ES_PAIRS } from "./es-pages.ts"
 
 export interface LocalePage {
   lang: Exclude<Locale, "en">
@@ -26,6 +27,7 @@ export interface LocalePage {
 
 export const LOCALE_PAGES: readonly LocalePage[] = [
   ...[...TR_PAIRS, ...TR_YEARLY_PAIRS].map((p) => ({ lang: "tr" as const, path: p.tr, en: p.en })),
+  ...ES_PAIRS.map((p) => ({ lang: "es" as const, path: p.es, en: p.en })),
 ]
 
 // The versions of a page, English first, then LOCALES order; null when the

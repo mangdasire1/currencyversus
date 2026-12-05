@@ -6,11 +6,13 @@
 import { GRAMS_PER_TROY_OUNCE, GRAMS_PER_AVOIRDUPOIS_OUNCE } from "./metal-units.ts"
 import type { WeightUnit } from "./metal-units.ts"
 import { trNumber, trMoney, trPercent, trDateShort, trDateLong, trCurrency } from "./format-tr.ts"
-import { trParseAmount, trAmountErrorMessage } from "./amount-tr.ts"
+import { trParseAmount, trAmountErrorMessage, trAmountInput } from "./amount-tr.ts"
 import {
   trCurrencyName, TR_PERIOD_SHORT, trObservationSentence, trUsedDayNote, trChartAriaLabel, trTwoDatesSentence,
+  trRateLabel, trSharedLinkNote, TR_SAVED_DATA,
 } from "./pilot-format-tr.ts"
-import type { ChartText, DirectionText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
+import { trHistoryTableText } from "./history-table-tr.ts"
+import type { ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
 
 export const TR_DIRECTION: DirectionText = {
   percent: trPercent,
@@ -84,4 +86,24 @@ export const TR_METAL_CONVERTER: MetalConverterText = {
   troyNote: `Troy ons (${trNumber(GRAMS_PER_TROY_OUNCE.toFixed(4))} g), değerli metallerin standart birimidir; gıdada kullanılan ${trNumber(GRAMS_PER_AVOIRDUPOIS_OUNCE.toFixed(2))} g'lık ons değildir.`,
   avoirdupoisNote: `Avoirdupois onsu (${trNumber(GRAMS_PER_AVOIRDUPOIS_OUNCE.toFixed(4))} g) seçtiniz; gıdada kullanılan ons budur.`,
   spotNote: null, // the Turkish gold pages put their own note right under the result
+}
+
+// The Turkish one-pair currency pages (TrFxPage → LocaleFxPage).
+export const TR_FX: FxPageText = {
+  converter: "Çevirici",
+  amountLabel: (code) => `Tutar (${trCurrencyName(code)})`,
+  parseAmount: parse,
+  amountInput: trAmountInput,
+  swap: (to, from) => `Yönü değiştir: ${trCurrencyName(to)} → ${trCurrencyName(from)}`,
+  name: trCurrencyName,
+  money: trMoney,
+  rateLabel: trRateLabel,
+  aboutHeading: "Bu kur nedir?",
+  rateDate: (d) => `Kur tarihi: ${d}`,
+  day: trDateShort,
+  sharedLinkNote: trSharedLinkNote,
+  saved: TR_SAVED_DATA,
+  chart: TR_CHART,
+  twoDates: TR_TWO_DATES,
+  history: (base, target) => trHistoryTableText(base as "USD" | "EUR", target as "TRY"),
 }

@@ -2,28 +2,49 @@ import Link from "next/link"
 import { chartGeometry } from "@/lib/chart"
 import type { ChartBox } from "@/lib/chart"
 import { trNumber, trDateShort, trDateLong } from "@/lib/format-tr"
+import { esNumber, esDateShort, esDateLong } from "@/lib/format-es"
 import { TR_DIRECTION } from "@/lib/ui-tr"
+import { ES_DIRECTION } from "@/lib/ui-es"
+import type { DirectionText } from "@/lib/ui-text"
 import type { YearRow } from "@/lib/yearly"
 import { yearCells, newestFirst, yearLabel, yearlyCsvPath, yearEndPoints, yearSpan, rateText } from "@/lib/by-year"
 import type { YearlyPair } from "@/lib/by-year"
 import { pairPath } from "@/lib/routes"
 import { Direction } from "@/components/pilot/Direction"
 import { PV, MONO, SANS } from "@/components/pilot/palette"
-import { yearlyText } from "@/lib/by-year-text"
+import { yearlyText, yearLabelEs } from "@/lib/by-year-text"
+import type { YearlyLang } from "@/lib/by-year-text"
 
 const BOX: ChartBox = { width: 720, height: 220, padTop: 12, padBottom: 12 }
 
-// Content of a by-year page, both languages (task C2). Server-rendered: the
+// Each language's formats, links and year labels. Server side only, so every
+// language may sit here: none of it reaches a browser script.
+interface YearlyLocale {
+  num: (s: string) => string
+  day: (iso: string) => string
+  long: (iso: string) => string
+  direction?: DirectionText
+  yearLabel: (r: YearRow) => string
+  methodHref: string
+  pairHref: (pair: YearlyPair) => string
+}
+const LOCALE: Record<YearlyLang, YearlyLocale> = {
+  en: { num: (s) => s, day: (iso) => iso, long: (iso) => iso, yearLabel: (r) => yearLabel(r, "en"), methodHref: "/method/#by-year", pairHref: (p) => pairPath(p.base, p.target) },
+  tr: { num: trNumber, day: (iso) => trDateShort(iso)!, long: (iso) => trDateLong(iso)!, direction: TR_DIRECTION, yearLabel: (r) => yearLabel(r, "tr"), methodHref: "/tr/yontem/#yillara-gore", pairHref: (p) => p.tr!.pairPath },
+  es: { num: esNumber, day: (iso) => esDateShort(iso)!, long: (iso) => esDateLong(iso)!, direction: ES_DIRECTION, yearLabel: yearLabelEs, methodHref: "/es/metodo/#por-ano", pairHref: (p) => p.es!.pairPath },
+}
+
+// Content of a by-year page, every language (tasks C2, C7-1). Server-rendered: the
 // chart, the table and every note are in the static HTML; nothing waits for
 // JavaScript and nothing is fetched in the browser.
-export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearRow[]; lang: "en" | "tr" }) {
+export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearRow[]; lang: YearlyLang }) {
   const { base, target } = pair
-  const tr = lang === "tr"
+  const L = LOCALE[lang]
   const latest = rows[rows.length - 1]
   const first = rows[0]
   const t = yearlyText(pair, lang, first.year)
-  const num = (s: string) => (tr ? trNumber(s) : s)
-  const day = (iso: string) => (tr ? trDateShort(iso)! : iso)
+  const num = L.num
+  const day = L.day
 
   // chart: year-end rates, Y axis from the lowest to the highest point; each
   // label with the precision of the year it comes from
@@ -59,7 +80,7 @@ export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearR
             <span>{latest.year}</span>
           </div>
         </div>
-        <p className="text-sm" style={{ color: PV.dim }}>{t.chartNote(tr ? trDateLong(latest.end.date)! : latest.end.date)}</p>
+        <p className="text-sm" style={{ color: PV.dim }}>{t.chartNote(L.long(latest.end.date))}</p>
       </section>
 
       {/* Table: newest year first; scrolls sideways inside its own box on narrow screens */}
@@ -83,7 +104,7 @@ export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearR
                     <th scope="row" className="text-left font-normal py-3 px-3" style={{ ...MONO, color: PV.text }}>
                       {r.year}
                       {c.coverage !== "full" && (
-                        <span className="block text-xs" style={{ ...SANS, color: PV.up }}>{yearLabel(r, lang).replace(/^\d{4} \((.*)\)$/, "$1")}</span>
+                        <span className="block text-xs" style={{ ...SANS, color: PV.up }}>{L.yearLabel(r).replace(/^\d{4} \((.*)\)$/, "$1")}</span>
                       )}
                     </th>
                     <td className="text-right py-3 px-3" style={{ ...MONO, color: PV.text }}>
@@ -100,7 +121,7 @@ export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearR
                       <span className="block text-xs" style={{ color: PV.dim }}>{day(c.highDate)}</span>
                     </td>
                     <td className="text-right py-3 px-3">
-                      <Direction value={c.changePct} text={tr ? TR_DIRECTION : undefined} />
+                      <Direction value={c.changePct} text={L.direction} />
                     </td>
                   </tr>
                 )
@@ -118,7 +139,7 @@ export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearR
         {/* How the figures are made, then what the change is not */}
         <p className="text-sm leading-relaxed" style={{ color: PV.dim }}>
           {t.method}{" "}
-          <Link href={tr ? "/tr/yontem/#yillara-gore" : "/method/#by-year"} className="underline underline-offset-4 inline-flex items-center min-h-[44px]" style={{ color: PV.accentText }}>
+          <Link href={L.methodHref} className="underline underline-offset-4 inline-flex items-center min-h-[44px]" style={{ color: PV.accentText }}>
             {t.methodLink}
           </Link>
         </p>
@@ -128,7 +149,7 @@ export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearR
       </section>
 
       <p className="text-[15px]">
-        <Link href={tr ? pair.tr!.pairPath : pairPath(base, target)} className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>
+        <Link href={L.pairHref(pair)} className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>
           {t.back}
         </Link>
       </p>

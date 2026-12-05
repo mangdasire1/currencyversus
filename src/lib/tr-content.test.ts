@@ -26,10 +26,15 @@ test("shared components: English by default, another language only with its text
 })
 
 test("currency pages: 7-period chart, two-dates tool with its share link, and a short visible note on what the rate is", () => {
+  // the shared one-pair page (task C7-1) with the Turkish pack
+  const shared = read("components", "pilot", "LocaleFxPage.tsx")
+  assert.match(shared, /<PairChart [^>]*text=\{t\.chart\} \/>/)
+  assert.match(shared, /<TwoDatesTool[\s\S]*sharePath=\{path \+ query\}[\s\S]*text=\{t\.twoDates\}/)
+  assert.match(shared, /readShareState\(window\.location\.search/) // the English page's share link rules
+  const ui = read("lib", "ui-tr.ts")
+  assert.match(ui, /  chart: TR_CHART,\n  twoDates: TR_TWO_DATES,/)
   const fx = read("components", "tr", "TrFxPage.tsx")
-  assert.match(fx, /<PairChart [^>]*text=\{TR_CHART\} \/>/)
-  assert.match(fx, /<TwoDatesTool[\s\S]*sharePath=\{path \+ query\}[\s\S]*text=\{TR_TWO_DATES\}/)
-  assert.match(fx, /readShareState\(window\.location\.search/) // the English page's share link rules
+  assert.match(fx, /text=\{TR_FX\}/)
   // the note: ECB daily reference rate, ~16:00 CET on business days, not a live rate, not a bank's buy/sell rate
   const note = fx.replace(/\s+/g, " ")
   for (const t of ["günlük referans kurudur", "iş günlerinde yaklaşık 16:00 CET", "Canlı piyasa kuru değildir", "döviz bürosunun alış/satış kuru da değildir"]) assert.ok(note.includes(t), t)

@@ -3,8 +3,10 @@ import path from "node:path"
 import { ImageResponse } from "next/og"
 import { parsePairSlug } from "@/lib/routes"
 import { getInitialRateData, getBuildTimeChart, getBuildTimeMetalPrice, getBuildTimeYearly } from "@/lib/build-data"
-import { yearEndPoints, yearlyPairByTrPath } from "@/lib/by-year"
-import { yearlyCard, trYearlyCard } from "@/lib/og-card"
+import { yearEndPoints, yearlyPairByTrPath, yearlyPair } from "@/lib/by-year"
+import { yearlyCard, trYearlyCard, esYearlyCard, esCurrencyCard, esGoldCard, esHomeCard, esMethodCard } from "@/lib/og-card"
+import { yearlyPairByEsPath } from "@/lib/es-pages"
+import { esMoney } from "@/lib/format-es"
 import { computeConversion, isMetalCode } from "@/lib/conversion"
 import { pairSignificantDigits } from "@/lib/ecb"
 import { formatFxRate } from "@/lib/format"
@@ -104,13 +106,14 @@ export async function trShareImage(trPath: string): Promise<ImageResponse> {
 }
 
 // By-year pages (task C2): /<pair>/by-year/share.png and the two Turkish ones.
-export async function yearlyCardFor(base: string, target: string, lang: "en" | "tr"): Promise<OgCard> {
+export async function yearlyCardFor(base: string, target: string, lang: "en" | "tr" | "es"): Promise<OgCard> {
   const rows = await getBuildTimeYearly(base, target)
   const line = { points: yearEndPoints(rows), firstYear: rows[0].year, lastYear: rows[rows.length - 1].year, latestDate: rows[rows.length - 1].end.date }
+  if (lang === "es") return esYearlyCard(base, target, yearlyPair(base, target)!.es!.name, line)
   return lang === "tr" ? trYearlyCard(base, target, line) : yearlyCard(base, target, line)
 }
 
-export async function yearlyShareImage(base: string, target: string, lang: "en" | "tr"): Promise<ImageResponse> {
+export async function yearlyShareImage(base: string, target: string, lang: "en" | "tr" | "es"): Promise<ImageResponse> {
   return drawCard(await yearlyCardFor(base, target, lang), `${base}/${target} by year`)
 }
 
@@ -183,4 +186,44 @@ function drawCard(card: OgCard, page: string): ImageResponse {
     ),
     { ...OG_SIZE }
   )
+}
+
+// Spanish pilot pages (task C7-1): /es/<page>/share.png, the same data as the
+// page (build-time ECB rate and chart; gold-api.com price).
+const ES_FX_PAGES: Record<string, [string, string]> = { "/es/euro-dolar/": ["EUR", "USD"], "/es/dolar-peso-mexicano/": ["USD", "MXN"] }
+
+export async function esCardFor(esPath: string): Promise<OgCard> {
+  if (esPath === "/es/") return esHomeCard()
+  if (esPath === "/es/metodo/") return esMethodCard()
+  const yearly = yearlyPairByEsPath(esPath)
+  if (yearly) return yearlyCardFor(yearly.base, yearly.target, "es")
+  const fx = ES_FX_PAGES[esPath]
+  if (fx) {
+    const [base, target] = fx
+    const [rate, chart] = await Promise.all([getInitialRateData(base, target), getBuildTimeChart(base, target)])
+    return esCurrencyCard(base, target, rate?.rate ?? null, rate?.date ?? null, chart?.find((c) => c.key === "10y") ?? null)
+  }
+  if (esPath === "/es/precio-del-oro/") {
+    const metal = await getBuildTimeMetalPrice("XAU")
+    const conv = metal
+      ? computeConversion({
+          base: "XAU",
+          quote: "USD",
+          amount: 1,
+          metalUnit: "oz",
+          fx: null,
+          metals: { XAU: { metal: "XAU", usdPerOz: metal.price, priceTime: metal.priceTime, fetchedAt: null, stale: false, staleAgeMs: null } },
+          fxLoading: false,
+          metalLoading: false,
+        })
+      : null
+    // the figure as the page's converter shows it: "1 onza troy de oro = 4.215,3 USD"
+    const value = conv?.rate != null && conv.significant != null ? formatSignificant(conv.rate, conv.significant) : null
+    return esGoldCard(value === null ? null : `1 onza troy de oro = ${esMoney(value, "USD")}`, metal?.priceTime ?? null)
+  }
+  throw new Error(`no Spanish share image for ${esPath}`)
+}
+
+export async function esShareImage(esPath: string): Promise<ImageResponse> {
+  return drawCard(await esCardFor(esPath), esPath)
 }

@@ -17,6 +17,15 @@
 //   an English month abbreviation + year          Nov 2026
 //   an English percentage                         60.07%
 //   a percentage without grouping                 %1403,57 (Turkish writes %1.403,57)
+//   a Spanish percentage or date                  60,07 %   05/12/2026
+// Spanish page (lang="es", task C7-1) — none of:
+//   an English number with both separators        4,962.80
+//   an ISO date in the text                       2026-12-05 (Spanish pages write 05/12/2026)
+//   an English month abbreviation + year          Dec 2026
+//   a percentage without the space                60,07% / 60.07% (Spanish writes 60,07 %)
+//   a Turkish percentage or date                  %60,07   05.12.2026
+//   "TL" as a currency label
+// and English pages get none of the Spanish percentage either.
 import fs from "node:fs"
 import path from "node:path"
 
@@ -25,9 +34,10 @@ const outDir = path.resolve(process.cwd(), process.argv[2] ?? "out")
 // Month names of each page language other than English (English pages print
 // abbreviations, caught below by "English month").
 // (named in the problem: "Turkish month")
-const LANGUAGE = { tr: "Turkish" }
+const LANGUAGE = { tr: "Turkish", es: "Spanish" }
 const MONTHS = {
   tr: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
+  es: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
 }
 // letter boundaries by Unicode: \b would not see the edge of "Şubat" or "Kasım"
 const word = (list) => new RegExp(`(?<!\\p{L})(?:${list.join("|")})(?!\\p{L})`, "u")
@@ -36,14 +46,19 @@ const EN_NUMBER = ["English number", /\d{1,3}(?:,\d{3})+\.\d+/]
 const ISO_DATE = ["ISO date", /\b\d{4}-\d{2}-\d{2}\b/]
 const EN_MONTH = ["English month", /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s\d{4}\b/]
 const EN_PERCENT = ["English percentage", /\d(?:\.\d+)?%/]
+const TR_PERCENT = ["Turkish percentage", /[+\-−~]?%\d/]
+const ES_PERCENT = ["Spanish percentage", /\d\s%/]
+const TL_LABEL = ["TL label", /\d\sTL\b/]
 
 const RULES = {
   en: [
     ["Turkish number", /\d{1,3}(?:\.\d{3})+,\d+|\b\d+,\d+\s?(?:TL|\$|€)/],
-    ["Turkish percentage", /[+\-−~]?%\d/],
-    ["TL label", /\d\sTL\b/],
+    TR_PERCENT,
+    TL_LABEL,
+    ES_PERCENT,
   ],
-  tr: [EN_NUMBER, ISO_DATE, EN_MONTH, EN_PERCENT, ["ungrouped percentage", /%\d{4,}/]],
+  tr: [EN_NUMBER, ISO_DATE, EN_MONTH, EN_PERCENT, ["ungrouped percentage", /%\d{4,}/], ES_PERCENT, ["Spanish date", /\b\d{2}\/\d{2}\/\d{4}\b/]],
+  es: [EN_NUMBER, ISO_DATE, EN_MONTH, ["percentage without the space", /\d%/], TR_PERCENT, TL_LABEL, ["Turkish date", /\b\d{2}\.\d{2}\.\d{4}\b/], ["ungrouped percentage", /\d{4,}(?:,\d+)?\s%/]],
 }
 for (const lang of Object.keys(RULES)) {
   for (const [other, names] of Object.entries(MONTHS)) if (other !== lang) RULES[lang].push([`${LANGUAGE[other]} month`, word(names)])

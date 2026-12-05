@@ -62,7 +62,7 @@ export function Header({
         </span>
       </Link>
       <nav aria-label={navLabel} className="w-full sm:w-auto -mx-3">
-        <ul className="flex items-center">
+        <ul className="flex flex-wrap items-center">
           {nav.map(({ key, href, label }) => (
             <li key={key}>
               <Link
