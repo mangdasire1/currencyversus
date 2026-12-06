@@ -3,8 +3,10 @@ import { chartGeometry } from "@/lib/chart"
 import type { ChartBox } from "@/lib/chart"
 import { trNumber, trDateShort, trDateLong } from "@/lib/format-tr"
 import { esNumber, esDateShort, esDateLong } from "@/lib/format-es"
+import { ptNumber, ptDateShort, ptDateLong } from "@/lib/format-pt"
 import { TR_DIRECTION } from "@/lib/ui-tr"
 import { ES_DIRECTION } from "@/lib/ui-es"
+import { PT_DIRECTION } from "@/lib/ui-pt"
 import type { DirectionText } from "@/lib/ui-text"
 import type { YearRow } from "@/lib/yearly"
 import { yearCells, newestFirst, yearLabel, yearlyCsvPath, yearEndPoints, yearSpan, rateText } from "@/lib/by-year"
@@ -12,7 +14,7 @@ import type { YearlyPair } from "@/lib/by-year"
 import { pairPath } from "@/lib/routes"
 import { Direction } from "@/components/pilot/Direction"
 import { PV, MONO, SANS } from "@/components/pilot/palette"
-import { yearlyText, yearLabelEs } from "@/lib/by-year-text"
+import { yearlyText, yearLabelEs, yearLabelPt } from "@/lib/by-year-text"
 import type { YearlyLang } from "@/lib/by-year-text"
 
 const BOX: ChartBox = { width: 720, height: 220, padTop: 12, padBottom: 12 }
@@ -32,9 +34,10 @@ const LOCALE: Record<YearlyLang, YearlyLocale> = {
   en: { num: (s) => s, day: (iso) => iso, long: (iso) => iso, yearLabel: (r) => yearLabel(r, "en"), methodHref: "/method/#by-year", pairHref: (p) => pairPath(p.base, p.target) },
   tr: { num: trNumber, day: (iso) => trDateShort(iso)!, long: (iso) => trDateLong(iso)!, direction: TR_DIRECTION, yearLabel: (r) => yearLabel(r, "tr"), methodHref: "/tr/yontem/#yillara-gore", pairHref: (p) => p.tr!.pairPath },
   es: { num: esNumber, day: (iso) => esDateShort(iso)!, long: (iso) => esDateLong(iso)!, direction: ES_DIRECTION, yearLabel: yearLabelEs, methodHref: "/es/metodo/#por-ano", pairHref: (p) => p.es!.pairPath },
+  pt: { num: ptNumber, day: (iso) => ptDateShort(iso)!, long: (iso) => ptDateLong(iso)!, direction: PT_DIRECTION, yearLabel: yearLabelPt, methodHref: "/pt/metodo/#por-ano", pairHref: (p) => p.pt!.pairPath },
 }
 
-// Content of a by-year page, every language (tasks C2, C7-1). Server-rendered: the
+// Content of a by-year page, every language (tasks C2, C7-1, C7-2). Server-rendered: the
 // chart, the table and every note are in the static HTML; nothing waits for
 // JavaScript and nothing is fetched in the browser.
 export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearRow[]; lang: YearlyLang }) {

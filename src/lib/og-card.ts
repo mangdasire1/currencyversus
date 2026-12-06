@@ -23,6 +23,8 @@ import { trPercent, trMonthYear, trDateShort, trUtcTime } from "./format-tr.ts"
 import { trCurrencyName, trRateLabel } from "./pilot-format-tr.ts"
 import { esPercent, esMonthYear, esDateShort, esUtcTime } from "./format-es.ts"
 import { esRateLabel } from "./pilot-format-es.ts"
+import { ptPercent, ptMonthYear, ptDateShort, ptUtcTime } from "./format-pt.ts"
+import { ptRateLabel } from "./pilot-format-pt.ts"
 
 export const OG_SIZE = { width: 1200, height: 630 }
 export const OG_CHART_BOX: ChartBox = { width: 1040, height: 220, padTop: 8, padBottom: 8 }
@@ -333,6 +335,111 @@ export function esYearlyCard(base: string, target: string, name: string, line: Y
     dataLines: [`Tipos de referencia del BCE al cierre de cada año; último tipo ${esDateShort(line.latestDate)}`],
     source: "Fuente: Banco Central Europeo (a través de Frankfurter API)",
     alt: `${title} (${base}/${target}): tipos de referencia del BCE al cierre de cada año, ${line.firstYear}–${line.lastYear}, último tipo ${esDateShort(line.latestDate)}. CurrencyVersus`,
+    date: line.latestDate,
+  }
+}
+
+// ---- Portuguese pilot pages (task C7-2) ----------------------------------
+// Same layout and rules as the Spanish cards; Portuguese text and formats
+// (format-pt.ts, pilot-format-pt.ts). Every character must be in the image
+// font (glyphs.ts; checked before drawing).
+
+const PT_TITLE: Record<string, string> = { USD: "Dólar", EUR: "Euro" }
+const PT_TARGET: Record<string, string> = { BRL: "real" }
+
+export function ptCurrencyCard(base: string, target: string, rate: number | null, ecbDate: string | null, tenYear: ChartPeriod | null): OgCard {
+  const title = `${PT_TITLE[base] ?? base} / ${PT_TARGET[target] ?? target}`
+  const d = tenYear?.changePct != null ? directionOf(tenYear.changePct) : null
+  const path = tenYear && tenYear.points.length > 1 ? chartGeometry(tenYear.points, OG_CHART_BOX).path : null
+  const first = tenYear?.points[0]?.date
+  const last = tenYear?.points.at(-1)?.date
+  const figure = rate !== null ? ptRateLabel(base, target, rate) : null
+  const change = d ? ptPercent(d.text) : null
+  const ptax = target === "BRL" ? "Não é a PTAX do Banco Central do Brasil" : null
+  return {
+    eyebrow: "Taxa de câmbio",
+    title,
+    codes: `${base} / ${target}`,
+    figure,
+    change: d ? { text: change!, kind: d.kind, label: `Variação do ${base}/${target} em 10 anos` } : null,
+    path,
+    range: first && last ? `${ptMonthYear(first)} – ${ptMonthYear(last)}` : null,
+    dataLines: [ecbDate ? `Taxa de referência do BCE, ${ptDateShort(ecbDate)}` : "Taxa de referência do BCE", ptax].filter((x): x is string => x !== null),
+    source: "Fonte: Banco Central Europeu (via Frankfurter API)",
+    alt: `${title} (${base}/${target}): ${figure ?? "taxa de câmbio"}${change ? `, ${change} em 10 anos` : ""}${ecbDate ? `, taxa de referência do BCE de ${ptDateShort(ecbDate)}` : ""}${ptax ? `. ${ptax}` : ""}. CurrencyVersus`,
+    date: ecbDate,
+  }
+}
+
+// Gold per gram in reais: figure as the page's converter shows it.
+export function ptGoldCard(figure: string | null, priceTime: string | null, fxDate: string | null): OgCard {
+  const time = ptUtcTime(priceTime)
+  return {
+    eyebrow: "Preço do ouro (R$)",
+    title: "Preço do ouro",
+    codes: "XAU / BRL",
+    figure,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: [
+      time ? `Horário do preço ${time} (fornecedor)` : "Preço à vista",
+      fxDate ? `Convertido pela taxa de referência do BCE de ${ptDateShort(fxDate)}` : null,
+      "Valor teórico; não é preço de joalheria nem de banco",
+    ].filter((x): x is string => x !== null),
+    source: "Fontes: gold-api.com, Banco Central Europeu",
+    alt: `Preço do ouro: ${figure ?? "preço à vista"}${time ? `, horário do fornecedor ${time}` : ""}. Valor teórico a partir do preço à vista; não é preço de joalheria, de banco nem de comerciante de metais. CurrencyVersus`,
+    date: priceTime ? priceTime.slice(0, 10) : null,
+  }
+}
+
+// The Portuguese home: the pages it lists, no figure.
+export function ptHomeCard(): OgCard {
+  return {
+    eyebrow: "Português",
+    title: "Dólar, euro e ouro",
+    codes: "Dólar/real · Euro/real · Preço do ouro",
+    figure: null,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: ["Não são cotações de bancos nem preços de joalherias"],
+    source: "Fontes: Banco Central Europeu, gold-api.com",
+    alt: "Dólar/real, euro/real e preço do ouro: páginas em português com taxas de referência e preços à vista. CurrencyVersus",
+    date: null,
+  }
+}
+
+// The method page: no figure, what the page is about.
+export function ptMethodCard(): OgCard {
+  return {
+    eyebrow: "Método",
+    title: "De onde vêm as cotações e os preços?",
+    codes: "Taxas de referência do BCE · preços à vista da gold-api.com",
+    figure: null,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: ["Taxas cruzadas, onça troy, dados históricos, aviso de erros"],
+    source: "Por que a cotação do banco e o preço da joalheria são diferentes?",
+    alt: "Método: de onde vêm e como são calculadas as taxas de câmbio e os preços do ouro do CurrencyVersus. CurrencyVersus",
+    date: null,
+  }
+}
+
+export function ptYearlyCard(base: string, target: string, name: string, line: YearEndLine): OgCard {
+  const title = `${name.replace(/^./, (c) => c.toUpperCase())} por ano`
+  return {
+    eyebrow: "Taxa de câmbio por ano",
+    title,
+    codes: `${base} / ${target}`,
+    figure: null,
+    change: null,
+    path: line.points.length > 1 ? chartGeometry(line.points, OG_CHART_BOX).path : null,
+    range: `${line.firstYear} – ${line.lastYear}`,
+    dataLines: [`Taxas de referência do BCE no fechamento de cada ano; última taxa ${ptDateShort(line.latestDate)}`, ...(target === "BRL" ? ["Não é a PTAX do Banco Central do Brasil"] : [])],
+    source: "Fonte: Banco Central Europeu (via Frankfurter API)",
+    alt: `${title} (${base}/${target}): taxas de referência do BCE no fechamento de cada ano, ${line.firstYear}–${line.lastYear}, última taxa ${ptDateShort(line.latestDate)}. CurrencyVersus`,
     date: line.latestDate,
   }
 }

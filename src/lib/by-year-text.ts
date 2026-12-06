@@ -1,5 +1,5 @@
-// Words of the by-year pages, English, Turkish (task C2) and Spanish (task
-// C7-1). Pure — tested in by-year.test.ts. Figures come in already formatted;
+// Words of the by-year pages, English, Turkish (task C2), Spanish (task C7-1)
+// and Portuguese (task C7-2). Pure — tested in by-year.test.ts. Figures come in already formatted;
 // nothing here rounds. Server side only: the by-year pages have no script of
 // their own.
 
@@ -7,6 +7,7 @@ import type { YearlyPair } from "./by-year.ts"
 import type { YearRow } from "./yearly.ts"
 import { trAblative } from "./yearly.ts"
 import { esDateShort } from "./format-es.ts"
+import { ptDateShort } from "./format-pt.ts"
 import { yearSpan } from "./by-year.ts"
 
 export interface YearlyText {
@@ -30,7 +31,7 @@ export interface YearlyText {
 // genitive of the base currency in "1 doların TL karşılığı"
 const TR_GENITIVE: Record<string, string> = { USD: "1 doların", EUR: "1 euronun" }
 
-export type YearlyLang = "en" | "tr" | "es"
+export type YearlyLang = "en" | "tr" | "es" | "pt"
 
 export function yearlyText(pair: YearlyPair, lang: YearlyLang, first?: number): YearlyText {
   const { base, target } = pair
@@ -55,6 +56,31 @@ export function yearlyText(pair: YearlyPair, lang: YearlyLang, first?: number): 
       official: null,
       source: (d) => `Fuente: Banco Central Europeo (a través de Frankfurter API) · Último tipo: ${d}`,
       back: `El ${name} hoy: conversor, gráfico y comparación con fechas anteriores`,
+    }
+  }
+  if (lang === "pt") {
+    const name = pair.pt!.name // "dólar/real"
+    return {
+      intro: first === undefined ? "" :
+        `Taxa de fechamento de cada ano, média anual, mínima e máxima do ${name} desde ${first}, a partir das taxas de referência diárias do Banco Central Europeu (BCE). O ano em curso vai até o último dia de publicação.`,
+      chartHeading: (span) => `Taxas de fechamento do ano (${span})`,
+      chartLabel: (rows, fmt) =>
+        `Taxas de fechamento do ano do ${name}, ${rows[0].year}–${rows[rows.length - 1].year}: de ${fmt(rows[0].end.rate)} para ${fmt(rows[rows.length - 1].end.rate)}`,
+      chartNote: (d) => `Cada ponto é a taxa do último dia de publicação do BCE naquele ano; o último ponto é a taxa mais recente, de ${d}.`,
+      tableHeading: "Ano a ano",
+      unit: `Os números são 1 ${base} em ${target} (taxa de referência do BCE). A variação é em relação ao fechamento do ano anterior.`,
+      columns: ["Ano", "Fechamento", "Média", "Mínima", "Máxima", "Variação"],
+      csv: "Baixar a tabela em CSV",
+      csvNote: "(ponto como separador decimal, datas AAAA-MM-DD)",
+      method:
+        `Como são calculados: a partir das taxas de referência diárias do euro que o BCE publica nos dias úteis; não são níveis de mercado intradiários. A taxa ${name} de um dia é o quociente das taxas das duas moedas em relação ao euro. A taxa de fechamento é a do último dia de publicação do ano (o último antes de 31 de dezembro, se esse dia cair em fim de semana ou feriado). A média é a média aritmética das taxas diárias do ano. A mínima e a máxima são a taxa diária mais baixa e a mais alta do ano. Nos fins de semana e feriados do BCE não há publicação, e esses dias não entram no cálculo. Os números só são arredondados na exibição, sem mais algarismos significativos do que o BCE publicou naquele ano.`,
+      methodLink: "Método",
+      warning: "A variação anual compara duas taxas de referência; não é uma rentabilidade de investimento: não leva em conta a inflação, os juros nem os custos.",
+      official: target === "BRL"
+        ? "Esta taxa é calculada a partir das taxas de referência do BCE; não é a PTAX do Banco Central do Brasil e pode ser diferente dela. Esta página não mostra a PTAX."
+        : null,
+      source: (d) => `Fonte: Banco Central Europeu (via Frankfurter API) · Última taxa: ${d}`,
+      back: `O ${name} hoje: conversor, gráfico e comparação com datas anteriores`,
     }
   }
   if (lang === "tr") {
@@ -118,5 +144,23 @@ export function yearlyDescriptionEs(p: YearlyPair, rows: readonly YearRow[]): st
 export function yearLabelEs(row: Pick<YearRow, "year" | "first" | "end" | "current" | "partialStart">): string {
   if (row.current) return `${row.year} (hasta el ${esDateShort(row.end.date)})`
   if (row.partialStart) return `${row.year} (desde el ${esDateShort(row.first)})`
+  return String(row.year)
+}
+
+// Portuguese title, H1 and description of a by-year page (task C7-2).
+export function yearlyTitlePt(p: YearlyPair, rows: readonly YearRow[]): string {
+  return `${capital(p.pt!.name)} por ano (${yearSpan(rows)}): fechamento, média, mínima e máxima`
+}
+export function yearlyH1Pt(p: YearlyPair): string {
+  return `${capital(p.pt!.name)} por ano`
+}
+export function yearlyDescriptionPt(p: YearlyPair, rows: readonly YearRow[]): string {
+  return `O ${p.pt!.name} de cada ano desde ${rows[0].year}, a partir das taxas de referência diárias do Banco Central Europeu: taxa de fechamento, média anual, mínima e máxima com as datas, e variação em relação ao fechamento do ano anterior. Também em arquivo CSV. Não é a PTAX.`
+}
+
+// "2026 (até 04/12/2026)", "2000 (desde 13/01/2000)", "2019"
+export function yearLabelPt(row: Pick<YearRow, "year" | "first" | "end" | "current" | "partialStart">): string {
+  if (row.current) return `${row.year} (até ${ptDateShort(row.end.date)})`
+  if (row.partialStart) return `${row.year} (desde ${ptDateShort(row.first)})`
   return String(row.year)
 }

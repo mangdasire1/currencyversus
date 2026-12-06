@@ -20,6 +20,7 @@ export interface YearlyPair {
   target: string
   tr: { path: string; pairPath: string; name: string } | null // Turkish page, its pair page, "dolar/TL"
   es?: { path: string; pairPath: string; name: string } // Spanish page, its pair page, "euro/dólar" (task C7-1)
+  pt?: { path: string; pairPath: string; name: string } // Portuguese page, its pair page, "dólar/real" (task C7-2)
 }
 
 export const YEARLY_PAIRS: readonly YearlyPair[] = [
@@ -30,7 +31,7 @@ export const YEARLY_PAIRS: readonly YearlyPair[] = [
   { base: "EUR", target: "GBP", tr: null },
   { base: "EUR", target: "CHF", tr: null },
   { base: "USD", target: "JPY", tr: null },
-  { base: "USD", target: "BRL", tr: null },
+  { base: "USD", target: "BRL", tr: null, pt: { path: "/pt/dolar-real/por-ano/", pairPath: "/pt/dolar-real/", name: "dólar/real" } },
 ]
 
 const slug = (base: string, target: string) => `${base.toLowerCase()}-vs-${target.toLowerCase()}`

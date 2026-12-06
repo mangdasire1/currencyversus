@@ -5,6 +5,9 @@ import { parsePairSlug } from "@/lib/routes"
 import { getInitialRateData, getBuildTimeChart, getBuildTimeMetalPrice, getBuildTimeYearly } from "@/lib/build-data"
 import { yearEndPoints, yearlyPairByTrPath, yearlyPair } from "@/lib/by-year"
 import { yearlyCard, trYearlyCard, esYearlyCard, esCurrencyCard, esGoldCard, esHomeCard, esMethodCard } from "@/lib/og-card"
+import { ptYearlyCard, ptCurrencyCard, ptGoldCard, ptHomeCard, ptMethodCard } from "@/lib/og-card"
+import { yearlyPairByPtPath } from "@/lib/pt-pages"
+import { ptMoney } from "@/lib/format-pt"
 import { yearlyPairByEsPath } from "@/lib/es-pages"
 import { esMoney } from "@/lib/format-es"
 import { computeConversion, isMetalCode } from "@/lib/conversion"
@@ -106,14 +109,15 @@ export async function trShareImage(trPath: string): Promise<ImageResponse> {
 }
 
 // By-year pages (task C2): /<pair>/by-year/share.png and the two Turkish ones.
-export async function yearlyCardFor(base: string, target: string, lang: "en" | "tr" | "es"): Promise<OgCard> {
+export async function yearlyCardFor(base: string, target: string, lang: "en" | "tr" | "es" | "pt"): Promise<OgCard> {
   const rows = await getBuildTimeYearly(base, target)
   const line = { points: yearEndPoints(rows), firstYear: rows[0].year, lastYear: rows[rows.length - 1].year, latestDate: rows[rows.length - 1].end.date }
   if (lang === "es") return esYearlyCard(base, target, yearlyPair(base, target)!.es!.name, line)
+  if (lang === "pt") return ptYearlyCard(base, target, yearlyPair(base, target)!.pt!.name, line)
   return lang === "tr" ? trYearlyCard(base, target, line) : yearlyCard(base, target, line)
 }
 
-export async function yearlyShareImage(base: string, target: string, lang: "en" | "tr" | "es"): Promise<ImageResponse> {
+export async function yearlyShareImage(base: string, target: string, lang: "en" | "tr" | "es" | "pt"): Promise<ImageResponse> {
   return drawCard(await yearlyCardFor(base, target, lang), `${base}/${target} by year`)
 }
 
@@ -226,4 +230,45 @@ export async function esCardFor(esPath: string): Promise<OgCard> {
 
 export async function esShareImage(esPath: string): Promise<ImageResponse> {
   return drawCard(await esCardFor(esPath), esPath)
+}
+
+// Portuguese pilot pages (task C7-2): /pt/<page>/share.png, the same data as
+// the page (build-time ECB rate and chart; gold-api.com price × the ECB
+// USD→BRL rate).
+const PT_FX_PAGES: Record<string, [string, string]> = { "/pt/dolar-real/": ["USD", "BRL"], "/pt/euro-real/": ["EUR", "BRL"] }
+
+export async function ptCardFor(ptPath: string): Promise<OgCard> {
+  if (ptPath === "/pt/") return ptHomeCard()
+  if (ptPath === "/pt/metodo/") return ptMethodCard()
+  const yearly = yearlyPairByPtPath(ptPath)
+  if (yearly) return yearlyCardFor(yearly.base, yearly.target, "pt")
+  const fx = PT_FX_PAGES[ptPath]
+  if (fx) {
+    const [base, target] = fx
+    const [rate, chart] = await Promise.all([getInitialRateData(base, target), getBuildTimeChart(base, target)])
+    return ptCurrencyCard(base, target, rate?.rate ?? null, rate?.date ?? null, chart?.find((c) => c.key === "10y") ?? null)
+  }
+  if (ptPath === "/pt/preco-do-ouro/") {
+    const [metal, usdBrl] = await Promise.all([getBuildTimeMetalPrice("XAU"), getInitialRateData("USD", "BRL")])
+    const conv = metal
+      ? computeConversion({
+          base: "XAU",
+          quote: "BRL",
+          amount: 1,
+          metalUnit: "g",
+          fx: usdBrl ? { base: "USD", quote: "BRL", rate: usdBrl.rate, date: usdBrl.date, fetchedAt: null, stale: false, staleAgeMs: null } : null,
+          metals: { XAU: { metal: "XAU", usdPerOz: metal.price, priceTime: metal.priceTime, fetchedAt: null, stale: false, staleAgeMs: null } },
+          fxLoading: false,
+          metalLoading: false,
+        })
+      : null
+    // the figure as the page's converter shows it: "1 grama de ouro = R$ 695,93"
+    const value = conv?.rate != null && conv.significant != null ? formatSignificant(conv.rate, conv.significant) : null
+    return ptGoldCard(value === null ? null : `1 grama de ouro = ${ptMoney(value, "BRL")}`, metal?.priceTime ?? null, usdBrl?.date ?? null)
+  }
+  throw new Error(`no Portuguese share image for ${ptPath}`)
+}
+
+export async function ptShareImage(ptPath: string): Promise<ImageResponse> {
+  return drawCard(await ptCardFor(ptPath), ptPath)
 }

@@ -6,14 +6,16 @@ import type { LocalePage } from "./i18n-pages.ts"
 import { LOCALES, LANGUAGE_NAME } from "./i18n.ts"
 import { TR_PAIRS, TR_YEARLY_PAIRS } from "./tr-pages.ts"
 import { ES_PAIRS } from "./es-pages.ts"
+import { PT_PAIRS } from "./pt-pages.ts"
 
 const S = "https://currencyversus.com"
 
-test("the site's sets: every Turkish and Spanish page once, at most one page per language in a set, English first", () => {
-  assert.deepEqual(LOCALES, ["en", "tr", "es"])
-  assert.deepEqual(LANGUAGE_NAME, { en: "English", tr: "Türkçe", es: "Español" })
-  assert.equal(LOCALE_PAGES.length, TR_PAIRS.length + TR_YEARLY_PAIRS.length + ES_PAIRS.length)
+test("the site's sets: every Turkish, Spanish and Portuguese page once, at most one page per language in a set, English first", () => {
+  assert.deepEqual(LOCALES, ["en", "tr", "es", "pt"])
+  assert.deepEqual(LANGUAGE_NAME, { en: "English", tr: "Türkçe", es: "Español", pt: "Português" })
+  assert.equal(LOCALE_PAGES.length, TR_PAIRS.length + TR_YEARLY_PAIRS.length + ES_PAIRS.length + PT_PAIRS.length)
   assert.equal(LOCALE_PAGES.filter((p) => p.lang === "es").length, 6)
+  assert.equal(LOCALE_PAGES.filter((p) => p.lang === "pt").length, 6)
   const paths = LOCALE_PAGES.map((p) => p.path)
   assert.equal(new Set(paths).size, paths.length, "a page in two sets")
   for (const p of LOCALE_PAGES) {
@@ -56,18 +58,22 @@ test("three languages: each version links to the others, in LOCALES order, never
   assert.deepEqual(links("/eur-vs-usd/"), [])
 })
 
-test("the site today: the Turkish sets keep their hreflang and links, plus the Spanish version where there is one", () => {
+test("the site today: the Turkish sets keep their hreflang and links, plus the Spanish and Portuguese versions where there are", () => {
   const esOf = (en: string) => ES_PAIRS.find((p) => p.en === en)?.es
+  const ptOf = (en: string) => PT_PAIRS.find((p) => p.en === en)?.pt
+  // the two sets in four languages (task C7-2): the home and the method page
+  assert.deepEqual([...TR_PAIRS, ...TR_YEARLY_PAIRS].filter((p) => ptOf(p.en)).map((p) => p.en), ["/", "/method/"])
   // the three sets in all three languages (task C7-1)
   assert.deepEqual([...TR_PAIRS, ...TR_YEARLY_PAIRS].filter((p) => esOf(p.en)).map((p) => p.en), ["/", "/gold-vs-usd/", "/method/"])
   for (const p of [...TR_PAIRS, ...TR_YEARLY_PAIRS]) {
     const es = esOf(p.en)
-    const want = { en: S + p.en, tr: S + p.tr, ...(es ? { es: S + es } : {}), "x-default": S + p.en }
+    const pt = ptOf(p.en)
+    const want = { en: S + p.en, tr: S + p.tr, ...(es ? { es: S + es } : {}), ...(pt ? { pt: S + pt } : {}), "x-default": S + p.en }
     assert.deepEqual(hreflangFor(p.tr), want)
     assert.deepEqual(alternatesFor(p.en), { canonical: S + p.en, languages: want })
-    const esLink = es ? [{ href: es, label: "Español", lang: "es" }] : []
-    assert.deepEqual(languageLinksFor(p.en), [{ href: p.tr, label: "Türkçe", lang: "tr" }, ...esLink])
-    assert.deepEqual(languageLinksFor(p.tr), [{ href: p.en, label: "English", lang: "en" }, ...esLink])
+    const others = [...(es ? [{ href: es, label: "Español", lang: "es" }] : []), ...(pt ? [{ href: pt, label: "Português", lang: "pt" }] : [])]
+    assert.deepEqual(languageLinksFor(p.en), [{ href: p.tr, label: "Türkçe", lang: "tr" }, ...others])
+    assert.deepEqual(languageLinksFor(p.tr), [{ href: p.en, label: "English", lang: "en" }, ...others])
   }
 })
 
@@ -88,4 +94,26 @@ test("the Spanish sets: each Spanish page with its exact English equivalent, lin
   // the reverse pair, another direction, is not an equivalent
   assert.equal(hreflangFor("/usd-vs-eur/"), null)
   assert.equal(hreflangFor("/mxn-vs-usd/"), null)
+})
+
+test("the Portuguese sets: each Portuguese page with its exact English equivalent, links to every other version", () => {
+  assert.deepEqual(PT_PAIRS.map((p) => [p.pt, p.en]), [
+    ["/pt/", "/"],
+    ["/pt/dolar-real/", "/usd-vs-brl/"],
+    ["/pt/euro-real/", "/eur-vs-brl/"],
+    ["/pt/preco-do-ouro/", "/gold-vs-brl/"],
+    ["/pt/metodo/", "/method/"],
+    ["/pt/dolar-real/por-ano/", "/usd-vs-brl/by-year/"],
+  ])
+  for (const p of PT_PAIRS) assert.match(p.pt, /^\/pt\/([a-z-]+\/)*$/, p.pt + ": ASCII letters only")
+  assert.deepEqual(hreflangFor("/pt/dolar-real/"), { en: S + "/usd-vs-brl/", pt: S + "/pt/dolar-real/", "x-default": S + "/usd-vs-brl/" })
+  assert.deepEqual(languageLinksFor("/pt/euro-real/"), [{ href: "/eur-vs-brl/", label: "English", lang: "en" }])
+  assert.deepEqual(languageLinksFor("/pt/preco-do-ouro/"), [{ href: "/gold-vs-brl/", label: "English", lang: "en" }])
+  assert.deepEqual(languageLinksFor("/pt/dolar-real/por-ano/"), [{ href: "/usd-vs-brl/by-year/", label: "English", lang: "en" }])
+  assert.deepEqual(languageLinksFor("/pt/"), [
+    { href: "/", label: "English", lang: "en" }, { href: "/tr/", label: "Türkçe", lang: "tr" }, { href: "/es/", label: "Español", lang: "es" },
+  ])
+  assert.deepEqual(Object.keys(hreflangFor("/method/")!), ["en", "tr", "es", "pt", "x-default"])
+  // the reverse pair and the gold page in another currency are not equivalents
+  for (const other of ["/brl-vs-usd/", "/brl-vs-eur/", "/gold-vs-usd/"]) assert.ok(!versionsOf(other)?.some(([l]) => l === "pt"), other)
 })

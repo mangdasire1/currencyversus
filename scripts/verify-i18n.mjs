@@ -32,7 +32,11 @@
 //   English page ("1 USD = 18.235 MXN" ⇔ "1 USD = 18,235 MXN"), the history
 //   table row for row; the peso page says it is not Banco de México's FIX;
 // - gold page: per troy ounce and per gram, the English page's figures.
-// (The by-year page's figures: scripts/verify-by-year.mjs.)
+// Portuguese pages (task C7-2: the home /pt/, four pages, one by-year page,
+// src/lib/pt-pages.ts), the same way, with the symbols in front
+// ("1 USD = 5.7035 BRL" ⇔ "US$ 1 = R$ 5,7035"); the real pages say they are
+// not Banco Central do Brasil's PTAX; the gold page in reals per gram and ounce.
+// (The by-year pages' figures: scripts/verify-by-year.mjs.)
 // JavaScript (task C7-0): a language's words reach only its own pages. No
 // page loads a script holding another language's text (English pages hold
 // none but English); each language's own pages do hold theirs (so the check
@@ -48,6 +52,9 @@ import { TR_CHART, TR_TWO_DATES, TR_DIRECTION, TR_METAL_CONVERTER } from "../src
 import { ES_HOME, ES_PAGES, ES_PAIRS, esCrumbs } from "../src/lib/es-pages.ts"
 import { ES_PERIOD_SHORT, ES_SAVED_DATA } from "../src/lib/pilot-format-es.ts"
 import { ES_CHART, ES_TWO_DATES, ES_DIRECTION, ES_METAL_CONVERTER } from "../src/lib/ui-es.ts"
+import { PT_HOME, PT_PAGES, PT_PAIRS, ptCrumbs } from "../src/lib/pt-pages.ts"
+import { PT_PERIOD_SHORT, PT_SAVED_DATA } from "../src/lib/pilot-format-pt.ts"
+import { PT_CHART, PT_TWO_DATES, PT_DIRECTION, PT_METAL_CONVERTER } from "../src/lib/ui-pt.ts"
 
 const SITE = "https://currencyversus.com"
 const outDir = path.resolve(process.cwd(), process.argv[2] ?? "out")
@@ -64,7 +71,7 @@ const ok = (cond, page, what) => { checks++; if (!cond) fail(page, what) }
 
 // A language's name in that language: the text of a link to it (written out
 // here, not imported, so that a wrong LANGUAGE_NAME fails too).
-const NAME = { en: "English", tr: "Türkçe", es: "Español" }
+const NAME = { en: "English", tr: "Türkçe", es: "Español", pt: "Português" }
 
 // ---------------------------------------------------------------------------
 // Every set of versions
@@ -134,7 +141,17 @@ const HISTORY = {
     // text() folds the no-break space before "%" into a space; the raw HTML is checked for it below
     change: (arrow, sign, int, dec, kind) => `${arrow}${sign}${int},${dec} % ${{ up: "subida", down: "bajada", unchanged: "sin cambios" }[kind]}`,
   },
+  pt: {
+    columns: "Período|Na época|Dia usado|Variação",
+    periods: ["1 mês", "3 meses", "6 meses", "1 ano", "3 anos", "5 anos", "10 anos"],
+    // symbols in front; text() folds the no-break space after the symbol into a space
+    now: (base, target, n, d) => `Agora: ${SYMBOL[base]} 1 = ${SYMBOL[target]} ${swapSeparators(n)} (taxa de referência do BCE, ${slashed(d)})`,
+    noData: "dados só a partir de",
+    day: (s) => slashed(s).replace(/\bfor /, "pedido: "),
+    change: (arrow, sign, int, dec, kind) => `${arrow}${sign}${int},${dec}% ${{ up: "alta", down: "queda", unchanged: "sem variação" }[kind]}`,
+  },
 }
+const SYMBOL = { USD: "US$", EUR: "€", BRL: "R$" }
 
 function checkHistory(page, trHtml, enHtml, base, target = "TRY", lang = "tr") {
   const L = HISTORY[lang]
@@ -339,15 +356,108 @@ for (const p of ES_PAIRS) {
 }
 
 // ---------------------------------------------------------------------------
+// The Portuguese pages (task C7-2)
+
+const PT_FX = { "/pt/dolar-real/": ["USD", "BRL"], "/pt/euro-real/": ["EUR", "BRL"] }
+const PTAX_NOTE = "Não é a PTAX do Banco Central do Brasil."
+
+for (const p of PT_PAIRS) {
+  const pt = html(p.pt)
+  const en = html(p.en)
+  if (!pt || !en) continue // reported above
+
+  // logo and menu: written out here, not imported
+  const header = pt.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+  const headerLinks = [...header.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => `${text(m[2]).replace(/ /g, "")}→${m[1]}`).join(" ")
+  const languages = (sets.get(p.en) ?? []).filter(([l]) => l !== "pt").sort((a, b) => LOCALES.indexOf(a[0]) - LOCALES.indexOf(b[0])).map(([l, q]) => `${NAME[l]}→${q}`).join(" ")
+  const menu = `CurrencyVersus→/pt/ Moedas→/pt/#moedas Ouro→/pt/#ouro Método→/pt/metodo/ ${languages}`
+  ok(headerLinks === menu, p.pt, `header links "${headerLinks}" ≠ "${menu}"`)
+  ok(header.includes('<nav aria-label="Menu principal"'), p.pt, "menu not named in Portuguese")
+
+  // breadcrumbs: structured data and the visible trail, Portuguese names
+  const list = [...pt.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].map((m) => JSON.parse(m[1])).find((j) => j["@type"] === "BreadcrumbList")
+  const trail = pt.match(/<nav aria-label="Trilha de navegação"[\s\S]*?<\/nav>/)?.[0]
+  if (p.pt === PT_HOME.pt) ok(!list && !trail, p.pt, "the Portuguese home has a breadcrumb trail")
+  else {
+    const crumbs = ptCrumbs(p.pt)
+    const got = list ? list.itemListElement.map((i) => `${i.position}|${i.name}|${i.item}`).join(" ") : "none"
+    ok(got === crumbs.map((c, i) => `${i + 1}|${c.name}|${SITE}${c.path}`).join(" "), p.pt, `BreadcrumbList ${got}`)
+    ok(crumbs[0].name === "Início" && crumbs[0].path === "/pt/", p.pt, "trail does not start at Início → /pt/")
+    const links = trail ? [...trail.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map((m) => `${m[2]}→${m[1]}`).join(" ") : "none"
+    ok(links === crumbs.slice(0, -1).map((c) => `${c.name}→${c.path}`).join(" ") && text(trail).includes(crumbs.at(-1).name), p.pt, `visible trail "${links}"`)
+  }
+
+  // share image and Open Graph locale
+  const img = `${SITE}${p.pt}share.png`
+  ok(pt.includes(`<meta property="og:image" content="${img}"/>`) && pt.includes(`<meta name="twitter:image" content="${img}"/>`), p.pt, "og:image / twitter:image is not its share.png")
+  ok(pt.includes('<meta property="og:locale" content="pt_BR"/>'), p.pt, "og:locale is not pt_BR")
+  const alt = pt.match(/<meta property="og:image:alt" content="([^"]+)"/)?.[1]
+  ok(alt && alt !== "CurrencyVersus" && /[áâãçéêíóôõú]/.test(decode(alt)), p.pt, `og:image:alt ${alt ?? "missing"}`)
+  const png = path.join(outDir, p.pt, "share.png")
+  ok(fs.existsSync(png) && isPng(fs.readFileSync(png)), p.pt, "share.png missing or not a complete 1200x630 PNG")
+
+  // links to the other Portuguese pages
+  for (const o of PT_PAGES) if (o.pt !== p.pt) ok(pt.includes(`href="${o.pt}"`), p.pt, `no link to ${o.pt}`)
+
+  // data: present in the static HTML, equal to the English page's
+  const t = text(pt)
+  const e = text(en)
+  const figure = (page, re) => text(html(page) ?? "").match(re)?.[1]
+  if (p.pt === PT_HOME.pt) {
+    for (const id of ["moedas", "ouro"]) ok(pt.includes(`<section id="${id}"`), p.pt, `no section #${id} for the menu`)
+    const main = pt.match(/<main[\s\S]*?<\/main>/)?.[0] ?? ""
+    const cards = new Map([...main.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1], text(m[2]).trim()]))
+    for (const [href, before, n] of [
+      ["/pt/dolar-real/", "Dólar/real US$ 1 = R$ ", figure("/usd-vs-brl/", /1 USD = ([\d,.]+) BRL/)],
+      ["/pt/euro-real/", "Euro/real € 1 = R$ ", figure("/eur-vs-brl/", /1 EUR = ([\d,.]+) BRL/)],
+      ["/pt/preco-do-ouro/", "Preço do ouro 1 grama de ouro = R$ ", figure("/gold-vs-brl/", /Price per gram ([\d,.]+) BRL/)],
+    ]) {
+      const card = cards.get(href)?.replace(/ +/g, " ")
+      const wanted = n ? before + swapSeparators(n) : null
+      ok(wanted && card === wanted, p.pt, `value for ${href}: "${card}", English page gives "${wanted}"`)
+    }
+    ok(cards.has("/pt/metodo/") && cards.has("/pt/dolar-real/por-ano/"), p.pt, "no link to the method or by-year page")
+    ok(t.includes(PTAX_NOTE), p.pt, "no PTAX note next to the real values")
+  }
+  if (PT_FX[p.pt]) {
+    const [base, target] = PT_FX[p.pt]
+    const tabs = [...pt.matchAll(/role="tab"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1])
+    ok(JSON.stringify(tabs) === JSON.stringify(Object.values(PT_PERIOD_SHORT)) && tabs[6] === "10 anos", p.pt, `chart tabs ${JSON.stringify(tabs)}`)
+    ok(/<svg role="img" aria-label="[^"]+"[^>]*>[\s\S]*?<path d="M[\d.]+/.test(pt), p.pt, "no chart line in the static HTML")
+    const enRate = e.match(new RegExp(`1 ${base} = ([\\d,.]+) ${target}`))?.[1]
+    // every rate line "US$ 1 = R$ … ·" / "(…" on the page, not just one of them
+    const shown = [...t.matchAll(new RegExp(`${SYMBOL[base].replace("$", "\\$")} 1 = R\\$ ([\\d,.]+) [·(]`, "g"))].map((m) => m[1])
+    ok(enRate && shown.length >= 2 && shown.every((n) => n === swapSeparators(enRate)), p.pt, `rate: English "1 ${base} = ${enRate} ${target}", Portuguese page shows ${JSON.stringify(shown)}`)
+    checkHistory(p.pt, pt, en, base, target, "pt")
+    // "+14,67%": no space before the sign
+    const history = pt.match(/<section aria-labelledby="history-heading"[\s\S]*?<\/section>/)?.[0] ?? ""
+    ok(/\d%/.test(history) && !/\d[\s ]%/.test(history), p.pt, "history percentages with a space before %")
+    ok(t.includes(PT_TWO_DATES.heading) && t.includes("O mesmo valor em duas datas"), p.pt, "no two-dates tool")
+    ok(t.includes(PTAX_NOTE) && t.includes("pode ser diferente da PTAX"), p.pt, "no PTAX note")
+  }
+  if (p.pt === "/pt/preco-do-ouro/") {
+    const enOz = e.match(/1 troy ounce of gold = ([\d,.]+) BRL/)?.[1]
+    const enGram = e.match(/Price per gram ([\d,.]+) BRL/)?.[1]
+    ok(enOz && t.includes(`1 onça troy de ouro = R$ ${swapSeparators(enOz)}`), p.pt, `price: English "${enOz} BRL" per troy ounce, not on the Portuguese page`)
+    ok(enGram && t.includes(`1 grama de ouro = R$ ${swapSeparators(enGram)}`), p.pt, `price: English "${enGram} BRL" per gram, not on the Portuguese page`)
+    ok(t.includes("não a PTAX"), p.pt, "no PTAX sentence in the gold page intro")
+    ok(!/quilates[^.]{0,60}\d+[.,]\d/.test(t), p.pt, "a figure next to a karat")
+  }
+  // the PTAX is named, never shown as a figure
+  ok(!/PTAX[^.]{0,40}\d+[.,]\d/.test(t), p.pt, "a figure next to PTAX")
+}
+
+// ---------------------------------------------------------------------------
 // hreflang only on pages with versions; the language's words only in its pages' scripts
 
 // Words only that language's modules hold, from the modules themselves.
 const MARKERS = {
   tr: [TR_TWO_DATES.heading, TR_TWO_DATES.copy, TR_TWO_DATES.loadError, TR_CHART.periodsLabel, TR_DIRECTION.kind.up, TR_METAL_CONVERTER.troyNote.slice(0, 40), TR_SAVED_DATA, "Ana menü", "Sayfa yolu", "Yıllara göre"],
   es: [ES_TWO_DATES.heading, ES_TWO_DATES.copy, ES_TWO_DATES.loadError, ES_CHART.periodsLabel, ES_DIRECTION.kind.down, ES_METAL_CONVERTER.troyNote.slice(0, 40), ES_SAVED_DATA, "Menú principal", "Ruta de navegación", "Invertir la dirección"],
+  pt: [PT_TWO_DATES.heading, PT_TWO_DATES.copy, PT_TWO_DATES.loadError, PT_CHART.periodsLabel, PT_DIRECTION.kind.unchanged, PT_METAL_CONVERTER.troyNote.slice(0, 40), PT_SAVED_DATA, "Trilha de navegação"],
 }
 // pages of a language whose scripts must hold its words (the converters' text)
-const MUST_HOLD = { tr: ["/tr/dolar-tl/", "/tr/gram-altin/"], es: ["/es/dolar-peso-mexicano/", "/es/precio-del-oro/"] }
+const MUST_HOLD = { tr: ["/tr/dolar-tl/", "/tr/gram-altin/"], es: ["/es/dolar-peso-mexicano/", "/es/precio-del-oro/"], pt: ["/pt/dolar-real/", "/pt/preco-do-ouro/"] }
 // script text as written, with \uXXXX and \xXX escapes read back
 const chunkText = new Map()
 const scriptText = (src) => {
@@ -379,7 +489,7 @@ walk(outDir)
 for (const [lang, pages] of Object.entries(MUST_HOLD)) for (const p of pages) ok(holds(html(p) ?? "", lang).length > 0, p, `no ${lang} text found in its own scripts: the script check would find nothing anywhere`)
 ok(!/<link rel="alternate" hrefLang=/.test(fs.readFileSync(path.join(outDir, "404.html"), "utf8")), "/404.html", "hreflang on the 404")
 
-console.log(`verify-i18n: ${sets.size} sets of versions (${paired.size} pages), ${TR_PAIRS.length} Turkish and ${ES_PAIRS.length} Spanish pages in detail, scripts of ${scanned} pages, ${checks} checks, ${problems.length} problem(s)`)
+console.log(`verify-i18n: ${sets.size} sets of versions (${paired.size} pages), ${TR_PAIRS.length} Turkish, ${ES_PAIRS.length} Spanish and ${PT_PAIRS.length} Portuguese pages in detail, scripts of ${scanned} pages, ${checks} checks, ${problems.length} problem(s)`)
 if (problems.length) {
   console.log("  " + problems.slice(0, 20).join("\n  "))
   process.exit(1)
