@@ -1,6 +1,6 @@
 // By-year pages in out/ (task C2). Fails the build on any problem.
 //
-// For each of the ten pages (src/lib/by-year.ts):
+// For each of the eleven pages (src/lib/by-year.ts):
 // - every year from the pair's first to the current one has its row in the
 //   static HTML, newest first, the current year labelled as year to date;
 // - the chart line is in the static HTML, one point per year;
@@ -35,6 +35,7 @@ const PAGES = [
   { en: "/eur-vs-gbp/by-year/", base: "EUR", target: "GBP", first: 1999 },
   { en: "/eur-vs-chf/by-year/", base: "EUR", target: "CHF", first: 1999 },
   { en: "/usd-vs-jpy/by-year/", base: "USD", target: "JPY", first: 1999 },
+  { en: "/usd-vs-brl/by-year/", base: "USD", target: "BRL", first: 2000 }, // the ECB publishes BRL from 13 January 2000
 ]
 const WARNING = {
   en: "The yearly change compares two reference rates; it is not an investment return: it leaves out inflation, interest and costs.",
@@ -92,7 +93,7 @@ function csvRows(file) {
 const thisYear = new Date().getUTCFullYear()
 const Y = thisYear - 1
 async function euroRates() {
-  const url = `https://api.frankfurter.dev/v1/${Y - 1}-12-01..${Y}-12-31?symbols=USD,TRY,GBP,CHF,JPY`
+  const url = `https://api.frankfurter.dev/v1/${Y - 1}-12-01..${Y}-12-31?symbols=USD,TRY,GBP,CHF,JPY,BRL`
   let last
   for (let i = 0; i < 3; i++) {
     try {

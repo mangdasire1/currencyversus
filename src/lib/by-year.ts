@@ -1,5 +1,6 @@
-// By-year pages (task C2): seven pairs in English (EUR/USD added in task C7-1
-// for the Spanish page), two of them also in Turkish.
+// By-year pages (task C2): eight pairs in English (EUR/USD added in task C7-1
+// for the Spanish page, USD/BRL in task C7-2 for the Portuguese one), two of
+// them also in Turkish.
 // Pure — tested in by-year.test.ts.
 //
 // One module feeds the page, its table, its CSV, its share image, its
@@ -29,6 +30,7 @@ export const YEARLY_PAIRS: readonly YearlyPair[] = [
   { base: "EUR", target: "GBP", tr: null },
   { base: "EUR", target: "CHF", tr: null },
   { base: "USD", target: "JPY", tr: null },
+  { base: "USD", target: "BRL", tr: null },
 ]
 
 const slug = (base: string, target: string) => `${base.toLowerCase()}-vs-${target.toLowerCase()}`

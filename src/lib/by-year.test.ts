@@ -28,11 +28,11 @@ for (let y = 2005; y <= 2026; y++) {
 }
 const rows: YearRow[] = yearlyRows(euro, "USD", "TRY", new Date("2026-11-25T12:00:00Z"))
 
-test("by-year: seven pairs in English, two of them in Turkish, at the agreed addresses", () => {
+test("by-year: eight pairs in English, two of them in Turkish, at the agreed addresses", () => {
   assert.deepEqual(YEARLY_PAIRS.map((p) => yearlyPath(p.base, p.target)), [
-    "/usd-vs-try/by-year/", "/eur-vs-try/by-year/", "/usd-vs-eur/by-year/", "/eur-vs-usd/by-year/", "/eur-vs-gbp/by-year/", "/eur-vs-chf/by-year/", "/usd-vs-jpy/by-year/",
+    "/usd-vs-try/by-year/", "/eur-vs-try/by-year/", "/usd-vs-eur/by-year/", "/eur-vs-usd/by-year/", "/eur-vs-gbp/by-year/", "/eur-vs-chf/by-year/", "/usd-vs-jpy/by-year/", "/usd-vs-brl/by-year/",
   ])
-  assert.deepEqual(yearlySlugs(), ["usd-vs-try", "eur-vs-try", "usd-vs-eur", "eur-vs-usd", "eur-vs-gbp", "eur-vs-chf", "usd-vs-jpy"])
+  assert.deepEqual(yearlySlugs(), ["usd-vs-try", "eur-vs-try", "usd-vs-eur", "eur-vs-usd", "eur-vs-gbp", "eur-vs-chf", "usd-vs-jpy", "usd-vs-brl"])
   assert.deepEqual(TR_YEARLY_PAIRS, [
     { tr: "/tr/dolar-tl/yillara-gore/", en: "/usd-vs-try/by-year/" },
     { tr: "/tr/euro-tl/yillara-gore/", en: "/eur-vs-try/by-year/" },
@@ -183,12 +183,12 @@ test("by-year: pages, CSV and images are routes of their own; linked from the pa
   assert.match(read("app", "(es)", "es", "page.tsx"), /\{ES_YEARLY_PAIRS\.map\(\(p\) => \(\s*<li key=\{p\.es\}>\s*<Link href=\{p\.es\}/)
 })
 
-test("by-year: the ten pages in the sitemap, the CSV files not; checked by verify-by-year in every build", () => {
+test("by-year: the eleven pages in the sitemap, the CSV files not; checked by verify-by-year in every build", () => {
   const root = path.join(here, "..", "..")
   const sitemap = fs.readFileSync(path.join(root, "scripts", "sitemap-lastmod.mjs"), "utf8")
   assert.match(sitemap, /urls\.push\(\.\.\.YEARLY_PAIRS\.map\(\(p\) => yearlyPath\(p\.base, p\.target\)\), \.\.\.TR_YEARLY_PAIRS\.map\(\(p\) => p\.tr\)\)/)
   assert.doesNotMatch(sitemap, /yearlyCsvPath|\.csv/)
-  assert.equal(YEARLY_PAIRS.length + TR_YEARLY_PAIRS.length, 9)
+  assert.equal(YEARLY_PAIRS.length + TR_YEARLY_PAIRS.length, 10)
   // the Spanish one (task C7-1) with the other Spanish pages
   assert.match(sitemap, /urls\.push\(\.\.\.ES_PAIRS\.map\(\(p\) => p\.es\)\)/)
   assert.equal(YEARLY_PAIRS.filter((p) => p.es).length, 1)
