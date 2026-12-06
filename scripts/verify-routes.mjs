@@ -139,4 +139,34 @@ console.log(`verify-routes: share images — ${generated.size} pages, ${(shareBy
 if (shareProblems.length) console.log("  " + shareProblems.slice(0, 10).join("\n  "))
 console.log(`verify-routes: share image downloads — ${generated.size - shareDownloads.length} pages link their own share.png with a download name (${datedDownloads} with the data date), ${shareDownloads.length} problem(s)`)
 if (shareDownloads.length) console.log("  " + shareDownloads.slice(0, 10).join("\n  "))
-if (missing.length || unlisted.length || indexProblems.length || crumbProblems.length || shareProblems.length || shareDownloads.length) process.exit(1)
+// Form fields: in every page of every language, each <input>, <select> and
+// <textarea> has a name a screen reader can read (a <label for>, an enclosing
+// <label>, aria-label or aria-labelledby), or is a hidden helper kept out of
+// the accessibility tree and the tab order (aria-hidden="true" and
+// tabindex="-1", as Base UI's Select renders its form copy of the value).
+const fieldProblems = []
+let fieldCount = 0
+let hiddenHelpers = 0
+const htmlFiles = fs.readdirSync(outDir, { recursive: true }).map(String).filter((f) => f.endsWith(".html"))
+for (const f of htmlFiles) {
+  const html = fs.readFileSync(path.join(outDir, f), "utf8").replace(/<script\b[\s\S]*?<\/script>/g, "")
+  const labelled = new Set([...html.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((m) => m[1]))
+  for (const m of html.matchAll(/<(input|select|textarea)\b[^>]*>/g)) {
+    const tag = m[0]
+    if (/\btype="hidden"/.test(tag)) continue
+    fieldCount++
+    if (/\baria-hidden="true"/.test(tag)) {
+      if (/\btabindex="-1"/i.test(tag)) hiddenHelpers++
+      else fieldProblems.push(`${f}: aria-hidden field still in the tab order: ${tag.slice(0, 80)}`)
+      continue
+    }
+    const id = tag.match(/\bid="([^"]+)"/)?.[1]
+    const before = html.slice(0, m.index)
+    const insideLabel = before.lastIndexOf("<label") > before.lastIndexOf("</label>")
+    if ((id && labelled.has(id)) || insideLabel || /\baria-label(ledby)?="[^"]+"/.test(tag)) continue
+    fieldProblems.push(`${f}: field without a name: ${tag.slice(0, 80)}`)
+  }
+}
+console.log(`verify-routes: form fields — ${htmlFiles.length} pages, ${fieldCount} fields (${hiddenHelpers} hidden helpers), ${fieldProblems.length} problem(s)`)
+if (fieldProblems.length) console.log("  " + fieldProblems.slice(0, 10).join("\n  "))
+if (missing.length || unlisted.length || indexProblems.length || crumbProblems.length || shareProblems.length || shareDownloads.length || fieldProblems.length) process.exit(1)

@@ -21,3 +21,12 @@ test("every <summary> is a 44px touch target, its one line centred in it", () =>
   }
   assert.ok(found > 0, "no <summary> found: the scan is broken")
 })
+
+test("method page: the link to the currencies page, alone in its paragraph, is a 44px target", () => {
+  const page = fs.readFileSync(path.join(SRC, "app", "(en)", "method", "page.tsx"), "utf8")
+  const link = page.match(/<Link href="\/currencies\/"[^>]*>/)?.[0]
+  assert.ok(link, "no link to /currencies/ on the method page")
+  assert.match(link, /className="[^"]*\binline-flex\b[^"]*"/)
+  assert.match(link, /className="[^"]*\bitems-center\b[^"]*"/)
+  assert.match(link, /className="[^"]*\bmin-h-\[44px\][^"]*"/)
+})

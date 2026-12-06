@@ -57,7 +57,7 @@ export default function MethodPage() {
 
         <Section id="fx" title="Exchange rates">
           <p>
-            <Link href="/currencies/" className="underline underline-offset-4" style={{ color: PV.accentText }}>
+            <Link href="/currencies/" className="underline underline-offset-4 inline-flex items-center min-h-[44px]" style={{ color: PV.accentText }}>
               All currency pairs are listed on the currencies page
             </Link>
             .
