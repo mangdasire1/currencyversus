@@ -3,7 +3,10 @@ import { Header } from "@/components/Header"
 import { PV, MONO, SANS } from "@/components/pilot/palette"
 import { MethodFooterLink } from "@/components/RelatedLinks"
 
-// 404 page, on the site's palette (src/components/pilot/palette.ts): plain
+// Content of the 404 page, rendered by src/app/global-not-found.tsx (out/404.html).
+// Not an (en)/not-found.tsx: a group's not-found goes into every page of the
+// group, and its next/link and icon were loaded twice on the pair pages.
+// On the site's palette (src/components/pilot/palette.ts): plain
 // background, no gradient; text at ≥4.5:1 — dim #9AA1AE and faint #868E9C on
 // the background, white on the selected fill #4F46E5 (6.29:1). Links are real
 // pages with the trailing slash and 44px targets.

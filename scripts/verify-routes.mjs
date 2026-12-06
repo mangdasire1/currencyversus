@@ -169,4 +169,28 @@ for (const f of htmlFiles) {
 }
 console.log(`verify-routes: form fields — ${htmlFiles.length} pages, ${fieldCount} fields (${hiddenHelpers} hidden helpers), ${fieldProblems.length} problem(s)`)
 if (fieldProblems.length) console.log("  " + fieldProblems.slice(0, 10).join("\n  "))
-if (missing.length || unlisted.length || indexProblems.length || crumbProblems.length || shareProblems.length || shareDownloads.length || fieldProblems.length) process.exit(1)
+// Scripts: no page loads the same module in two of its script files. Turbopack
+// merges small chunks into a page's own chunk; a module also referenced from
+// the layout level (the English 404 used to be: next/link and lucide's icon,
+// ~3.7 KB gzip on every pair page) then arrives twice. A production chunk
+// lists its modules as `<id>,<factory>`; ids are per build.
+const MODULE = /[,[](\d+),(?:\([\w$,]*\)|[\w$]+)=>\{/g
+const moduleIds = new Map() // script file → its module ids
+const scriptProblems = []
+let scriptPages = 0
+for (const f of htmlFiles) {
+  const srcs = [...new Set([...fs.readFileSync(path.join(outDir, f), "utf8").matchAll(/<script src="(\/_next\/[^"]+\.js)"/g)].map((m) => m[1]))]
+  if (!srcs.length) continue
+  scriptPages++
+  const owner = new Map()
+  for (const s of srcs) {
+    if (!moduleIds.has(s)) moduleIds.set(s, new Set([...fs.readFileSync(path.join(outDir, s), "utf8").matchAll(MODULE)].map((m) => m[1]).filter((id) => id !== "0")))
+    for (const id of moduleIds.get(s)) {
+      if (owner.has(id)) scriptProblems.push(`${f}: module ${id} in both ${owner.get(id)} and ${s}`)
+      else owner.set(id, s)
+    }
+  }
+}
+console.log(`verify-routes: scripts — ${scriptPages} pages, ${moduleIds.size} script files, ${scriptProblems.length} module(s) loaded twice`)
+if (scriptProblems.length) console.log("  " + scriptProblems.slice(0, 10).join("\n  "))
+if (missing.length || unlisted.length || indexProblems.length || crumbProblems.length || shareProblems.length || shareDownloads.length || fieldProblems.length || scriptProblems.length) process.exit(1)

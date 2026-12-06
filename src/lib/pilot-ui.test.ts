@@ -225,7 +225,7 @@ test("text helpers", () => {
 
 test("404 page: site palette, no gradient, every text colour ≥4.5:1 on its background, 44px links", async () => {
   const { PV } = await import("../components/pilot/palette.ts")
-  const page = read("app/(en)/not-found.tsx").replace(/^\s*\/\/.*$/gm, "") // code only, not the comment
+  const page = read("components/NotFoundPage.tsx").replace(/^\s*\/\/.*$/gm, "") // code only, not the comment
   assert.doesNotMatch(page, /gradient|text-slate-|#6366f1|#080810/i) // the old colours and the decorative background
   assert.match(page, /background: PV\.bg/)
   const pairs: Array<[string, string, string]> = [

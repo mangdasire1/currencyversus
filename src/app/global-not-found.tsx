@@ -1,6 +1,6 @@
 import { SITE_METADATA } from "./site-metadata";
 import { SiteDocument } from "./site-document";
-import NotFound from "./(en)/not-found";
+import NotFound from "@/components/NotFoundPage";
 
 // 404 for any unmatched URL (out/404.html). With more than one root layout
 // there is no single layout to compose it from, so Next needs this file

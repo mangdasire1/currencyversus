@@ -14,9 +14,14 @@ test("route groups: no page or layout directly in app/, the English pages in (en
   const top = fs.readdirSync(APP)
   for (const f of ["page.tsx", "layout.tsx", "not-found.tsx"]) assert.ok(!top.includes(f), `app/${f} would sit outside the route groups`)
   for (const d of ["[pair]", "metals", "method", "currencies"]) assert.ok(!top.includes(d), `app/${d}/ is outside the (en) group`)
-  for (const f of ["page.tsx", "layout.tsx", "not-found.tsx", "HomeClient.tsx", "[pair]", "metals", "method", "currencies"]) {
+  for (const f of ["page.tsx", "layout.tsx", "HomeClient.tsx", "[pair]", "metals", "method", "currencies"]) {
     assert.ok(fs.existsSync(path.join(APP, "(en)", f)), `(en)/${f} missing`)
   }
+  // No (en)/not-found.tsx: a group's not-found is rendered into every page of
+  // the group, so its header's next/link and icon were shipped a second time
+  // on every pair page (scripts/verify-routes.mjs, "scripts"). The 404 is
+  // global-not-found.tsx alone; its content is components/NotFoundPage.tsx.
+  assert.ok(!fs.existsSync(path.join(APP, "(en)", "not-found.tsx")), "(en)/not-found.tsx is back")
   const layout = read(APP, "(en)", "layout.tsx")
   assert.match(layout, /export const metadata = SITE_METADATA;/)
   assert.match(layout, /<SiteDocument lang="en">\{children\}<\/SiteDocument>/)
@@ -31,7 +36,7 @@ test("global 404: the same document, metadata and content, enabled in next.confi
   const gnf = read(APP, "global-not-found.tsx")
   assert.match(gnf, /export const metadata = SITE_METADATA;/)
   assert.match(gnf, /<SiteDocument lang="en">\s*<NotFound \/>\s*<\/SiteDocument>/)
-  assert.match(gnf, /import NotFound from "\.\/\(en\)\/not-found"/)
+  assert.match(gnf, /import NotFound from "@\/components\/NotFoundPage"/)
   assert.match(read(ROOT, "next.config.ts"), /experimental: \{ globalNotFound: true \}/)
   const build = JSON.parse(read(ROOT, "package.json")).scripts.build as string
   assert.match(build, /^next build && .*npm run verify:404 &&/)

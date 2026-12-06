@@ -84,7 +84,7 @@ test("site header on every page: one component, the menu to three real pages, al
     ["app/(en)/currencies/page.tsx", "max-w-3xl", "currencies"],
     ["app/(en)/metals/page.tsx", "max-w-3xl", "metals"],
     ["app/(en)/method/page.tsx", "max-w-3xl", "method"],
-    ["app/(en)/not-found.tsx", "max-w-3xl", null],
+    ["components/NotFoundPage.tsx", "max-w-3xl", null],
   ]
   for (const [file, width, current] of pages) {
     const code = fs.readFileSync(path.join(src, file), "utf8")
@@ -93,7 +93,7 @@ test("site header on every page: one component, the menu to three real pages, al
     assert.match(call!, new RegExp(`width="${width}"`), file)
     assert.match(call!, current ? new RegExp(`current="${current}"`) : /^(?![\s\S]*current=)/, file)
     assert.doesNotMatch(code, /<header\b/, `${file}: a header of its own`)
-    if (!file.includes("not-found")) assert.match(code, new RegExp(`<main className="[^"]*${width}`), `${file}: main is not ${width}`)
+    if (!file.includes("NotFound")) assert.match(code, new RegExp(`<main className="[^"]*${width}`), `${file}: main is not ${width}`)
   }
 })
 
