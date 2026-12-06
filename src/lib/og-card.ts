@@ -25,6 +25,8 @@ import { esPercent, esMonthYear, esDateShort, esUtcTime } from "./format-es.ts"
 import { esRateLabel } from "./pilot-format-es.ts"
 import { ptPercent, ptMonthYear, ptDateShort, ptUtcTime } from "./format-pt.ts"
 import { ptRateLabel } from "./pilot-format-pt.ts"
+import { frPercent, frMonthYear, frDateShort, frUtcTime } from "./format-fr.ts"
+import { frRateLabel } from "./pilot-format-fr.ts"
 
 export const OG_SIZE = { width: 1200, height: 630 }
 export const OG_CHART_BOX: ChartBox = { width: 1040, height: 220, padTop: 8, padBottom: 8 }
@@ -440,6 +442,111 @@ export function ptYearlyCard(base: string, target: string, name: string, line: Y
     dataLines: [`Taxas de referência do BCE no fechamento de cada ano; última taxa ${ptDateShort(line.latestDate)}`, ...(target === "BRL" ? ["Não é a PTAX do Banco Central do Brasil"] : [])],
     source: "Fonte: Banco Central Europeu (via Frankfurter API)",
     alt: `${title} (${base}/${target}): taxas de referência do BCE no fechamento de cada ano, ${line.firstYear}–${line.lastYear}, última taxa ${ptDateShort(line.latestDate)}. CurrencyVersus`,
+    date: line.latestDate,
+  }
+}
+
+// ---- French pilot pages (task C7-3) --------------------------------------
+// Same layout and rules as the Portuguese cards; French text and formats
+// (format-fr.ts, pilot-format-fr.ts). Thousands and the space before "%",
+// ":" and "?" are U+00A0: the image font has no U+202F (glyphs.ts; every
+// character is checked before drawing).
+
+const FR_TITLE: Record<string, string> = { EUR: "Euro" }
+const FR_TARGET: Record<string, string> = { USD: "dollar", CHF: "franc suisse" }
+
+export function frCurrencyCard(base: string, target: string, rate: number | null, ecbDate: string | null, tenYear: ChartPeriod | null): OgCard {
+  const title = `${FR_TITLE[base] ?? base} / ${FR_TARGET[target] ?? target}`
+  const d = tenYear?.changePct != null ? directionOf(tenYear.changePct) : null
+  const path = tenYear && tenYear.points.length > 1 ? chartGeometry(tenYear.points, OG_CHART_BOX).path : null
+  const first = tenYear?.points[0]?.date
+  const last = tenYear?.points.at(-1)?.date
+  const figure = rate !== null ? frRateLabel(base, target, rate) : null
+  const change = d ? frPercent(d.text) : null
+  return {
+    eyebrow: "Cours de change",
+    title,
+    codes: `${base} / ${target}`,
+    figure,
+    change: d ? { text: change!, kind: d.kind, label: `Variation ${base}/${target} sur 10 ans :` } : null, // the colon with French spacing: the renderer adds none after it
+    path,
+    range: first && last ? `${frMonthYear(first)} – ${frMonthYear(last)}` : null,
+    dataLines: [ecbDate ? `Cours de référence de la BCE, ${frDateShort(ecbDate)}` : "Cours de référence de la BCE"],
+    source: "Source\u00a0: Banque centrale européenne (via Frankfurter API)",
+    alt: `${title} (${base}/${target})\u00a0: ${figure ?? "cours de change"}${change ? `, ${change} sur 10 ans` : ""}${ecbDate ? `, cours de référence de la BCE du ${frDateShort(ecbDate)}` : ""}. CurrencyVersus`,
+    date: ecbDate,
+  }
+}
+
+// Gold per troy ounce in euros: figure as the page's converter shows it.
+export function frGoldCard(figure: string | null, priceTime: string | null, fxDate: string | null): OgCard {
+  const time = frUtcTime(priceTime)
+  return {
+    eyebrow: "Cours de l’or (€)",
+    title: "Cours de l’or",
+    codes: "XAU / EUR",
+    figure,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: [
+      time ? `Heure du cours ${time} (fournisseur)` : "Cours au comptant",
+      fxDate ? `Converti au cours de référence de la BCE du ${frDateShort(fxDate)}` : null,
+      "Valeur théorique\u00a0; ni prix de bijouterie ni prix bancaire",
+    ].filter((x): x is string => x !== null),
+    source: "Sources\u00a0: gold-api.com, Banque centrale européenne",
+    alt: `Cours de l’or\u00a0: ${figure ?? "cours au comptant"}${time ? `, heure du fournisseur ${time}` : ""}. Valeur théorique d’après le cours au comptant\u00a0; ce n’est pas le prix d’un bijoutier, d’une banque ni d’un négociant en métaux précieux. CurrencyVersus`,
+    date: priceTime ? priceTime.slice(0, 10) : null,
+  }
+}
+
+// The French home: the pages it lists, no figure.
+export function frHomeCard(): OgCard {
+  return {
+    eyebrow: "Français",
+    title: "Euro, dollar, franc suisse et or",
+    codes: "Euro/dollar · Euro/franc suisse · Cours de l’or",
+    figure: null,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: ["Ni cours bancaires ni prix de bijouterie"],
+    source: "Sources\u00a0: Banque centrale européenne, gold-api.com",
+    alt: "Euro/dollar, euro/franc suisse et cours de l’or\u00a0: pages en français avec les cours de référence et les cours au comptant. CurrencyVersus",
+    date: null,
+  }
+}
+
+// The method page: no figure, what the page is about.
+export function frMethodCard(): OgCard {
+  return {
+    eyebrow: "Méthode",
+    title: "D’où viennent les cours et les prix\u00a0?",
+    codes: "Cours de référence de la BCE · cours au comptant de gold-api.com",
+    figure: null,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: ["Cours croisés, once troy, données historiques, signaler une erreur"],
+    source: "Pourquoi le cours de la banque et le prix du bijoutier diffèrent-ils\u00a0?",
+    alt: "Méthode\u00a0: d’où viennent et comment sont calculés les cours de change et les cours de l’or de CurrencyVersus. CurrencyVersus",
+    date: null,
+  }
+}
+
+export function frYearlyCard(base: string, target: string, name: string, line: YearEndLine): OgCard {
+  const title = `${name.replace(/^./, (c) => c.toUpperCase())} par année`
+  return {
+    eyebrow: "Cours de change par année",
+    title,
+    codes: `${base} / ${target}`,
+    figure: null,
+    change: null,
+    path: line.points.length > 1 ? chartGeometry(line.points, OG_CHART_BOX).path : null,
+    range: `${line.firstYear} – ${line.lastYear}`,
+    dataLines: [`Cours de référence de la BCE en fin d’année\u00a0; dernier cours ${frDateShort(line.latestDate)}`],
+    source: "Source\u00a0: Banque centrale européenne (via Frankfurter API)",
+    alt: `${title} (${base}/${target})\u00a0: cours de référence de la BCE en fin d’année, ${line.firstYear}–${line.lastYear}, dernier cours ${frDateShort(line.latestDate)}. CurrencyVersus`,
     date: line.latestDate,
   }
 }

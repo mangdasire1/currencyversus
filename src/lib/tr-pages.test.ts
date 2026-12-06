@@ -10,6 +10,7 @@ import { breadcrumbSchema } from "./breadcrumbs.ts"
 import { routeCatalog } from "./routes.ts"
 import { ES_PAIRS } from "./es-pages.ts"
 import { PT_PAIRS } from "./pt-pages.ts"
+import { FR_PAIRS } from "./fr-pages.ts"
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
 const read = (...p: string[]) => fs.readFileSync(path.join(SRC, ...p), "utf8")
@@ -35,18 +36,21 @@ test("five pages: ASCII addresses under /tr/, each paired with a generated Engli
 const esOf = (en: string) => ES_PAIRS.find((p) => p.en === en)?.es
 // and the Portuguese one (task C7-2)
 const ptOf = (en: string) => PT_PAIRS.find((p) => p.en === en)?.pt
+// and the French one (task C7-3)
+const frOf = (en: string) => FR_PAIRS.find((p) => p.en === en)?.fr
 
 test("hreflang: both directions and x-default (English) on the six pairs only; canonical is the page itself", () => {
   for (const p of TR_PAIRS) {
     const es = esOf(p.en)
     const pt = ptOf(p.en)
-    const want = { en: S + p.en, tr: S + p.tr, ...(es ? { es: S + es } : {}), ...(pt ? { pt: S + pt } : {}), "x-default": S + p.en }
+    const fr = frOf(p.en)
+    const want = { en: S + p.en, tr: S + p.tr, ...(es ? { es: S + es } : {}), ...(pt ? { pt: S + pt } : {}), ...(fr ? { fr: S + fr } : {}), "x-default": S + p.en }
     assert.deepEqual(hreflangFor(p.en), want)
     assert.deepEqual(hreflangFor(p.tr), want) // the same set from either side: two-way by construction
     assert.deepEqual(alternatesFor(p.tr), { canonical: S + p.tr, languages: want })
     assert.deepEqual(alternatesFor(p.en), { canonical: S + p.en, languages: want })
   }
-  for (const other of ["/usd-vs-eur/", "/try-vs-usd/", "/gold-vs-eur/", "/silver-vs-try/", "/metals/", "/currencies/", "/tr/gumus/"]) {
+  for (const other of ["/usd-vs-eur/", "/try-vs-usd/", "/gold-vs-gbp/", "/silver-vs-try/", "/metals/", "/currencies/", "/tr/gumus/"]) {
     assert.equal(hreflangFor(other), null, other)
     assert.deepEqual(alternatesFor(other), { canonical: S + other }, other)
   }
@@ -55,9 +59,9 @@ test("hreflang: both directions and x-default (English) on the six pairs only; c
 test("language link: \"Türkçe\" on the English page, \"English\" on the Turkish one, none elsewhere", () => {
   assert.deepEqual(languageLinksFor("/usd-vs-try/"), [{ href: "/tr/dolar-tl/", label: "Türkçe", lang: "tr" }])
   assert.deepEqual(languageLinksFor("/tr/dolar-tl/"), [{ href: "/usd-vs-try/", label: "English", lang: "en" }])
-  assert.deepEqual(languageLinksFor("/method/"), [{ href: "/tr/yontem/", label: "Türkçe", lang: "tr" }, { href: "/es/metodo/", label: "Español", lang: "es" }, { href: "/pt/metodo/", label: "Português", lang: "pt" }])
+  assert.deepEqual(languageLinksFor("/method/"), [{ href: "/tr/yontem/", label: "Türkçe", lang: "tr" }, { href: "/es/metodo/", label: "Español", lang: "es" }, { href: "/pt/metodo/", label: "Português", lang: "pt" }, { href: "/fr/methode/", label: "Français", lang: "fr" }])
   assert.deepEqual(languageLinksFor("/tr/ons-altin/"), [{ href: "/gold-vs-usd/", label: "English", lang: "en" }, { href: "/es/precio-del-oro/", label: "Español", lang: "es" }])
-  for (const other of ["/usd-vs-eur/", "/try-vs-usd/", "/gold-vs-eur/", "/currencies/"]) assert.deepEqual(languageLinksFor(other), [], other)
+  for (const other of ["/usd-vs-eur/", "/try-vs-usd/", "/gold-vs-gbp/", "/currencies/"]) assert.deepEqual(languageLinksFor(other), [], other)
 })
 
 test("Turkish trail: Ana sayfa (/tr/) › the page, two real pages; BreadcrumbList the same", () => {
@@ -79,8 +83,8 @@ test("Turkish menu and logo stay inside the Turkish pages: Döviz, Altın, Yönt
 
 test("Turkish home: paired with /, lists the five pages with the detail pages' own conversion", () => {
   assert.deepEqual(TR_HOME, { tr: "/tr/", en: "/" })
-  assert.deepEqual(languageLinksFor("/"), [{ href: "/tr/", label: "Türkçe", lang: "tr" }, { href: "/es/", label: "Español", lang: "es" }, { href: "/pt/", label: "Português", lang: "pt" }])
-  assert.deepEqual(languageLinksFor("/tr/"), [{ href: "/", label: "English", lang: "en" }, { href: "/es/", label: "Español", lang: "es" }, { href: "/pt/", label: "Português", lang: "pt" }])
+  assert.deepEqual(languageLinksFor("/"), [{ href: "/tr/", label: "Türkçe", lang: "tr" }, { href: "/es/", label: "Español", lang: "es" }, { href: "/pt/", label: "Português", lang: "pt" }, { href: "/fr/", label: "Français", lang: "fr" }])
+  assert.deepEqual(languageLinksFor("/tr/"), [{ href: "/", label: "English", lang: "en" }, { href: "/es/", label: "Español", lang: "es" }, { href: "/pt/", label: "Português", lang: "pt" }, { href: "/fr/", label: "Français", lang: "fr" }])
   assert.match(read("app", "(en)", "page.tsx"), /alternates: alternatesFor\("\/"\)[\s\S]*languageLinks=\{languageLinksFor\("\/"\)\}/)
   assert.match(read("app", "(en)", "HomeClient.tsx"), /<Header width="max-w-6xl" languageLinks=\{languageLinks\} \/>/)
   assert.doesNotMatch(read("app", "site-metadata.ts"), /languages/) // would reach the 404

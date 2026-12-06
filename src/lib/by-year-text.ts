@@ -1,5 +1,5 @@
-// Words of the by-year pages, English, Turkish (task C2), Spanish (task C7-1)
-// and Portuguese (task C7-2). Pure — tested in by-year.test.ts. Figures come in already formatted;
+// Words of the by-year pages, English, Turkish (task C2), Spanish (task C7-1),
+// Portuguese (task C7-2) and French (task C7-3). Pure — tested in by-year.test.ts. Figures come in already formatted;
 // nothing here rounds. Server side only: the by-year pages have no script of
 // their own.
 
@@ -8,6 +8,7 @@ import type { YearRow } from "./yearly.ts"
 import { trAblative } from "./yearly.ts"
 import { esDateShort } from "./format-es.ts"
 import { ptDateShort } from "./format-pt.ts"
+import { frDateShort } from "./format-fr.ts"
 import { yearSpan } from "./by-year.ts"
 
 export interface YearlyText {
@@ -31,7 +32,7 @@ export interface YearlyText {
 // genitive of the base currency in "1 doların TL karşılığı"
 const TR_GENITIVE: Record<string, string> = { USD: "1 doların", EUR: "1 euronun" }
 
-export type YearlyLang = "en" | "tr" | "es" | "pt"
+export type YearlyLang = "en" | "tr" | "es" | "pt" | "fr"
 
 export function yearlyText(pair: YearlyPair, lang: YearlyLang, first?: number): YearlyText {
   const { base, target } = pair
@@ -56,6 +57,29 @@ export function yearlyText(pair: YearlyPair, lang: YearlyLang, first?: number): 
       official: null,
       source: (d) => `Fuente: Banco Central Europeo (a través de Frankfurter API) · Último tipo: ${d}`,
       back: `El ${name} hoy: conversor, gráfico y comparación con fechas anteriores`,
+    }
+  }
+  if (lang === "fr") {
+    const name = pair.fr!.name // "euro/dollar"
+    return {
+      intro: first === undefined ? "" :
+        `Cours de clôture de chaque année, moyenne annuelle, plus bas et plus haut du cours ${name} depuis ${first}, d’après les cours de référence quotidiens de la Banque centrale européenne (BCE). L’année en cours va jusqu’au dernier jour de publication.`,
+      chartHeading: (span) => `Cours de fin d’année (${span})`,
+      chartLabel: (rows, fmt) =>
+        `Cours ${name} de fin d’année, ${rows[0].year}–${rows[rows.length - 1].year} : de ${fmt(rows[0].end.rate)} à ${fmt(rows[rows.length - 1].end.rate)}`,
+      chartNote: (d) => `Chaque point est le cours du dernier jour de publication de la BCE de l’année ; le dernier point est le cours le plus récent, celui du ${d}.`,
+      tableHeading: "Année par année",
+      unit: `Les chiffres donnent 1 ${base} en ${target} (cours de référence de la BCE). La variation se calcule par rapport à la clôture de l’année précédente.`,
+      columns: ["Année", "Clôture", "Moyenne", "Plus bas", "Plus haut", "Variation"],
+      csv: "Télécharger le tableau au format CSV",
+      csvNote: "(point comme séparateur décimal, dates AAAA-MM-JJ)",
+      method:
+        `Mode de calcul : à partir des cours de référence quotidiens de l’euro que la BCE publie les jours ouvrés ; ce ne sont pas des niveaux de marché en cours de séance. Le cours ${name} d’un jour est le rapport entre les cours des deux monnaies contre l’euro. Le cours de clôture est celui du dernier jour de publication de l’année (le dernier avant le 31 décembre si ce jour tombe un week-end ou un jour férié). La moyenne est la moyenne arithmétique des cours quotidiens de l’année. Le plus bas et le plus haut sont le cours quotidien le plus bas et le plus haut de l’année. Les week-ends et les jours fériés de la BCE, il n’y a pas de publication, et ces jours ne sont pas comptés. Les chiffres ne sont arrondis qu’à l’affichage, sans plus de chiffres significatifs que la BCE n’en a publié cette année-là.`,
+      methodLink: "Méthode",
+      warning: "La variation annuelle compare deux cours de référence ; ce n’est pas un rendement d’investissement : elle ne tient compte ni de l’inflation, ni des intérêts, ni des frais.",
+      official: null,
+      source: (d) => `Source : Banque centrale européenne (via Frankfurter API) · Dernier cours : ${d}`,
+      back: `Le cours ${name} aujourd’hui : convertisseur, graphique et comparaison avec des dates antérieures`,
     }
   }
   if (lang === "pt") {
@@ -162,5 +186,23 @@ export function yearlyDescriptionPt(p: YearlyPair, rows: readonly YearRow[]): st
 export function yearLabelPt(row: Pick<YearRow, "year" | "first" | "end" | "current" | "partialStart">): string {
   if (row.current) return `${row.year} (até ${ptDateShort(row.end.date)})`
   if (row.partialStart) return `${row.year} (desde ${ptDateShort(row.first)})`
+  return String(row.year)
+}
+
+// French title, H1 and description of a by-year page (task C7-3).
+export function yearlyTitleFr(p: YearlyPair, rows: readonly YearRow[]): string {
+  return `Cours ${p.fr!.name} par année (${yearSpan(rows)}) : clôture, moyenne, plus bas et plus haut`
+}
+export function yearlyH1Fr(p: YearlyPair): string {
+  return `${capital(p.fr!.name)} par année`
+}
+export function yearlyDescriptionFr(p: YearlyPair, rows: readonly YearRow[]): string {
+  return `Le cours ${p.fr!.name} de chaque année depuis ${rows[0].year}, d’après les cours de référence quotidiens de la Banque centrale européenne : cours de clôture, moyenne annuelle, plus bas et plus haut avec leurs dates, et variation par rapport à la clôture de l’année précédente. Également en fichier CSV.`
+}
+
+// "2026 (jusqu’au 04/12/2026)", "1999 (depuis le 04/01/1999)", "2019"
+export function yearLabelFr(row: Pick<YearRow, "year" | "first" | "end" | "current" | "partialStart">): string {
+  if (row.current) return `${row.year} (jusqu’au ${frDateShort(row.end.date)})`
+  if (row.partialStart) return `${row.year} (depuis le ${frDateShort(row.first)})`
   return String(row.year)
 }

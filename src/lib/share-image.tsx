@@ -7,6 +7,9 @@ import { yearEndPoints, yearlyPairByTrPath, yearlyPair } from "@/lib/by-year"
 import { yearlyCard, trYearlyCard, esYearlyCard, esCurrencyCard, esGoldCard, esHomeCard, esMethodCard } from "@/lib/og-card"
 import { ptYearlyCard, ptCurrencyCard, ptGoldCard, ptHomeCard, ptMethodCard } from "@/lib/og-card"
 import { yearlyPairByPtPath } from "@/lib/pt-pages"
+import { frYearlyCard, frCurrencyCard, frGoldCard, frHomeCard, frMethodCard } from "@/lib/og-card"
+import { yearlyPairByFrPath } from "@/lib/fr-pages"
+import { frMoney } from "@/lib/format-fr"
 import { ptMoney } from "@/lib/format-pt"
 import { yearlyPairByEsPath } from "@/lib/es-pages"
 import { esMoney } from "@/lib/format-es"
@@ -109,15 +112,16 @@ export async function trShareImage(trPath: string): Promise<ImageResponse> {
 }
 
 // By-year pages (task C2): /<pair>/by-year/share.png and the two Turkish ones.
-export async function yearlyCardFor(base: string, target: string, lang: "en" | "tr" | "es" | "pt"): Promise<OgCard> {
+export async function yearlyCardFor(base: string, target: string, lang: "en" | "tr" | "es" | "pt" | "fr"): Promise<OgCard> {
   const rows = await getBuildTimeYearly(base, target)
   const line = { points: yearEndPoints(rows), firstYear: rows[0].year, lastYear: rows[rows.length - 1].year, latestDate: rows[rows.length - 1].end.date }
   if (lang === "es") return esYearlyCard(base, target, yearlyPair(base, target)!.es!.name, line)
   if (lang === "pt") return ptYearlyCard(base, target, yearlyPair(base, target)!.pt!.name, line)
+  if (lang === "fr") return frYearlyCard(base, target, yearlyPair(base, target)!.fr!.name, line)
   return lang === "tr" ? trYearlyCard(base, target, line) : yearlyCard(base, target, line)
 }
 
-export async function yearlyShareImage(base: string, target: string, lang: "en" | "tr" | "es" | "pt"): Promise<ImageResponse> {
+export async function yearlyShareImage(base: string, target: string, lang: "en" | "tr" | "es" | "pt" | "fr"): Promise<ImageResponse> {
   return drawCard(await yearlyCardFor(base, target, lang), `${base}/${target} by year`)
 }
 
@@ -163,7 +167,7 @@ function drawCard(card: OgCard, page: string): ImageResponse {
               <div style={{ display: "flex" }}>{card.range}</div>
               {card.change && (
                 <div style={{ display: "flex", alignItems: "center", color: changeColor }}>
-                  <div style={{ display: "flex", marginRight: 14, color: PV.dim }}>{card.change.label}:</div>
+                  <div style={{ display: "flex", marginRight: 14, color: PV.dim }}>{card.change.label}{card.change.label.endsWith(":") ? "" : ":"}</div>
                   {card.change.kind !== "unchanged" && <Arrow kind={card.change.kind} />}
                   <div style={{ display: "flex", marginLeft: 8, fontWeight: 700 }}>{card.change.text}</div>
                 </div>
@@ -271,4 +275,45 @@ export async function ptCardFor(ptPath: string): Promise<OgCard> {
 
 export async function ptShareImage(ptPath: string): Promise<ImageResponse> {
   return drawCard(await ptCardFor(ptPath), ptPath)
+}
+
+// French pilot pages (task C7-3): /fr/<page>/share.png, the same data as the
+// page (build-time ECB rate and chart; gold-api.com price × the ECB USD→EUR
+// rate).
+const FR_FX_PAGES: Record<string, [string, string]> = { "/fr/euro-dollar/": ["EUR", "USD"], "/fr/euro-franc-suisse/": ["EUR", "CHF"] }
+
+export async function frCardFor(frPath: string): Promise<OgCard> {
+  if (frPath === "/fr/") return frHomeCard()
+  if (frPath === "/fr/methode/") return frMethodCard()
+  const yearly = yearlyPairByFrPath(frPath)
+  if (yearly) return yearlyCardFor(yearly.base, yearly.target, "fr")
+  const fx = FR_FX_PAGES[frPath]
+  if (fx) {
+    const [base, target] = fx
+    const [rate, chart] = await Promise.all([getInitialRateData(base, target), getBuildTimeChart(base, target)])
+    return frCurrencyCard(base, target, rate?.rate ?? null, rate?.date ?? null, chart?.find((c) => c.key === "10y") ?? null)
+  }
+  if (frPath === "/fr/cours-de-l-or/") {
+    const [metal, usdEur] = await Promise.all([getBuildTimeMetalPrice("XAU"), getInitialRateData("USD", "EUR")])
+    const conv = metal
+      ? computeConversion({
+          base: "XAU",
+          quote: "EUR",
+          amount: 1,
+          metalUnit: "oz",
+          fx: usdEur ? { base: "USD", quote: "EUR", rate: usdEur.rate, date: usdEur.date, fetchedAt: null, stale: false, staleAgeMs: null } : null,
+          metals: { XAU: { metal: "XAU", usdPerOz: metal.price, priceTime: metal.priceTime, fetchedAt: null, stale: false, staleAgeMs: null } },
+          fxLoading: false,
+          metalLoading: false,
+        })
+      : null
+    // the figure as the page's converter shows it: "1 once troy d’or = 3 513,7 €"
+    const value = conv?.rate != null && conv.significant != null ? formatSignificant(conv.rate, conv.significant) : null
+    return frGoldCard(value === null ? null : `1 once troy d’or = ${frMoney(value, "EUR")}`, metal?.priceTime ?? null, usdEur?.date ?? null)
+  }
+  throw new Error(`no French share image for ${frPath}`)
+}
+
+export async function frShareImage(frPath: string): Promise<ImageResponse> {
+  return drawCard(await frCardFor(frPath), frPath)
 }

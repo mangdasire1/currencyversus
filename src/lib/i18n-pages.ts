@@ -19,6 +19,7 @@ import type { Locale } from "./i18n.ts"
 import { TR_PAIRS, TR_YEARLY_PAIRS } from "./tr-pages.ts"
 import { ES_PAIRS } from "./es-pages.ts"
 import { PT_PAIRS } from "./pt-pages.ts"
+import { FR_PAIRS } from "./fr-pages.ts"
 
 export interface LocalePage {
   lang: Exclude<Locale, "en">
@@ -30,6 +31,7 @@ export const LOCALE_PAGES: readonly LocalePage[] = [
   ...[...TR_PAIRS, ...TR_YEARLY_PAIRS].map((p) => ({ lang: "tr" as const, path: p.tr, en: p.en })),
   ...ES_PAIRS.map((p) => ({ lang: "es" as const, path: p.es, en: p.en })),
   ...PT_PAIRS.map((p) => ({ lang: "pt" as const, path: p.pt, en: p.en })),
+  ...FR_PAIRS.map((p) => ({ lang: "fr" as const, path: p.fr, en: p.en })),
 ]
 
 // The versions of a page, English first, then LOCALES order; null when the

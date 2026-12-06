@@ -7,10 +7,11 @@ import type { Crumb } from "@/lib/breadcrumbs"
 import { trSection, trCrumbs, TR_HOME, TR_PAGES, TR_HEADER } from "@/lib/tr-pages"
 import { esSection, esCrumbs, ES_HOME, ES_PAGES, ES_HEADER } from "@/lib/es-pages"
 import { ptSection, ptCrumbs, PT_HOME, PT_PAGES, PT_HEADER } from "@/lib/pt-pages"
+import { frSection, frCrumbs, FR_HOME, FR_PAGES, FR_HEADER } from "@/lib/fr-pages"
 import { languageLinksFor } from "@/lib/i18n-pages"
 import type { Locale } from "@/lib/i18n"
 
-// Frame of every page in a language other than English (tasks C3, C7-1, C7-2): the
+// Frame of every page in a language other than English (tasks C3, C7-1, C7-2, C7-3): the
 // language's menu with the links to the page's other versions, its breadcrumb
 // trail (and its BreadcrumbList), the H1, links to the language's other pages,
 // and a footer with the sources and the method page. The language's home has
@@ -70,6 +71,19 @@ const SHELL: Record<Exclude<Locale, "en">, ShellText> = {
     footer: "CurrencyVersus · Dados: BCE (via Frankfurter API) e gold-api.com · Apenas para fins informativos; não é recomendação de investimento",
     method: "/pt/metodo/",
     methodLink: "De onde vêm os números e como são calculados",
+  },
+  fr: {
+    header: FR_HEADER,
+    home: FR_HOME.fr,
+    section: frSection,
+    crumbs: frCrumbs,
+    crumbsLabel: "Fil d’Ariane",
+    pages: FR_PAGES.map((p) => ({ path: p.fr, crumb: p.crumb })),
+    pagesId: "fr-pages-heading",
+    pagesHeading: "Pages en français",
+    footer: "CurrencyVersus · Données\u00a0: BCE (via Frankfurter API) et gold-api.com · À titre d’information uniquement\u00a0; ne constitue pas un conseil en investissement",
+    method: "/fr/methode/",
+    methodLink: "D’où viennent les chiffres et comment ils sont calculés",
   },
 }
 

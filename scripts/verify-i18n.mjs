@@ -36,6 +36,13 @@
 // src/lib/pt-pages.ts), the same way, with the symbols in front
 // ("1 USD = 5.7035 BRL" ⇔ "US$ 1 = R$ 5,7035"); the real pages say they are
 // not Banco Central do Brasil's PTAX; the gold page in reals per gram and ounce.
+// French pages (task C7-3: the home /fr/, four pages, one by-year page,
+// src/lib/fr-pages.ts), the same way, with the euro sign after the figure
+// ("1 EUR = 1.0801 USD" ⇔ "1 € = 1,0801 USD"); the Swiss franc page and the
+// method page say another rate may apply to official transactions in
+// Switzerland; the gold page in euros per troy ounce and gram; and French
+// spacing in the raw text: a no-break space, never a plain one, before
+// : ; ? ! and inside « », and in grouped numbers.
 // (The by-year pages' figures: scripts/verify-by-year.mjs.)
 // Glyphs (task C7-3): every character of every page's visible text is in each
 // of the site's three web fonts (src/app/fonts/*.woff2, the files of each
@@ -61,6 +68,9 @@ import { ES_CHART, ES_TWO_DATES, ES_DIRECTION, ES_METAL_CONVERTER } from "../src
 import { PT_HOME, PT_PAGES, PT_PAIRS, ptCrumbs } from "../src/lib/pt-pages.ts"
 import { PT_PERIOD_SHORT, PT_SAVED_DATA } from "../src/lib/pilot-format-pt.ts"
 import { PT_CHART, PT_TWO_DATES, PT_DIRECTION, PT_METAL_CONVERTER } from "../src/lib/ui-pt.ts"
+import { FR_HOME, FR_PAGES, FR_PAIRS, frCrumbs } from "../src/lib/fr-pages.ts"
+import { FR_PERIOD_SHORT, FR_SAVED_DATA } from "../src/lib/pilot-format-fr.ts"
+import { FR_CHART, FR_TWO_DATES, FR_DIRECTION, FR_METAL_CONVERTER } from "../src/lib/ui-fr.ts"
 
 const SITE = "https://currencyversus.com"
 const outDir = path.resolve(process.cwd(), process.argv[2] ?? "out")
@@ -77,7 +87,7 @@ const ok = (cond, page, what) => { checks++; if (!cond) fail(page, what) }
 
 // A language's name in that language: the text of a link to it (written out
 // here, not imported, so that a wrong LANGUAGE_NAME fails too).
-const NAME = { en: "English", tr: "Türkçe", es: "Español", pt: "Português" }
+const NAME = { en: "English", tr: "Türkçe", es: "Español", pt: "Português", fr: "Français" }
 
 // ---------------------------------------------------------------------------
 // Every set of versions
@@ -128,6 +138,8 @@ const colour = (cell) => cell.html.match(/color:(#[0-9A-Fa-f]{6})/g)?.at(-1)?.sl
 
 const slashed = (s) => s.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$3/$2/$1")
 
+// "1,234.5" → "1 234,5" (French groups with a no-break space, which text() reads as a space)
+const frNum = (n) => n.replace(/[.,]/g, (c) => (c === "." ? "," : " "))
 // What each language's table says, written out here (not imported).
 const HISTORY = {
   tr: {
@@ -156,6 +168,18 @@ const HISTORY = {
     day: (s) => slashed(s).replace(/\bfor /, "pedido: "),
     change: (arrow, sign, int, dec, kind) => `${arrow}${sign}${int},${dec}% ${{ up: "alta", down: "queda", unchanged: "sem variação" }[kind]}`,
   },
+  fr: {
+    columns: "Période|À l’époque|Jour retenu|Variation",
+    periods: ["1 mois", "3 mois", "6 mois", "1 an", "3 ans", "5 ans", "10 ans"],
+    // text() folds the no-break spaces (thousands, before "%", before ":") into spaces;
+    // the raw HTML is checked for them below
+    num: frNum,
+    group: " ",
+    now: (base, target, n, d) => `Aujourd’hui : 1 ${SYMBOL[base]} = ${frNum(n)} ${target} (cours de référence de la BCE, ${slashed(d)})`,
+    noData: "données disponibles seulement depuis",
+    day: (s) => slashed(s).replace(/\bfor /, "demandé : "),
+    change: (arrow, sign, int, dec, kind) => `${arrow}${sign}${int},${dec} % ${{ up: "hausse", down: "baisse", unchanged: "inchangé" }[kind]}`,
+  },
 }
 const SYMBOL = { USD: "US$", EUR: "€", BRL: "R$" }
 
@@ -176,11 +200,11 @@ function checkHistory(page, trHtml, enHtml, base, target = "TRY", lang = "tr") {
     const [trPeriod, trThen, trDay, trChange] = t.rows[i]
     ok(period.text.startsWith(EN_PERIODS[i]) && trPeriod.text.startsWith(L.periods[i]), page, `${row}: period "${trPeriod.text}"`)
     ok(/\d/.test(trThen.text) || trPeriod.text.includes(L.noData), page, `${row}: no value`)
-    ok(trThen.text === swapSeparators(then.text), page, `${row}: then "${trThen.text}", English "${then.text}"`)
+    ok(trThen.text === (L.num ?? swapSeparators)(then.text), page, `${row}: then "${trThen.text}", English "${then.text}"`)
     ok(trDay.text === L.day(day.text), page, `${row}: used day "${trDay.text}", English "${day.text}"`)
     const m = change.text.match(/^(?:([▲▼]) ?)?([+-]?)(\d+)\.(\d\d)% ?(up|down|unchanged)$/)
     const wanted = m
-      ? L.change(m[1] ? m[1] + " " : "", m[2], m[3].replace(/\B(?=(\d{3})+$)/g, "."), m[4], m[5])
+      ? L.change(m[1] ? m[1] + " " : "", m[2], m[3].replace(/\B(?=(\d{3})+$)/g, L.group ?? "."), m[4], m[5])
       : change.text
     ok(trChange.text === wanted, page, `${row}: change "${trChange.text}", expected "${wanted}"`)
     const neutral = !m ? null : m[5] === "up" ? "#D99A4E" : m[5] === "down" ? "#52B6C4" : "#9AA1AE"
@@ -454,6 +478,111 @@ for (const p of PT_PAIRS) {
 }
 
 // ---------------------------------------------------------------------------
+// The French pages (task C7-3)
+
+const FR_FX = { "/fr/euro-dollar/": ["EUR", "USD"], "/fr/euro-franc-suisse/": ["EUR", "CHF"] }
+const NBSP = String.fromCharCode(0xa0)
+const NNBSP = String.fromCharCode(0x202f)
+const SWISS_NOTE ="En Suisse, un autre cours peut s’appliquer aux opérations officielles"
+// French typography in the raw visible text (tags as line breaks, no-break spaces kept):
+// a no-break space, never a plain one, before : ; ? ! and inside « », and in a
+// grouped number; never U+202F (the fonts have none; the glyph check below too)
+const frenchTypography = (h) => {
+  const raw = decode(h.replace(/<script\b[\s\S]*?<\/script>/g, "\n").replace(/<style\b[\s\S]*?<\/style>/g, "\n").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "\n"))
+  const hits = []
+  for (const [what, re] of [["plain space before punctuation", / [:;?!]/], ["plain space inside « »", /« | »/], ["plain space in a grouped number", /\d \d{3}(?!\d)/]]) {
+    const m = raw.match(re)
+    if (m) hits.push(`${what}: "${raw.slice(Math.max(0, m.index - 25), m.index + 10).replace(/\s+/g, " ")}"`)
+  }
+  return hits
+}
+
+for (const p of FR_PAIRS) {
+  const fr = html(p.fr)
+  const en = html(p.en)
+  if (!fr || !en) continue // reported above
+
+  // logo and menu: written out here, not imported
+  const header = fr.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+  const headerLinks = [...header.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => `${text(m[2]).replace(/ /g, "")}→${m[1]}`).join(" ")
+  const languages = (sets.get(p.en) ?? []).filter(([l]) => l !== "fr").sort((a, b) => LOCALES.indexOf(a[0]) - LOCALES.indexOf(b[0])).map(([l, q]) => `${NAME[l]}→${q}`).join(" ")
+  const menu = `CurrencyVersus→/fr/ Devises→/fr/#devises Or→/fr/#or Méthode→/fr/methode/ ${languages}`
+  ok(headerLinks === menu, p.fr, `header links "${headerLinks}" ≠ "${menu}"`)
+  ok(header.includes('<nav aria-label="Menu principal"'), p.fr, "menu not named in French")
+
+  // breadcrumbs: structured data and the visible trail, French names
+  const list = [...fr.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].map((m) => JSON.parse(m[1])).find((j) => j["@type"] === "BreadcrumbList")
+  const trail = fr.match(/<nav aria-label="Fil d’Ariane"[\s\S]*?<\/nav>/)?.[0]
+  if (p.fr === FR_HOME.fr) ok(!list && !trail, p.fr, "the French home has a breadcrumb trail")
+  else {
+    const crumbs = frCrumbs(p.fr)
+    const got = list ? list.itemListElement.map((i) => `${i.position}|${i.name}|${i.item}`).join(" ") : "none"
+    ok(got === crumbs.map((c, i) => `${i + 1}|${c.name}|${SITE}${c.path}`).join(" "), p.fr, `BreadcrumbList ${got}`)
+    ok(crumbs[0].name === "Accueil" && crumbs[0].path === "/fr/", p.fr, "trail does not start at Accueil → /fr/")
+    const links = trail ? [...trail.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map((m) => `${decode(m[2])}→${m[1]}`).join(" ") : "none"
+    ok(links === crumbs.slice(0, -1).map((c) => `${c.name}→${c.path}`).join(" ") && text(trail).includes(crumbs.at(-1).name), p.fr, `visible trail "${links}"`)
+  }
+
+  // share image and Open Graph locale
+  const img = `${SITE}${p.fr}share.png`
+  ok(fr.includes(`<meta property="og:image" content="${img}"/>`) && fr.includes(`<meta name="twitter:image" content="${img}"/>`), p.fr, "og:image / twitter:image is not its share.png")
+  ok(fr.includes('<meta property="og:locale" content="fr_FR"/>'), p.fr, "og:locale is not fr_FR")
+  const alt = fr.match(/<meta property="og:image:alt" content="([^"]+)"/)?.[1]
+  ok(alt && alt !== "CurrencyVersus" && /[àâçéèêëîïôûùœ’]/.test(decode(alt)), p.fr, `og:image:alt ${alt ?? "missing"}`)
+  const png = path.join(outDir, p.fr, "share.png")
+  ok(fs.existsSync(png) && isPng(fs.readFileSync(png)), p.fr, "share.png missing or not a complete 1200x630 PNG")
+
+  // links to the other French pages
+  for (const o of FR_PAGES) if (o.fr !== p.fr) ok(fr.includes(`href="${o.fr}"`), p.fr, `no link to ${o.fr}`)
+
+  // typography
+  for (const hit of frenchTypography(fr)) fail(p.fr, hit)
+
+  // data: present in the static HTML, equal to the English page's
+  const t = text(fr)
+  const e = text(en)
+  const figure = (page, re) => text(html(page) ?? "").match(re)?.[1]
+  if (p.fr === FR_HOME.fr) {
+    for (const id of ["devises", "or"]) ok(fr.includes(`<section id="${id}"`), p.fr, `no section #${id} for the menu`)
+    const main = fr.match(/<main[\s\S]*?<\/main>/)?.[0] ?? ""
+    const cards = new Map([...main.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1], text(m[2]).trim()]))
+    for (const [href, wanted] of [
+      ["/fr/euro-dollar/", (n) => `Euro/dollar 1 € = ${frNum(n)} USD`, figure("/eur-vs-usd/", /1 EUR = ([\d,.]+) USD/)],
+      ["/fr/euro-franc-suisse/", (n) => `Euro/franc suisse 1 € = ${frNum(n)} CHF`, figure("/eur-vs-chf/", /1 EUR = ([\d,.]+) CHF/)],
+      ["/fr/cours-de-l-or/", (n) => `Cours de l’or 1 once troy d’or = ${frNum(n)} €`, figure("/gold-vs-eur/", /1 troy ounce of gold = ([\d,.]+) EUR/)],
+    ].map(([h, f, n]) => [h, n ? f(n) : null])) {
+      const card = cards.get(href)?.replace(/ +/g, " ")
+      ok(wanted && card === wanted, p.fr, `value for ${href}: "${card}", English page gives "${wanted}"`)
+    }
+    ok(cards.has("/fr/methode/") && cards.has("/fr/euro-dollar/par-annee/"), p.fr, "no link to the method or by-year page")
+  }
+  if (FR_FX[p.fr]) {
+    const [base, target] = FR_FX[p.fr]
+    const tabs = [...fr.matchAll(/role="tab"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1])
+    ok(JSON.stringify(tabs) === JSON.stringify(Object.values(FR_PERIOD_SHORT)) && tabs[6] === "10 ans", p.fr, `chart tabs ${JSON.stringify(tabs)}`)
+    ok(/<svg role="img" aria-label="[^"]+"[^>]*>[\s\S]*?<path d="M[\d.]+/.test(fr), p.fr, "no chart line in the static HTML")
+    const enRate = e.match(new RegExp(`1 ${base} = ([\\d,.]+) ${target}`))?.[1]
+    // every rate line "1 € = … USD ·" / "(…" on the page, not just one of them (not the converter's result)
+    const shown = [...t.matchAll(new RegExp(`1 € = (\\d[\\d ]*(?:,\\d+)?) ${target} [·(]`, "g"))].map((m) => m[1])
+    ok(enRate && shown.length >= 2 && shown.every((n) => n === frNum(enRate)), p.fr, `rate: English "1 ${base} = ${enRate} ${target}", French page shows ${JSON.stringify(shown)}`)
+    checkHistory(p.fr, fr, en, base, target, "fr")
+    // "+14,67 %": a no-break space before the sign, in the HTML as written
+    const history = fr.match(/<section aria-labelledby="history-heading"[\s\S]*?<\/section>/)?.[0] ?? ""
+    ok(new RegExp(`\\d${NBSP}%`).test(history) && !new RegExp(`\\d[ ${NNBSP}]?%`).test(history), p.fr, "history percentages without a no-break space before %")
+    ok(t.includes(FR_TWO_DATES.heading) && t.includes("Le même montant à deux dates"), p.fr, "no two-dates tool")
+    if (target === "CHF") ok(t.includes(SWISS_NOTE) && !/officielles[^.]{0,60}\d+[.,]\d/.test(t), p.fr, "no Swiss-franc note, or a figure in it")
+  }
+  if (p.fr === "/fr/cours-de-l-or/") {
+    const enOz = e.match(/1 troy ounce of gold = ([\d,.]+) EUR/)?.[1]
+    const enGram = e.match(/Price per gram ([\d,.]+) EUR/)?.[1]
+    ok(enOz && t.includes(`1 once troy d’or = ${frNum(enOz)} €`), p.fr, `price: English "${enOz} EUR" per troy ounce, not on the French page`)
+    ok(enGram && t.includes(`1 gramme d’or = ${frNum(enGram)} €`), p.fr, `price: English "${enGram} EUR" per gram, not on the French page`)
+    ok(!/carats?[^.]{0,60}\d+[.,]\d/.test(t), p.fr, "a figure next to a karat")
+  }
+  if (p.fr === "/fr/methode/") ok(fr.includes('id="franc-suisse"') && t.includes(SWISS_NOTE), p.fr, "no Swiss-franc paragraph on the method page")
+}
+
+// ---------------------------------------------------------------------------
 // hreflang only on pages with versions; the language's words only in its pages' scripts
 
 // Words only that language's modules hold, from the modules themselves.
@@ -461,9 +590,11 @@ const MARKERS = {
   tr: [TR_TWO_DATES.heading, TR_TWO_DATES.copy, TR_TWO_DATES.loadError, TR_CHART.periodsLabel, TR_DIRECTION.kind.up, TR_METAL_CONVERTER.troyNote.slice(0, 40), TR_SAVED_DATA, "Ana menü", "Sayfa yolu", "Yıllara göre"],
   es: [ES_TWO_DATES.heading, ES_TWO_DATES.copy, ES_TWO_DATES.loadError, ES_CHART.periodsLabel, ES_DIRECTION.kind.down, ES_METAL_CONVERTER.troyNote.slice(0, 40), ES_SAVED_DATA, "Menú principal", "Ruta de navegación", "Invertir la dirección"],
   pt: [PT_TWO_DATES.heading, PT_TWO_DATES.copy, PT_TWO_DATES.loadError, PT_CHART.periodsLabel, PT_DIRECTION.kind.unchanged, PT_METAL_CONVERTER.troyNote.slice(0, 40), PT_SAVED_DATA, "Trilha de navegação"],
+  // not "Menu principal": the Portuguese menu has the same name
+  fr: [FR_TWO_DATES.heading, FR_TWO_DATES.copy, FR_TWO_DATES.loadError, FR_CHART.periodsLabel, FR_DIRECTION.kind.unchanged, FR_METAL_CONVERTER.troyNote.slice(0, 40), FR_SAVED_DATA, "Fil d’Ariane"],
 }
 // pages of a language whose scripts must hold its words (the converters' text)
-const MUST_HOLD = { tr: ["/tr/dolar-tl/", "/tr/gram-altin/"], es: ["/es/dolar-peso-mexicano/", "/es/precio-del-oro/"], pt: ["/pt/dolar-real/", "/pt/preco-do-ouro/"] }
+const MUST_HOLD = { tr: ["/tr/dolar-tl/", "/tr/gram-altin/"], es: ["/es/dolar-peso-mexicano/", "/es/precio-del-oro/"], pt: ["/pt/dolar-real/", "/pt/preco-do-ouro/"], fr: ["/fr/euro-dollar/", "/fr/cours-de-l-or/"] }
 // script text as written, with \uXXXX and \xXX escapes read back
 const chunkText = new Map()
 const scriptText = (src) => {
@@ -514,7 +645,7 @@ for (const [lang, pages] of Object.entries(MUST_HOLD)) for (const p of pages) ok
 ok(!/<link rel="alternate" hrefLang=/.test(fs.readFileSync(path.join(outDir, "404.html"), "utf8")), "/404.html", "hreflang on the 404")
 glyphs("/404.html", fs.readFileSync(path.join(outDir, "404.html"), "utf8"))
 
-console.log(`verify-i18n: ${sets.size} sets of versions (${paired.size} pages), ${TR_PAIRS.length} Turkish, ${ES_PAIRS.length} Spanish and ${PT_PAIRS.length} Portuguese pages in detail, scripts and glyphs of ${scanned} pages, ${checks} checks, ${problems.length} problem(s)`)
+console.log(`verify-i18n: ${sets.size} sets of versions (${paired.size} pages), ${TR_PAIRS.length} Turkish, ${ES_PAIRS.length} Spanish, ${PT_PAIRS.length} Portuguese and ${FR_PAIRS.length} French pages in detail, scripts and glyphs of ${scanned} pages, ${checks} checks, ${problems.length} problem(s)`)
 if (problems.length) {
   console.log("  " + problems.slice(0, 20).join("\n  "))
   process.exit(1)

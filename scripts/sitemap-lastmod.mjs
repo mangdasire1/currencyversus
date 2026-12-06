@@ -18,6 +18,7 @@ import { TR_PAIRS } from "../src/lib/tr-pages.ts"
 import { TR_YEARLY_PAIRS } from "../src/lib/tr-pages.ts"
 import { ES_PAIRS } from "../src/lib/es-pages.ts"
 import { PT_PAIRS } from "../src/lib/pt-pages.ts"
+import { FR_PAIRS } from "../src/lib/fr-pages.ts"
 import { YEARLY_PAIRS, yearlyPath } from "../src/lib/by-year.ts"
 
 const SITE = "https://currencyversus.com"
@@ -34,6 +35,8 @@ urls.push(...YEARLY_PAIRS.map((p) => yearlyPath(p.base, p.target)), ...TR_YEARLY
 urls.push(...ES_PAIRS.map((p) => p.es))
 // the Portuguese home, its four pages and its by-year page (task C7-2)
 urls.push(...PT_PAIRS.map((p) => p.pt))
+// the French home, its four pages and its by-year page (task C7-3)
+urls.push(...FR_PAIRS.map((p) => p.fr))
 const fingerprints = {}
 for (const url of urls) {
   const file = path.join(outDir, url, "index.html")

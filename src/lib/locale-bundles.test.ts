@@ -24,11 +24,12 @@ export const LANGUAGE_FOLDERS: Record<string, RegExp> = {
   tr: /^(components\/tr\/|app\/\(tr\)\/)/,
   es: /^(components\/es\/|app\/\(es\)\/)/,
   pt: /^(components\/pt\/|app\/\(pt\)\/)/,
+  fr: /^(components\/fr\/|app\/\(fr\)\/)/,
 }
 // A module of one language, by its name: format-es.ts, es-pages.ts, ui-es.ts.
 const moduleOf = (lang: string) => new RegExp("(^|/)([a-z-]+-" + lang + "|" + lang + "-[a-z-]+|ui-" + lang + ")\\.tsx?$")
 // Modules with another language's words, or with every language's page lists.
-const LANGUAGE_MODULE = /(^|\/)([a-z-]+-(tr|es|pt)|(tr|es|pt)-[a-z-]+|ui-(tr|es|pt))\.tsx?$|^lib\/(i18n-pages|by-year|by-year-text|yearly|og-card|share-image|locale-metadata)\.tsx?$/
+const LANGUAGE_MODULE = /(^|\/)([a-z-]+-(tr|es|pt|fr)|(tr|es|pt|fr)-[a-z-]+|ui-(tr|es|pt|fr))\.tsx?$|^lib\/(i18n-pages|by-year|by-year-text|yearly|og-card|share-image|locale-metadata)\.tsx?$/
 const TURKISH_LETTERS = /["'`][^"'`\n]*[ğışİĞŞ][^"'`\n]*["'`]/
 
 function resolve(from: string, spec: string): string | null {
@@ -86,7 +87,7 @@ test("the Turkish components load the Turkish text; the import scan sees it (it 
 
 test("each language's components reach no other language's module (task C7-1)", () => {
   const langs = Object.keys(LANGUAGE_FOLDERS)
-  assert.deepEqual(langs, ["tr", "es", "pt"])
+  assert.deepEqual(langs, ["tr", "es", "pt", "fr"])
   const problems: string[] = []
   let entries = 0
   for (const f of all.filter(isClient)) {
@@ -105,4 +106,8 @@ test("each language's components reach no other language's module (task C7-1)", 
   const pt = [...reach(all.find((f) => rel(f) === "components/pt/PtFxPage.tsx")!).keys()].map(rel)
   for (const m of ["lib/ui-pt.ts", "lib/format-pt.ts", "lib/pilot-format-pt.ts", "lib/history-table-pt.ts", "components/pilot/LocaleFxPage.tsx"]) assert.ok(pt.includes(m), m)
   assert.ok(moduleOf("pt").test("lib/ui-pt.ts") && moduleOf("pt").test("lib/pt-pages.ts") && !moduleOf("pt").test("lib/ui-es.ts") && LANGUAGE_MODULE.test("lib/format-pt.ts"))
+  // and the French ones (task C7-3)
+  const fr = [...reach(all.find((f) => rel(f) === "components/fr/FrFxPage.tsx")!).keys()].map(rel)
+  for (const m of ["lib/ui-fr.ts", "lib/format-fr.ts", "lib/pilot-format-fr.ts", "lib/history-table-fr.ts", "lib/amount-fr.ts", "components/pilot/LocaleFxPage.tsx"]) assert.ok(fr.includes(m), m)
+  assert.ok(moduleOf("fr").test("lib/ui-fr.ts") && moduleOf("fr").test("lib/fr-pages.ts") && !moduleOf("fr").test("lib/ui-pt.ts") && LANGUAGE_MODULE.test("lib/format-fr.ts"))
 })

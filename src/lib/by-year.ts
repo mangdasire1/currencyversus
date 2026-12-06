@@ -21,13 +21,14 @@ export interface YearlyPair {
   tr: { path: string; pairPath: string; name: string } | null // Turkish page, its pair page, "dolar/TL"
   es?: { path: string; pairPath: string; name: string } // Spanish page, its pair page, "euro/dólar" (task C7-1)
   pt?: { path: string; pairPath: string; name: string } // Portuguese page, its pair page, "dólar/real" (task C7-2)
+  fr?: { path: string; pairPath: string; name: string } // French page, its pair page, "euro/dollar" (task C7-3)
 }
 
 export const YEARLY_PAIRS: readonly YearlyPair[] = [
   { base: "USD", target: "TRY", tr: { path: "/tr/dolar-tl/yillara-gore/", pairPath: "/tr/dolar-tl/", name: "dolar/TL" } },
   { base: "EUR", target: "TRY", tr: { path: "/tr/euro-tl/yillara-gore/", pairPath: "/tr/euro-tl/", name: "euro/TL" } },
   { base: "USD", target: "EUR", tr: null },
-  { base: "EUR", target: "USD", tr: null, es: { path: "/es/euro-dolar/por-ano/", pairPath: "/es/euro-dolar/", name: "euro/dólar" } },
+  { base: "EUR", target: "USD", tr: null, es: { path: "/es/euro-dolar/por-ano/", pairPath: "/es/euro-dolar/", name: "euro/dólar" }, fr: { path: "/fr/euro-dollar/par-annee/", pairPath: "/fr/euro-dollar/", name: "euro/dollar" } },
   { base: "EUR", target: "GBP", tr: null },
   { base: "EUR", target: "CHF", tr: null },
   { base: "USD", target: "JPY", tr: null },

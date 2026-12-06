@@ -31,7 +31,7 @@ const PAGES = [
   { en: "/usd-vs-try/by-year/", tr: "/tr/dolar-tl/yillara-gore/", base: "USD", target: "TRY", first: 2005, trPair: "/tr/dolar-tl/", trName: "Dolar/TL" },
   { en: "/eur-vs-try/by-year/", tr: "/tr/euro-tl/yillara-gore/", base: "EUR", target: "TRY", first: 2005, trPair: "/tr/euro-tl/", trName: "Euro/TL" },
   { en: "/usd-vs-eur/by-year/", base: "USD", target: "EUR", first: 1999 },
-  { en: "/eur-vs-usd/by-year/", es: "/es/euro-dolar/por-ano/", base: "EUR", target: "USD", first: 1999, esPair: "/es/euro-dolar/", esName: "Euro/dólar" },
+  { en: "/eur-vs-usd/by-year/", es: "/es/euro-dolar/por-ano/", base: "EUR", target: "USD", first: 1999, esPair: "/es/euro-dolar/", esName: "Euro/dólar", fr: "/fr/euro-dollar/par-annee/", frPair: "/fr/euro-dollar/", frName: "Euro/dollar" },
   { en: "/eur-vs-gbp/by-year/", base: "EUR", target: "GBP", first: 1999 },
   { en: "/eur-vs-chf/by-year/", base: "EUR", target: "CHF", first: 1999 },
   { en: "/usd-vs-jpy/by-year/", base: "USD", target: "JPY", first: 1999 },
@@ -42,6 +42,8 @@ const WARNING = {
   tr: "Yıllık değişim iki referans kurunu karşılaştırır; bir yatırım getirisi değildir: enflasyonu, faizi ve masrafları hesaba katmaz.",
   es: "La variación anual compara dos tipos de referencia; no es una rentabilidad de inversión: no tiene en cuenta la inflación, los intereses ni los costes.",
   pt: "A variação anual compara duas taxas de referência; não é uma rentabilidade de investimento: não leva em conta a inflação, os juros nem os custos.",
+  // text() folds the no-break spaces before ";" and ":" into spaces
+  fr: "La variation annuelle compare deux cours de référence ; ce n’est pas un rendement d’investissement : elle ne tient compte ni de l’inflation, ni des intérêts, ni des frais.",
 }
 
 const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&")
@@ -49,14 +51,14 @@ const text = (h) => decode(h.replace(/<script\b[\s\S]*?<\/script>/g, " ").replac
 const read = (p) => { const f = path.join(outDir, p, "index.html"); return fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null }
 
 // Page numbers into machine form without the site's formatters: Turkish and
-// Spanish and Portuguese "1.234,5678" → "1234.5678"; dates "31.12.2025" /
+// Spanish and Portuguese "1.234,5678", French "1 234,5678" → "1234.5678"; dates "31.12.2025" /
 // "31/12/2025" → "2025-12-31"; changes "▲ +17.95% up" / "▲ +%17,95 yükseliş" /
-// "▲ +17,95 % subida" / "▲ +17,95% alta" → "17.95".
-const machineNumber = (s, lang) => (lang !== "en" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, ""))
-const machineDate = (s, lang) => (lang === "tr" ? s.replace(/^(\d{2})\.(\d{2})\.(\d{4})$/, "$3-$2-$1") : lang === "es" || lang === "pt" ? s.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1") : s)
+// "▲ +17,95 % subida" / "▲ +17,95% alta" / "▲ +17,95 % hausse" → "17.95".
+const machineNumber = (s, lang) => (lang === "fr" ? s.replace(/\s/g, "").replace(",", ".") : lang !== "en" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, ""))
+const machineDate = (s, lang) => (lang === "tr" ? s.replace(/^(\d{2})\.(\d{2})\.(\d{4})$/, "$3-$2-$1") : lang === "es" || lang === "pt" || lang === "fr" ? s.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1") : s)
 function machineChange(s, lang) {
   if (s === "—") return ""
-  const m = s.match(lang === "tr" ? /([+-]?)%([\d.,]+)/ : lang === "es" ? /([+-]?)([\d.,]+)\s%/ : lang === "pt" ? /([+-]?)([\d.,]+)%/ : /([+-]?)([\d,.]+)%/)
+  const m = s.match(lang === "tr" ? /([+-]?)%([\d.,]+)/ : lang === "es" ? /([+-]?)([\d.,]+)\s%/ : lang === "pt" ? /([+-]?)([\d.,]+)%/ : lang === "fr" ? /([+-]?)(\d[\d\s,]*?)\s%/ : /([+-]?)([\d,.]+)%/)
   return m ? `${m[1] === "+" ? "" : m[1]}${machineNumber(m[2], lang)}` : `?${s}`
 }
 
@@ -132,7 +134,7 @@ const checkedYears = []
 for (const p of PAGES) {
   const csv = csvRows(path.join(outDir, p.en.replace(/\/by-year\/$/, "/by-year.csv")))
   ok(csv && csv.length > 0, p.en, "by-year.csv missing or empty")
-  for (const [page, lang] of [[p.en, "en"], ...(p.tr ? [[p.tr, "tr"]] : []), ...(p.es ? [[p.es, "es"]] : []), ...(p.pt ? [[p.pt, "pt"]] : [])]) {
+  for (const [page, lang] of [[p.en, "en"], ...(p.tr ? [[p.tr, "tr"]] : []), ...(p.es ? [[p.es, "es"]] : []), ...(p.pt ? [[p.pt, "pt"]] : []), ...(p.fr ? [[p.fr, "fr"]] : [])]) {
     const h = read(page)
     if (!h) { problems.push(`${page}: missing from out/`); continue }
     const tr = lang === "tr"
@@ -144,7 +146,7 @@ for (const p of PAGES) {
     const years = rows.map((r) => r.year)
     const want = Array.from({ length: thisYear - p.first + 1 }, (_, i) => thisYear - i)
     ok(JSON.stringify(years) === JSON.stringify(want), page, `years ${years[0]}…${years.at(-1)} (${years.length}), expected ${thisYear}…${p.first}`)
-    const CURRENT = { en: /^year to \d{1,2} [A-Z][a-z]{2} \d{4}$/, tr: /^yıl başından \d{2}\.\d{2}\.\d{4}'(y?[ae])$/, es: /^hasta el \d{2}\/\d{2}\/\d{4}$/, pt: /^até \d{2}\/\d{2}\/\d{4}$/ }
+    const CURRENT = { en: /^year to \d{1,2} [A-Z][a-z]{2} \d{4}$/, tr: /^yıl başından \d{2}\.\d{2}\.\d{4}'(y?[ae])$/, es: /^hasta el \d{2}\/\d{2}\/\d{4}$/, pt: /^até \d{2}\/\d{2}\/\d{4}$/, fr: /^jusqu’au \d{2}\/\d{2}\/\d{4}$/ }
     ok(CURRENT[lang].test(rows[0].label), page, `current year label "${rows[0].label}"`)
     ok(rows[rows.length - 1].change === "", page, "first year has a change")
     // title states the years
@@ -180,7 +182,7 @@ for (const p of PAGES) {
 
     // hreflang: both ways on the paired pages, none on the others
     const alt = Object.fromEntries([...h.matchAll(/<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"\/>/g)].map((m) => [m[1], m[2]]))
-    const wantAlt = p.tr || p.es || p.pt ? { en: `${SITE}${p.en}`, ...(p.tr ? { tr: `${SITE}${p.tr}` } : {}), ...(p.es ? { es: `${SITE}${p.es}` } : {}), ...(p.pt ? { pt: `${SITE}${p.pt}` } : {}), "x-default": `${SITE}${p.en}` } : {}
+    const wantAlt = p.tr || p.es || p.pt || p.fr ? { en: `${SITE}${p.en}`, ...(p.tr ? { tr: `${SITE}${p.tr}` } : {}), ...(p.es ? { es: `${SITE}${p.es}` } : {}), ...(p.pt ? { pt: `${SITE}${p.pt}` } : {}), ...(p.fr ? { fr: `${SITE}${p.fr}` } : {}), "x-default": `${SITE}${p.en}` } : {}
     ok(JSON.stringify(alt) === JSON.stringify(wantAlt), page, `hreflang ${JSON.stringify(alt)}`)
     ok(h.includes(`<link rel="canonical" href="${SITE}${page}"/>`), page, "canonical is not the page itself")
 
@@ -199,11 +201,13 @@ for (const p of PAGES) {
         ? [["Inicio", "/es/"], [p.esName, p.esPair], ["Por año", p.es]]
         : lang === "pt"
           ? [["Início", "/pt/"], [p.ptName, p.ptPair], ["Por ano", p.pt]]
+        : lang === "fr"
+          ? [["Accueil", "/fr/"], [p.frName, p.frPair], ["Par année", p.fr]]
         : [["Home", "/"], ["Currencies", "/currencies/"], [`${p.base} to ${p.target}`, p.en.replace("by-year/", "")], ["By year", p.en]]
     const list = [...h.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].map((m) => JSON.parse(m[1])).find((j) => j["@type"] === "BreadcrumbList")
     const got = list ? list.itemListElement.map((i) => `${i.position}|${i.name}|${i.item}`).join(" ") : "none"
     ok(got === crumbs.map(([n, u], i) => `${i + 1}|${n}|${SITE}${u}`).join(" "), page, `BreadcrumbList ${got}`)
-    const nav = h.match(new RegExp(`<nav aria-label="${{ en: "Breadcrumb", tr: "Sayfa yolu", es: "Ruta de navegación", pt: "Trilha de navegação" }[lang]}"[\\s\\S]*?</nav>`))?.[0] ?? ""
+    const nav = h.match(new RegExp(`<nav aria-label="${{ en: "Breadcrumb", tr: "Sayfa yolu", es: "Ruta de navegación", pt: "Trilha de navegação", fr: "Fil d’Ariane" }[lang]}"[\\s\\S]*?</nav>`))?.[0] ?? ""
     const links = [...nav.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map((m) => `${m[2]}→${m[1]}`).join(" ")
     ok(links === crumbs.slice(0, -1).map(([n, u]) => `${n}→${u}`).join(" ") && text(nav).endsWith(crumbs.at(-1)[0]), page, `visible trail "${links}"`)
 
@@ -215,12 +219,12 @@ for (const p of PAGES) {
     if (lang === "pt") ok(/não é a PTAX do Banco Central do Brasil e pode ser diferente dela\. Esta página não mostra a PTAX\./.test(t), page, "no PTAX note")
     ok(h.includes(`href="${p.en.replace(/\/by-year\/$/, "/by-year.csv")}" download`), page, "no CSV link")
     // the method note links the yearly paragraph of the method page, which exists
-    const method = { en: ["/method/", "by-year"], tr: ["/tr/yontem/", "yillara-gore"], es: ["/es/metodo/", "por-ano"], pt: ["/pt/metodo/", "por-ano"] }[lang]
+    const method = { en: ["/method/", "by-year"], tr: ["/tr/yontem/", "yillara-gore"], es: ["/es/metodo/", "por-ano"], pt: ["/pt/metodo/", "por-ano"], fr: ["/fr/methode/", "par-annee"] }[lang]
     ok(h.includes(`href="${method[0]}#${method[1]}"`) && (read(method[0]) ?? "").includes(`<p id="${method[1]}">`), page, `no link to ${method[0]}#${method[1]}, or no such paragraph`)
   }
 }
 
-console.log(`verify-by-year: ${PAGES.length + PAGES.filter((p) => p.tr).length + PAGES.filter((p) => p.es).length + PAGES.filter((p) => p.pt).length} pages, ${checks} checks, ${problems.length} problem(s)`)
+console.log(`verify-by-year: ${PAGES.length + PAGES.filter((p) => p.tr).length + PAGES.filter((p) => p.es).length + PAGES.filter((p) => p.pt).length + PAGES.filter((p) => p.fr).length} pages, ${checks} checks, ${problems.length} problem(s)`)
 if (problems.length) console.log("  " + problems.slice(0, 20).join("\n  "))
 for (const l of checkedYears) console.log(`    independent ${l}`)
 if (problems.length) process.exit(1)

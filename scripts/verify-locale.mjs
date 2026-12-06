@@ -33,7 +33,15 @@
 //   a percentage with a space                     60,07 % (Portuguese writes 60,07%)
 //   a Turkish percentage or date                  %60,07   05.12.2026
 //   "TL" as a currency label; a figure before R$   5,43 R$ (Portuguese writes R$ 5,43)
-// and English pages get none of the Spanish or Portuguese percentages either.
+// French page (lang="fr", task C7-3) — none of:
+//   an English number with both separators        4,962.80
+//   a dot-grouped number                          1.234,56 (French groups with a space: 1 234,56)
+//   an ISO date in the text                       2026-12-05 (French pages write 05/12/2026)
+//   an English month abbreviation + year          Dec 2026
+//   a percentage without the space                60,07% (French writes 60,07 %)
+//   a Turkish percentage or date                  %60,07   05.12.2026
+//   "TL" as a currency label; € or $ before the figure   €1,5 (French writes 1,5 €)
+// and English pages get none of the Spanish, Portuguese or French percentages either.
 import fs from "node:fs"
 import path from "node:path"
 
@@ -42,11 +50,12 @@ const outDir = path.resolve(process.cwd(), process.argv[2] ?? "out")
 // Month names of each page language other than English (English pages print
 // abbreviations, caught below by "English month").
 // (named in the problem: "Turkish month")
-const LANGUAGE = { tr: "Turkish", es: "Spanish", pt: "Portuguese" }
+const LANGUAGE = { tr: "Turkish", es: "Spanish", pt: "Portuguese", fr: "French" }
 const MONTHS = {
   tr: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
   es: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
   pt: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+  fr: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
 }
 // letter boundaries by Unicode: \b would not see the edge of "Şubat" or "Kasım"
 const word = (list) => new RegExp(`(?<!\\p{L})(?:${list.join("|")})(?!\\p{L})`, "u")
@@ -71,6 +80,7 @@ const RULES = {
   tr: [EN_NUMBER, ISO_DATE, EN_MONTH, EN_PERCENT, ["ungrouped percentage", /%\d{4,}/], ES_PERCENT, ["Spanish date", /\b\d{2}\/\d{2}\/\d{4}\b/]],
   es: [EN_NUMBER, ISO_DATE, EN_MONTH, ["percentage without the space", /\d%/], TR_PERCENT, TL_LABEL, ["Turkish date", /\b\d{2}\.\d{2}\.\d{4}\b/], ["ungrouped percentage", /\d{4,}(?:,\d+)?\s%/]],
   pt: [EN_NUMBER, ISO_DATE, EN_MONTH, ["English percentage", /\d\.\d{1,2}%/], ["percentage with a space", /\d\s%/], TR_PERCENT, TL_LABEL, ["Turkish date", /\b\d{2}\.\d{2}\.\d{4}\b/], ["ungrouped percentage", /\d{4,}(?:,\d+)?%/], ["figure before R$", /(?<![\d/.,])\d[\d.,]*\sR\$/]],
+  fr: [EN_NUMBER, ["dot-grouped number", /\d{1,3}(?:\.\d{3})+,\d/], ISO_DATE, EN_MONTH, ["percentage without the space", /\d%/], TR_PERCENT, TL_LABEL, ["Turkish date", /\b\d{2}\.\d{2}\.\d{4}\b/], ["ungrouped percentage", /(?<!\d)\d{4,}(?:,\d+)?\s%/], ["symbol before the figure", /(?<!\d\s?)[€$]\s?\d/]],
 }
 // A month name the page's own language writes the same way is not foreign
 // there (Spanish and Portuguese share "abril", "agosto").
