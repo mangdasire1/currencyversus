@@ -37,6 +37,11 @@
 // ("1 USD = 5.7035 BRL" ⇔ "US$ 1 = R$ 5,7035"); the real pages say they are
 // not Banco Central do Brasil's PTAX; the gold page in reals per gram and ounce.
 // (The by-year pages' figures: scripts/verify-by-year.mjs.)
+// Glyphs (task C7-3): every character of every page's visible text is in each
+// of the site's three web fonts (src/app/fonts/*.woff2, the files of each
+// family), except a few symbols a system font draws on purpose. A character
+// the fonts lack (U+202F, the narrow no-break space of French thousands) would
+// come from another font, at another width.
 // JavaScript (task C7-0): a language's words reach only its own pages. No
 // page loads a script holding another language's text (English pages hold
 // none but English); each language's own pages do hold theirs (so the check
@@ -44,6 +49,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { LOCALE_PAGES } from "../src/lib/i18n-pages.ts"
+import { woff2CodePoints } from "../src/lib/glyphs.ts"
 import { LOCALES } from "../src/lib/i18n.ts"
 import { TR_HOME, TR_PAGES, TR_PAIRS, trCrumbs } from "../src/lib/tr-pages.ts"
 import { trNumber } from "../src/lib/format-tr.ts"
@@ -472,6 +478,23 @@ const holds = (h, lang) => {
   const js = [...new Set([...h.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]))].map(scriptText).join("\n")
   return MARKERS[lang].filter((w) => js.includes(w))
 }
+// the families' files: the latin file of site-fonts.ts, the other subsets of fonts.css
+const FONTS = path.join(process.cwd(), "src", "app", "fonts")
+const families = {}
+for (const [, name, body] of fs.readFileSync(path.join(FONTS, "..", "site-fonts.ts"), "utf8").matchAll(/const (\w+) = localFont\(\{([\s\S]*?)\n\}\);/g)) families[name] = [body.match(/src: "\.\/fonts\/([^"]+)"/)[1]]
+for (const [, name, file] of fs.readFileSync(path.join(FONTS, "fonts.css"), "utf8").matchAll(/font-family: "(\w+)";[^}]*?url\("\.\/([^"]+)"\)/g)) families[name].push(file)
+const coverage = Object.entries(families).map(([name, files]) => [name, new Set(files.flatMap((f) => [...woff2CodePoints(fs.readFileSync(path.join(FONTS, f)))]))])
+ok(coverage.length === 3 && coverage.every(([, c]) => c.size > 200), "src/app/fonts", `font families ${coverage.map(([n, c]) => `${n} (${c.size})`).join(", ")}`)
+// arrows, ▲▼, the 💡 of a tip, ₹ in the monospace font: drawn by a system font
+const FALLBACK = new Set([..."←→▲▼💡₹"])
+const glyphs = (rel, h) => {
+  const visible = decode(h.replace(/<script\b[\s\S]*?<\/script>/g, " ").replace(/<style\b[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")).replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+  const chars = [...new Set(visible)].filter((c) => !/[ \t\n\r]/.test(c) && !FALLBACK.has(c))
+  for (const [name, has] of coverage) {
+    const missing = chars.filter((c) => !has.has(c.codePointAt(0)))
+    ok(missing.length === 0, rel, `${name} has no glyph for ${missing.map((c) => `U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`).join(" ")}`)
+  }
+}
 let scanned = 0
 const walk = (d, rel = "/") => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.isDirectory()) walk(path.join(d, e.name), `${rel}${e.name}/`); else if (e.name === "index.html") {
   const h = fs.readFileSync(path.join(d, e.name), "utf8")
@@ -479,6 +502,7 @@ const walk = (d, rel = "/") => { for (const e of fs.readdirSync(d, { withFileTyp
   if (!paired.has(rel) && /<link rel="alternate" hrefLang=/.test(h)) fail(rel, "hreflang on a page without versions in other languages")
   const lang = h.match(/^<!DOCTYPE html><html lang="([a-z]+)"/)?.[1] ?? "?"
   scanned++
+  glyphs(rel, h)
   for (const other of Object.keys(MARKERS)) {
     if (other === lang) continue
     const found = holds(h, other)
@@ -488,8 +512,9 @@ const walk = (d, rel = "/") => { for (const e of fs.readdirSync(d, { withFileTyp
 walk(outDir)
 for (const [lang, pages] of Object.entries(MUST_HOLD)) for (const p of pages) ok(holds(html(p) ?? "", lang).length > 0, p, `no ${lang} text found in its own scripts: the script check would find nothing anywhere`)
 ok(!/<link rel="alternate" hrefLang=/.test(fs.readFileSync(path.join(outDir, "404.html"), "utf8")), "/404.html", "hreflang on the 404")
+glyphs("/404.html", fs.readFileSync(path.join(outDir, "404.html"), "utf8"))
 
-console.log(`verify-i18n: ${sets.size} sets of versions (${paired.size} pages), ${TR_PAIRS.length} Turkish, ${ES_PAIRS.length} Spanish and ${PT_PAIRS.length} Portuguese pages in detail, scripts of ${scanned} pages, ${checks} checks, ${problems.length} problem(s)`)
+console.log(`verify-i18n: ${sets.size} sets of versions (${paired.size} pages), ${TR_PAIRS.length} Turkish, ${ES_PAIRS.length} Spanish and ${PT_PAIRS.length} Portuguese pages in detail, scripts and glyphs of ${scanned} pages, ${checks} checks, ${problems.length} problem(s)`)
 if (problems.length) {
   console.log("  " + problems.slice(0, 20).join("\n  "))
   process.exit(1)

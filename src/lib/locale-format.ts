@@ -12,7 +12,7 @@
 
 export interface LocaleFormatSpec {
   name: string // "tr": named in error messages
-  group: string // thousands separator: "." (tr, es, pt), U+202F (fr)
+  group: string // thousands separator: "." (tr, es, pt); U+00A0 (fr: the fonts have no U+202F, fonts.test.ts)
   decimal: string // ","
   months: readonly string[] // month names as written inside a date (lower or upper case)
   // "+60.07%" pieces → the language's percentage: sign, grouped number

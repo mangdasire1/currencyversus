@@ -40,3 +40,17 @@ export function parseCommaAmount(raw: string): CommaAmountParse {
 export function commaAmountInput(canonical: string): string {
   return canonical.replace(".", ",")
 }
+
+// French writing (task C7-3) also groups thousands with a space ("1 000,50",
+// U+00A0 and U+202F as a keyboard or a copy may give them) or, in Switzerland,
+// an apostrophe ("1'000,50"). A well-formed pattern of such groups is read
+// like "1.000,50"; anything else goes to parseCommaAmount unchanged.
+// space, no-break space U+00A0, narrow no-break space U+202F, apostrophes
+const GROUP_MARKS = " " + String.fromCharCode(0xa0, 0x202f, 0x27, 0x2019)
+const SPACE_GROUPED = new RegExp(String.raw`^[+-]?\d{1,3}([${GROUP_MARKS}]\d{3})+(,\d*)?$`)
+const GROUP_MARK = new RegExp(`[${GROUP_MARKS}]`, "g")
+
+export function parseSpaceGroupedAmount(raw: string): CommaAmountParse {
+  const s = raw.trim()
+  return parseCommaAmount(SPACE_GROUPED.test(s) ? s.replace(GROUP_MARK, "") : raw)
+}

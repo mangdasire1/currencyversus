@@ -5,6 +5,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { woff2CodePoints } from "./glyphs.ts"
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "app")
 const FONTS = path.join(APP, "fonts")
@@ -49,5 +50,28 @@ test("every url() in fonts.css is a file in the repository, every font file has 
   for (const f of fs.readdirSync(FONTS).filter((f) => f.endsWith(".woff2"))) {
     const lic = { "space-grotesk": "OFL-spacegrotesk.txt", "jetbrains-mono": "OFL-jetbrainsmono.txt", "dm-sans": "OFL-dmsans.txt" }[f.replace(/-(latin|vietnamese|greek|cyrillic).*$/, "")]
     assert.ok(lic && /SIL OPEN FONT LICENSE Version 1\.1/.test(fs.readFileSync(path.join(FONTS, lic), "utf8")), f)
+  }
+})
+
+// The files of each family (task C7-3): the latin file of site-fonts.ts and
+// the other subsets of fonts.css.
+function fontFamilies(): Record<string, string[]> {
+  const families: Record<string, string[]> = {}
+  for (const [, name, body] of layout.matchAll(/const (\w+) = localFont\(\{([\s\S]*?)\n\}\);/g)) families[name] = [body.match(/src: "\.\/fonts\/([^"]+)"/)![1]]
+  for (const [, name, file] of css.matchAll(/font-family: "(\w+)";[^}]*?url\("\.\/([^"]+)"\)/g)) families[name].push(file)
+  return families
+}
+
+test("web fonts: every family draws the letters and the no-break space of every page language; none has U+202F, so French pages write U+00A0", () => {
+  const families = fontFamilies()
+  assert.deepEqual(Object.keys(families).sort(), ["dmSans", "jetbrainsMono", "spaceGrotesk"])
+  for (const [name, files] of Object.entries(families)) {
+    const has = new Set(files.flatMap((f) => [...woff2CodePoints(fs.readFileSync(path.join(FONTS, f)))]))
+    const missing = (s: string) => [...new Set(s)].filter((c) => !has.has(c.codePointAt(0)!))
+    assert.deepEqual(missing("çğıİöşüÇĞÖŞÜáéíóúñ¿¡ãõâêôàÀÉÈÊËÎÏÔŒÙÛÜŸæœèëîïûùÿ«»’–—·€$%"), [], name)
+    assert.ok(has.has(0xa0), `${name}: no U+00A0`)
+    // the narrow no-break space of French thousands: no glyph in any file, so a
+    // browser would draw it from another font, at another width
+    assert.ok(!has.has(0x202f), `${name}: has U+202F after all; French pages could use it`)
   }
 })
