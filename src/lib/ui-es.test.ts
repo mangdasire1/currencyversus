@@ -146,7 +146,7 @@ test("by-year words in Spanish; the page wiring", () => {
   assert.equal(yearlyH1Es(p), "Euro/dólar por año")
   const t = yearlyText(p, "es", 1999)
   assert.deepEqual(t.columns, ["Año", "Cierre", "Media", "Mínimo", "Máximo", "Variación"])
-  assert.equal(t.tcmb, null)
+  assert.equal(t.official, null)
   assert.match(t.warning, /no es una rentabilidad de inversión/)
   assert.equal(yearLabelEs({ year: 2026, first: "2026-01-02", end: { date: "2026-12-04" }, current: true, partialStart: false } as Parameters<typeof yearLabelEs>[0]), "2026 (hasta el 04/12/2026)")
   assert.equal(yearLabelEs({ year: 1999, first: "1999-01-04", end: { date: "1999-12-30" }, current: false, partialStart: true } as Parameters<typeof yearLabelEs>[0]), "1999 (desde el 04/01/1999)")

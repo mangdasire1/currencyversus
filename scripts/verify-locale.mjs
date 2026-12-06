@@ -60,8 +60,14 @@ const RULES = {
   tr: [EN_NUMBER, ISO_DATE, EN_MONTH, EN_PERCENT, ["ungrouped percentage", /%\d{4,}/], ES_PERCENT, ["Spanish date", /\b\d{2}\/\d{2}\/\d{4}\b/]],
   es: [EN_NUMBER, ISO_DATE, EN_MONTH, ["percentage without the space", /\d%/], TR_PERCENT, TL_LABEL, ["Turkish date", /\b\d{2}\.\d{2}\.\d{4}\b/], ["ungrouped percentage", /\d{4,}(?:,\d+)?\s%/]],
 }
+// A month name the page's own language writes the same way is not foreign
+// there (Spanish and Portuguese share "abril", "agosto").
 for (const lang of Object.keys(RULES)) {
-  for (const [other, names] of Object.entries(MONTHS)) if (other !== lang) RULES[lang].push([`${LANGUAGE[other]} month`, word(names)])
+  for (const [other, names] of Object.entries(MONTHS)) {
+    if (other === lang) continue
+    const foreign = names.filter((n) => !(MONTHS[lang] ?? []).includes(n))
+    if (foreign.length) RULES[lang].push([`${LANGUAGE[other]} month`, word(foreign)])
+  }
 }
 
 const files = []

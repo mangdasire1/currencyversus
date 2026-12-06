@@ -144,7 +144,7 @@ export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearR
           </Link>
         </p>
         <p className="text-sm leading-relaxed" style={{ color: PV.text }}>{t.warning}</p>
-        {t.tcmb && <p className="text-sm leading-relaxed" style={{ color: PV.text }}>{t.tcmb}</p>}
+        {t.official && <p className="text-sm leading-relaxed" style={{ color: PV.text }}>{t.official}</p>}
         <p className="text-xs" style={{ ...MONO, color: PV.faint }}>{t.source(day(latest.end.date))}</p>
       </section>
 

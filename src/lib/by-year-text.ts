@@ -22,7 +22,7 @@ export interface YearlyText {
   method: string
   methodLink: string
   warning: string
-  tcmb: string | null
+  official: string | null // the country's official rate is another one (TCMB, PTAX); null when the page has none
   source: (latestDate: string) => string
   back: string
 }
@@ -52,7 +52,7 @@ export function yearlyText(pair: YearlyPair, lang: YearlyLang, first?: number): 
         `Cómo se calculan: a partir de los tipos de referencia diarios del euro que el BCE publica los días hábiles; no son niveles de mercado intradía. El tipo ${name} de un día es el cociente de los tipos de las dos monedas frente al euro. El tipo de cierre es el del último día de publicación del año (el último anterior al 31 de diciembre si ese día es fin de semana o festivo). La media es la media aritmética de los tipos diarios del año. El mínimo y el máximo son el tipo diario más bajo y más alto del año. Los fines de semana y festivos del BCE no hay publicación y no se cuentan. Las cifras solo se redondean al mostrarlas, sin más cifras significativas de las que publicó el BCE ese año.`,
       methodLink: "Método",
       warning: "La variación anual compara dos tipos de referencia; no es una rentabilidad de inversión: no tiene en cuenta la inflación, los intereses ni los costes.",
-      tcmb: null,
+      official: null,
       source: (d) => `Fuente: Banco Central Europeo (a través de Frankfurter API) · Último tipo: ${d}`,
       back: `El ${name} hoy: conversor, gráfico y comparación con fechas anteriores`,
     }
@@ -75,7 +75,7 @@ export function yearlyText(pair: YearlyPair, lang: YearlyLang, first?: number): 
         `Nasıl hesaplanıyor: Rakamlar ECB'nin iş günlerinde yayımladığı günlük euro referans kurlarından hesaplanır; gün içi piyasa seviyeleri değildir. Bir günün ${name} kuru, iki para biriminin euro kurlarının oranıdır. Yıl sonu kuru, yılın son yayın günündeki kurdur (31 Aralık hafta sonuna ya da tatile denk gelirse ondan önceki son yayın günü). Yıl ortalaması, o yılın günlük kurlarının aritmetik ortalamasıdır. En düşük ve en yüksek, yıl içindeki en düşük ve en yüksek günlük kurdur. Hafta sonları ve ECB tatillerinde kur yayımlanmaz; bu günler hesaba girmez. Rakamlar yalnız gösterimde yuvarlanır ve ECB'nin o yıl yayımladığından fazla anlamlı basamakla gösterilmez.`,
       methodLink: "Yöntem sayfası",
       warning: "Yıllık değişim iki referans kurunu karşılaştırır; bir yatırım getirisi değildir: enflasyonu, faizi ve masrafları hesaba katmaz.",
-      tcmb: "Resmi işlemlerde (vergi, gümrük, muhasebe) geçerli kur çoğunlukla TCMB kurudur ve bu sayfadaki ECB referans kurundan farklı olabilir. Bu sayfa TCMB kurunu göstermez.",
+      official: "Resmi işlemlerde (vergi, gümrük, muhasebe) geçerli kur çoğunlukla TCMB kurudur ve bu sayfadaki ECB referans kurundan farklı olabilir. Bu sayfa TCMB kurunu göstermez.",
       source: (d) => `Kaynak: Avrupa Merkez Bankası (Frankfurter API üzerinden) · Son kur: ${d}`,
       back: `Bugünkü ${name}: çevirici, grafik ve geçmiş tarihlerle karşılaştırma`,
     }
@@ -96,7 +96,7 @@ export function yearlyText(pair: YearlyPair, lang: YearlyLang, first?: number): 
       `How these figures are calculated: from the ECB's daily euro reference rates, published on business days — not intraday market levels. A day's ${base}/${target} rate is the ratio of the two currencies' euro rates. The year-end rate is the rate on the year's last publication day (the last one before 31 December when that day is a weekend or holiday). The average is the arithmetic mean of the year's daily rates. Low and high are the year's lowest and highest daily rates. Weekends and ECB holidays have no publication and are not counted. Figures are rounded only for display, to no more significant digits than the ECB published that year.`,
     methodLink: "Method",
     warning: "The yearly change compares two reference rates; it is not an investment return: it leaves out inflation, interest and costs.",
-    tcmb: null,
+    official: null,
     source: (d) => `Source: European Central Bank via Frankfurter API · Latest rate: ${d}`,
     back: `${base} to ${target} today: converter, chart and comparison with earlier dates`,
   }
