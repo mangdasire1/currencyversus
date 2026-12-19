@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { TrPageShell } from "@/components/tr/TrPageShell"
 import { TrFxPage } from "@/components/tr/TrFxPage"
 import { trPageMetadata } from "@/lib/tr-metadata"
-import { getInitialRateData, getBuildTimeChart, getBuildTimeHistory } from "@/lib/build-data"
+import { getBuildTimePairData } from "@/lib/build-data"
 import { PV } from "@/components/pilot/palette"
 
 // Turkish pilot page (task C3): Euro/TL. Same data as /eur-vs-try/ — the
@@ -17,12 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const [rate, chart, history] = await Promise.all([
-    getInitialRateData("EUR", "TRY"),
-    getBuildTimeChart("EUR", "TRY"),
-    getBuildTimeHistory("EUR", "TRY"),
-  ])
-  if (rate === null) console.warn("[tr/euro-tl] No build-time rate — rendering without initial data")
+  const data = await getBuildTimePairData("EUR", "TRY")
+  if (data.rate === null) console.warn("[tr/euro-tl] No build-time rate — rendering without initial data")
   return (
     <TrPageShell path={PATH} title="Euro / TL referans kuru">
       <p className="text-[15px] leading-relaxed -mt-4" style={{ color: PV.dim }}>
@@ -32,10 +28,7 @@ export default async function Page() {
         path={PATH}
         base="EUR"
         target="TRY"
-        initialRate={rate?.rate ?? null}
-        initialDate={rate?.date ?? null}
-        chart={chart}
-        initialHistory={history}
+        data={data}
         builtAt={new Date().toISOString()}
       />
     </TrPageShell>

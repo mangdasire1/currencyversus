@@ -44,13 +44,17 @@ interface Loaded {
 }
 
 // The rate on one requested date: fetched when the date changes, aborted when
-// it changes again. `initial` is the server-rendered value for the default date.
-function useRateOn(requested: string | null, valid: boolean, base: string, target: string, initial: Loaded | null, loadError: string) {
-  const [loaded, setLoaded] = useState<Loaded | null>(initial)
+// it changes again. `known` is a value the page already has (the default
+// date's, from the page's series): no request for it, and it follows the page
+// when its day moves (task D1-1).
+function useRateOn(requested: string | null, valid: boolean, base: string, target: string, known: Loaded | null, loadError: string) {
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const hit = known && known.requested === requested ? known : loaded && loaded.requested === requested ? loaded : null
+  const have = hit !== null
   useEffect(() => {
-    if (requested === null || !valid || (loaded && loaded.requested === requested)) return
+    if (requested === null || !valid || have) return
     const controller = new AbortController()
     setLoading(true)
     setError(null)
@@ -63,9 +67,8 @@ function useRateOn(requested: string | null, valid: boolean, base: string, targe
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [requested, valid, base, target, loaded, loadError])
-  const current = requested !== null && loaded && loaded.requested === requested ? loaded.used : null
-  return { used: current, loading, error }
+  }, [requested, valid, base, target, have, loadError])
+  return { used: requested !== null ? (hit?.used ?? null) : null, loading: loading && !have, error: have ? null : error }
 }
 
 // "Same amount, two dates": what an amount converted to on two dates. The

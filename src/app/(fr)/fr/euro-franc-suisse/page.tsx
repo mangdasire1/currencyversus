@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { FrPageShell } from "@/components/fr/FrPageShell"
 import { FrFxPage } from "@/components/fr/FrFxPage"
 import { frPageMetadata } from "@/lib/fr-metadata"
-import { getInitialRateData, getBuildTimeChart, getBuildTimeHistory } from "@/lib/build-data"
+import { getBuildTimePairData } from "@/lib/build-data"
 import { PV } from "@/components/pilot/palette"
 
 // French pilot page (task C7-3): Euro/franc suisse. Same data as /eur-vs-chf/
@@ -19,12 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const [rate, chart, history] = await Promise.all([
-    getInitialRateData("EUR", "CHF"),
-    getBuildTimeChart("EUR", "CHF"),
-    getBuildTimeHistory("EUR", "CHF"),
-  ])
-  if (rate === null) console.warn("[fr/euro-franc-suisse] No build-time rate — rendering without initial data")
+  const data = await getBuildTimePairData("EUR", "CHF")
+  if (data.rate === null) console.warn("[fr/euro-franc-suisse] No build-time rate — rendering without initial data")
   return (
     <FrPageShell path={PATH} title={"Euro / franc suisse : cours de référence"}>
       <p className="text-[15px] leading-relaxed -mt-4" style={{ color: PV.dim }}>
@@ -34,10 +30,7 @@ export default async function Page() {
         path={PATH}
         base="EUR"
         target="CHF"
-        initialRate={rate?.rate ?? null}
-        initialDate={rate?.date ?? null}
-        chart={chart}
-        initialHistory={history}
+        data={data}
         builtAt={new Date().toISOString()}
         note={
           <p>

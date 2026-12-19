@@ -3,7 +3,7 @@ import { cardFor } from "@/lib/share-image"
 import { OG_SIZE, shareDownloadName } from "@/lib/og-card"
 import type { ShareImageDownload } from "@/components/ShareImageLink"
 import { CURRENCIES } from "@/lib/currencies"
-import { getInitialRateData, getBuildTimeMetalPrice, getBuildTimeHistory, getBuildTimeChart } from "@/lib/build-data"
+import { getInitialRateData, getBuildTimeMetalPrice, getBuildTimePairData } from "@/lib/build-data"
 import { getFAQSchema } from "@/lib/structured-data"
 import { routeCatalog, METAL_SLUGS, isValidPairRoute, codeToSlug, pairPath } from "@/lib/routes"
 import { yearlyPair, yearlyPath } from "@/lib/by-year"
@@ -154,10 +154,8 @@ export default async function PairPage({
   const currencyParsed = parsePair(pair)
   if (currencyParsed) {
     const { base, target } = currencyParsed
-    const [rateData, history] = await Promise.all([
-      getInitialRateData(base, target),
-      getBuildTimeHistory(base, target),
-    ])
+    const data = await getBuildTimePairData(base, target)
+    const rateData = data.rate
     if (rateData === null) {
       console.warn(`[pair/page] No build-time rate for ${base}/${target} — rendering without initial data`)
     }
@@ -165,7 +163,6 @@ export default async function PairPage({
 
     // Every currency pair renders the pair layout of Phase 7 (all 210 since
     // 2026-11-20; the old layout was removed afterwards).
-    const chart = await getBuildTimeChart(base, target)
     return (
       <>
         <script
@@ -175,10 +172,7 @@ export default async function PairPage({
         <PilotPairPageClient
           base={base}
           target={target}
-          initialRate={rateData?.rate ?? null}
-          initialDate={rateData?.date ?? null}
-          initialHistory={history}
-          chart={chart}
+          data={data}
           builtAt={new Date().toISOString()}
           shareImage={shareImage}
           languageLinks={languageLinksFor(pairPath(base, target))}

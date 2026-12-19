@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { PtPageShell } from "@/components/pt/PtPageShell"
 import { PtFxPage } from "@/components/pt/PtFxPage"
 import { ptPageMetadata } from "@/lib/pt-metadata"
-import { getInitialRateData, getBuildTimeChart, getBuildTimeHistory } from "@/lib/build-data"
+import { getBuildTimePairData } from "@/lib/build-data"
 import { PV } from "@/components/pilot/palette"
 
 // Portuguese pilot page (task C7-2): Dólar/real. Same data as /usd-vs-brl/ — a
@@ -18,12 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const [rate, chart, history] = await Promise.all([
-    getInitialRateData("USD", "BRL"),
-    getBuildTimeChart("USD", "BRL"),
-    getBuildTimeHistory("USD", "BRL"),
-  ])
-  if (rate === null) console.warn("[pt/dolar-real] No build-time rate — rendering without initial data")
+  const data = await getBuildTimePairData("USD", "BRL")
+  if (data.rate === null) console.warn("[pt/dolar-real] No build-time rate — rendering without initial data")
   return (
     <PtPageShell path={PATH} title="Dólar / real: taxa de referência">
       <p className="text-[15px] leading-relaxed -mt-4" style={{ color: PV.dim }}>
@@ -33,10 +29,7 @@ export default async function Page() {
         path={PATH}
         base="USD"
         target="BRL"
-        initialRate={rate?.rate ?? null}
-        initialDate={rate?.date ?? null}
-        chart={chart}
-        initialHistory={history}
+        data={data}
         builtAt={new Date().toISOString()}
         yearly={{ href: "/pt/dolar-real/por-ano/", label: "O dólar/real por ano: taxa de fechamento de cada ano, média, mínima e máxima" }}
         note={

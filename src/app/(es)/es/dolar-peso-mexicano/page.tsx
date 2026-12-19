@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { EsPageShell } from "@/components/es/EsPageShell"
 import { EsFxPage } from "@/components/es/EsFxPage"
 import { esPageMetadata } from "@/lib/es-metadata"
-import { getInitialRateData, getBuildTimeChart, getBuildTimeHistory } from "@/lib/build-data"
+import { getBuildTimePairData } from "@/lib/build-data"
 import { PV } from "@/components/pilot/palette"
 
 // Spanish pilot page (task C7-1): Dólar/peso mexicano. Same data as /usd-vs-mxn/
@@ -19,12 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const [rate, chart, history] = await Promise.all([
-    getInitialRateData("USD", "MXN"),
-    getBuildTimeChart("USD", "MXN"),
-    getBuildTimeHistory("USD", "MXN"),
-  ])
-  if (rate === null) console.warn("[es/dolar-peso-mexicano] No build-time rate — rendering without initial data")
+  const data = await getBuildTimePairData("USD", "MXN")
+  if (data.rate === null) console.warn("[es/dolar-peso-mexicano] No build-time rate — rendering without initial data")
   return (
     <EsPageShell path={PATH} title="Dólar / peso mexicano: tipo de referencia">
       <p className="text-[15px] leading-relaxed -mt-4" style={{ color: PV.dim }}>
@@ -35,10 +31,7 @@ export default async function Page() {
         path={PATH}
         base="USD"
         target="MXN"
-        initialRate={rate?.rate ?? null}
-        initialDate={rate?.date ?? null}
-        chart={chart}
-        initialHistory={history}
+        data={data}
         builtAt={new Date().toISOString()}
         note={
           <p>

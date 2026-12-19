@@ -20,6 +20,9 @@ interface PairChartProps {
   periods: ChartPeriod[]
   selected: string // period key, owned by the page (carried across a swap)
   onSelect: (key: string) => void
+  // set when the current rate is newer than the chart's last day and could
+  // not be added to it (pair-view.ts): said under the plot
+  lag?: { chartEnd: string; rateDate: string } | null
   text?: ChartText // a page in another language hands in its text (ui-text.ts); English by default
 }
 
@@ -30,7 +33,7 @@ interface PairChartProps {
 // The periods are one single-choice group: WAI-ARIA tabs (tablist / tab /
 // aria-selected, one tabpanel). Only the selected tab is in the Tab order;
 // arrow keys, Home and End move the selection and the focus together.
-export function PairChart({ base, target, periods, selected, onSelect, text: t }: PairChartProps) {
+export function PairChart({ base, target, periods, selected, onSelect, lag, text: t }: PairChartProps) {
   const id = useId()
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const period = periods.find((p) => p.key === selected) ?? periods[periods.length - 1]
@@ -131,6 +134,11 @@ export function PairChart({ base, target, periods, selected, onSelect, text: t }
           <span>{day(first?.date) ?? "—"}</span>
           <span>{day(last?.date) ?? "—"}</span>
         </div>
+        {lag && (
+          <p role="note" className="mt-2 text-xs" style={{ ...MONO, color: PV.up }}>
+            {t ? t.lag(t.day(lag.chartEnd), t.day(lag.rateDate)) : `Chart to ${lag.chartEnd} · Current rate ${lag.rateDate}`}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

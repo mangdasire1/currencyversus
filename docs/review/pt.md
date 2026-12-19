@@ -190,6 +190,7 @@ Each sentence must say "is not / may differ", never "is about the same".
 | A linha usa {122} observações diárias / semanais / mensais / {n} observações, uma a cada dois (três) dias úteis. A mínima e a máxima são os valores extremos das taxas de referência diárias do período, não níveis intradiários. | The line uses {n} daily / weekly / monthly observations / one every two (three) business days. Low and high are the extremes of the period's daily reference rates, not intraday levels. | Under the chart |
 | {USD/BRL} subiu / caiu / não mudou de {3,4318} para {5,7035} entre {dezembro de 2016} e {dezembro de 2026}; variação de {+66,20%} | {pair} rose / fell / did not change from … to … between … and …; change of … | Chart description for screen readers |
 | {USD/BRL}: sem dados para este período | No data for this period | Same, without data |
+| Gráfico até {16/12/2026} · Cotação atual: {18/12/2026} | Chart to {date} · Current rate {date} | Under the chart, only when the current rate is newer than the chart's last day and could not be added to it (task D1-1; written by Claude, not reviewed) |
 
 ### Two dates tool (both currency pages)
 

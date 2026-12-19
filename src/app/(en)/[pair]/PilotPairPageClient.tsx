@@ -6,6 +6,8 @@ import { pairCrumbs } from "@/lib/breadcrumbs"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { Header } from "@/components/Header"
 import { useConversion } from "@/hooks/useConversion"
+import { usePairView } from "@/hooks/usePairView"
+import { computeConversion } from "@/lib/conversion"
 import { usePairNavigation, takeCarriedView } from "@/hooks/usePairNavigation"
 import { parseAmount } from "@/lib/amount"
 import { CURRENCY_INFO } from "@/lib/currency-info"
@@ -21,8 +23,8 @@ import { RelatedLinks, MethodFooterLink } from "@/components/RelatedLinks"
 import { ShareImageLink } from "@/components/ShareImageLink"
 import type { ShareImageDownload } from "@/components/ShareImageLink"
 import { DEFAULT_CHART_PERIOD } from "@/lib/history"
-import type { ChartPeriod, PeriodHistory } from "@/lib/history"
-import type { ExchangeRate, TimePeriod } from "@/lib/types"
+import type { BuildPairData } from "@/lib/pair-view"
+import type { ExchangeRate } from "@/lib/types"
 import { PilotConverter } from "@/components/pilot/PilotConverter"
 import { ProvenanceBadge } from "@/components/pilot/ProvenanceBadge"
 import { PairChart } from "@/components/pilot/PairChart"
@@ -33,10 +35,7 @@ import { PV, MONO, SANS } from "@/components/pilot/palette"
 interface PilotPairPageClientProps {
   base: string
   target: string
-  initialRate: number | null
-  initialDate: string | null
-  initialHistory: PeriodHistory<TimePeriod>[] | null
-  chart: ChartPeriod[] | null
+  data: BuildPairData // build-time series view and rate (build-data.ts getBuildTimePairData)
   builtAt: string
   shareImage: ShareImageDownload
   // links to this page in other languages, from the server (i18n-pages.ts)
@@ -46,24 +45,45 @@ interface PilotPairPageClientProps {
 
 // Pilot layout (Phase 7) for the fixed set in src/lib/pilot.ts. Answer first:
 // title, the single converter and the result fill the first screen on mobile.
-export function PilotPairPageClient({ base, target, initialRate, initialDate, initialHistory, chart, builtAt, shareImage, languageLinks, yearlyHref }: PilotPairPageClientProps) {
-  const serverRate: ExchangeRate | null =
-    initialRate !== null && initialDate !== null ? { base, date: initialDate, rates: { [target]: initialRate } } : null
+export function PilotPairPageClient({ base, target, data, builtAt, shareImage, languageLinks, yearlyHref }: PilotPairPageClientProps) {
+  const serverRate: ExchangeRate | null = data.rate ? { base, date: data.rate.date, rates: { [target]: data.rate.rate } } : null
 
   const [amount, setAmount] = useState("1")
   const parsed = parseAmount(amount)
-  const conv = useConversion(base, target, { initialFx: serverRate, amount: parsed.ok ? parsed.value : null })
-  const forThisPair = conv.base === base && conv.quote === target
-  const currentRate = forThisPair ? conv.rate : null
-  const fxDate = (forThisPair ? conv.fxDate : null) ?? initialDate
+  const fetched = useConversion(base, target, { initialFx: serverRate, amount: parsed.ok ? parsed.value : null })
+  const forThisPair = fetched.base === base && fetched.quote === target
+  // One day for every part of the page (task D1-1, the same hook as the
+  // pages in other languages): converter, badge, chart, table and the
+  // two-dates tool's "today" all come from this view.
+  const latest = forThisPair && fetched.rate !== null && fetched.fxDate ? { date: fetched.fxDate, rate: fetched.rate } : null
+  const view = usePairView(base, target, data, latest)
+  const current = view.current
+  const conv =
+    forThisPair && current
+      ? {
+          ...computeConversion({
+            base,
+            quote: target,
+            amount: parsed.ok ? parsed.value : null,
+            fx: { base, quote: target, rate: current.rate, date: current.date, fetchedAt: fetched.fetchedAt, stale: fetched.status === "stale", staleAgeMs: fetched.staleAgeMs },
+          }),
+          refresh: fetched.refresh,
+          refreshing: fetched.refreshing,
+        }
+      : fetched
+  const currentRate = current?.rate ?? null
+  const fxDate = current?.date ?? null
 
+  const chart = view.chart
   const tenYear = chart?.find((p) => p.key === "10y") ?? null
   const defaultThenDate = tenYear?.requestedStart ?? builtAt.slice(0, 10)
   // Chart period and two-dates date live here so a swap can carry them to the
   // reverse pair (usePairNavigation). Server render: the defaults (10Y, ten
-  // years ago); a carried view is applied after mount.
+  // years before the page's day); a carried view is applied after mount.
   const [period, setPeriod] = useState(DEFAULT_CHART_PERIOD)
-  const [thenDate, setThenDate] = useState(defaultThenDate)
+  // null: the default, which moves with the page's day
+  const [thenChoice, setThenDate] = useState<string | null>(null)
+  const thenDate = thenChoice ?? defaultThenDate
   // Second date of the two-dates tool; null = today (the current rate)
   const [secondDate, setSecondDate] = useState<string | null>(null)
   const [twoDatesAmount, setTwoDatesAmount] = useState(SHARE_DEFAULT_AMOUNT)
@@ -77,7 +97,7 @@ export function PilotPairPageClient({ base, target, initialRate, initialDate, in
   const [addressRead, setAddressRead] = useState(false)
   const [sharedNote, setSharedNote] = useState<string | null>(null)
   useEffect(() => {
-    const view = takeCarriedView(pairPath(base, target))
+    const carried = takeCarriedView(pairPath(base, target))
     const shared = readShareState(window.location.search, { ...shareDefaults, today: new Date().toISOString().slice(0, 10) })
     if (shared.found) {
       setTwoDatesAmount(shared.state.amount)
@@ -85,13 +105,13 @@ export function PilotPairPageClient({ base, target, initialRate, initialDate, in
       setThenDate(shared.state.from)
       setSecondDate(shared.state.to)
       setSharedNote(sharedLinkNote(shared.state, shared.ignored, shareFieldCount(window.location.search)))
-    } else if (view) {
-      if (chart?.some((p) => p.key === view.period)) setPeriod(view.period)
-      if (/^\d{4}-\d{2}-\d{2}$/.test(view.date)) setThenDate(view.date)
+    } else if (carried) {
+      if (chart?.some((p) => p.key === carried.period)) setPeriod(carried.period)
+      if (/^\d{4}-\d{2}-\d{2}$/.test(carried.date)) setThenDate(carried.date)
     }
     setAddressRead(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read the address once per page
-  }, [base, target, chart])
+  }, [base, target, data])
 
   // The address follows the view (replaceState: no new history entries).
   const query = shareQuery({ amount: twoDatesAmount, period, from: thenDate, to: secondDate }, shareDefaults)
@@ -146,7 +166,7 @@ export function PilotPairPageClient({ base, target, initialRate, initialDate, in
         />
 
         {/* 5. Chart */}
-        {chart && <PairChart base={base} target={target} periods={chart} selected={period} onSelect={setPeriod} />}
+        {chart && <PairChart base={base} target={target} periods={chart} selected={period} onSelect={setPeriod} lag={view.lag} />}
         {/* The page's share image (10-year line), as a file */}
         {chart && <ShareImageLink image={shareImage} kind="chart" />}
 
@@ -168,7 +188,7 @@ export function PilotPairPageClient({ base, target, initialRate, initialDate, in
           onAmountChange={setTwoDatesAmount}
           sharePath={pairPath(base, target) + query}
           sharedNote={sharedNote}
-          currentRate={currentRate ?? initialRate}
+          currentRate={currentRate}
           currentDate={fxDate}
           builtAt={builtAt}
         />
@@ -177,10 +197,11 @@ export function PilotPairPageClient({ base, target, initialRate, initialDate, in
         <PilotHistoryTable
           base={base}
           target={target}
-          currentRate={currentRate ?? initialRate}
-          currentLabel={forThisPair && conv.rate !== null ? conv.rateLabel : null}
-          currentDate={fxDate}
-          initialRows={initialHistory}
+          rows={view.rows}
+          now={view.now}
+          currentLabel={view.now ? computeConversion({ base, quote: target, fx: { base, quote: target, rate: view.now.rate, date: view.now.date } }).rateLabel : null}
+          stale={view.stale}
+          staleAgeMs={view.staleAgeMs}
         />
         {/* the pair's by-year page, where there is one (task C2) */}
         {yearlyHref && (
@@ -231,8 +252,8 @@ export function PilotPairPageClient({ base, target, initialRate, initialDate, in
           {getFAQItems(
             base,
             target,
-            forThisPair && conv.rate !== null ? conv.rate : initialRate,
-            forThisPair && conv.fxDate ? conv.fxDate : initialDate
+            currentRate,
+            fxDate
           ).map((item) => (
             <div key={item.question} className="flex flex-col gap-1">
               <h3 className="text-sm font-semibold">{item.question}</h3>

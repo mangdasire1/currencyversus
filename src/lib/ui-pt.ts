@@ -44,6 +44,7 @@ export const PT_CHART: ChartText = {
   observation: ptObservationSentence,
   usedDay: ptUsedDayNote,
   direction: PT_DIRECTION,
+  lag: (end, rate) => `Gráfico até ${end} · Cotação atual: ${rate}`,
 }
 
 export const PT_TWO_DATES: TwoDatesText = {

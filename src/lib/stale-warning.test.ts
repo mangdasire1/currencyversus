@@ -66,7 +66,11 @@ test("home: each metal card says so for its own saved price, with the pair pages
 
 test("history tables: the saved-rows warning next to the rows, in both languages and on the home page", () => {
   const pilot = read("components", "pilot", "PilotHistoryTable.tsx")
-  assert.match(pilot, /const \{ comparisons, stale, staleAgeMs \} = useHistoricalRates\(/)
+  // the pair pages' table shows the page's one view; its saved flag comes with it (usePairView, task D1-1)
+  assert.match(pilot, /const comparisons = tableComparisons\(rows, now\)/)
+  for (const page of [read("components", "pilot", "LocaleFxPage.tsx"), read("app", "(en)", "[pair]", "PilotPairPageClient.tsx")]) {
+    assert.match(page, /stale=\{view\.stale\}\s*staleAgeMs=\{view\.staleAgeMs\}/)
+  }
   assert.match(pilot, /\{stale &&\s*\(t \? \(\s*<p role="status" className="text-sm" style=\{\{ color: PV\.up \}\}>\{t\.saved\}<\/p>\s*\) : \(\s*<p className="text-sm">\s*<SavedDataNote ageMs=\{staleAgeMs\} \/>/)
   assert.match(read("lib", "history-table-tr.ts"), /saved: TR_SAVED_DATA,/)
   const home = read("components", "HomeHistoryTable.tsx")

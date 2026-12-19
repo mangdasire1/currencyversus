@@ -1,12 +1,14 @@
 import type { ExchangeRate, TimeSeriesRates, TimePeriod } from "./types"
 import { CURRENCIES, TIME_PERIODS } from "./currencies"
-import { derivePeriodHistory, deriveChartPeriods, seriesForTarget, seriesRange } from "./history"
+import { seriesForTarget, seriesRange } from "./history"
 import type { PeriodHistory, ChartPeriod } from "./history"
 import { METAL_API_BASE } from "./metals"
 import type { MetalCode } from "./metals"
 import { parseGoldApiPrice } from "./gold-api"
 import { eurSymbols, crossRate, crossSeries } from "./ecb"
 import { loadFullEuroSeries, yearlyRows } from "./yearly"
+import { buildPairData } from "./pair-view"
+import type { BuildPairData } from "./pair-view"
 import type { DailyEuroRates, YearRow } from "./yearly"
 
 const BASE_URL = "https://api.frankfurter.dev/v1"
@@ -165,16 +167,31 @@ function baseSeries(base: string, today: Date): Promise<DailyRates | null> {
   return p
 }
 
+// One pair page's data (task D1-1): the daily series with the build's latest
+// rate added when no publication day is missing in between, and every period
+// counted back from the series' last day (src/lib/pair-view.ts). The chart,
+// the table and the converter of the static HTML all show that one day.
+const pairDataMemo = new Map<string, Promise<BuildPairData>>()
+
+export function getBuildTimePairData(base: string, target: string): Promise<BuildPairData> {
+  const today = new Date()
+  const key = `${base}_${target}_${today.toISOString().slice(0, 10)}`
+  let p = pairDataMemo.get(key)
+  if (!p) {
+    p = Promise.all([baseSeries(base, today), getInitialRateData(base, target)]).then(([rates, latest]) => {
+      const series = rates ? seriesForTarget(rates, target) : null
+      return buildPairData(series, latest ? { date: latest.date, rate: latest.rate } : null)
+    })
+    pairDataMemo.set(key, p)
+  }
+  return p
+}
+
 export async function getBuildTimeHistory(
   base: string,
   target: string
 ): Promise<PeriodHistory<TimePeriod>[] | null> {
-  const today = new Date()
-  const rates = await baseSeries(base, today)
-  if (!rates) return null
-  const series = seriesForTarget(rates, target)
-  if (series.length === 0) return null
-  return derivePeriodHistory(series, today, TIME_PERIODS)
+  return (await getBuildTimePairData(base, target)).rows
 }
 
 // ---------------------------------------------------------------------------
@@ -210,10 +227,5 @@ export async function getBuildTimeYearly(base: string, target: string): Promise<
 // daily series as the table above (no extra request). Only the sampled lines
 // and per-period summaries are embedded, never the ~2,600-day daily series.
 export async function getBuildTimeChart(base: string, target: string): Promise<ChartPeriod[] | null> {
-  const today = new Date()
-  const rates = await baseSeries(base, today)
-  if (!rates) return null
-  const series = seriesForTarget(rates, target)
-  if (series.length === 0) return null
-  return deriveChartPeriods(series, today)
+  return (await getBuildTimePairData(base, target)).chart
 }

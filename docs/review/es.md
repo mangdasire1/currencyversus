@@ -170,6 +170,7 @@ used for every country.
 | La línea usa {1.234} observaciones diarias / semanales / mensuales / {n} observaciones, una cada dos (tres) días hábiles. El mínimo y el máximo son los valores extremos de los tipos de referencia diarios del periodo, no niveles intradía. | The line uses {n} daily / weekly / monthly observations / one every two (three) business days. Low and high are the extremes of the period's daily reference rates, not intraday levels. | Under the chart |
 | {USD/MXN} subió / bajó / no cambió de {20,500} a {18,250} entre {diciembre de 2016} y {diciembre de 2026}; variación {-10,97 %} | {pair} rose / fell / did not change from … to … between … and …; change … | Chart description for screen readers |
 | {USD/MXN}: no hay datos para este periodo | No data for this period | Same, without data |
+| Gráfico hasta el {16/12/2026} · Tipo actual: {18/12/2026} | Chart to {date} · Current rate {date} | Under the chart, only when the current rate is newer than the chart's last day and could not be added to it (task D1-1; written by Claude, not reviewed) |
 
 ### Two dates tool (both currency pages)
 

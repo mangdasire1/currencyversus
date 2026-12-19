@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { EsPageShell } from "@/components/es/EsPageShell"
 import { EsFxPage } from "@/components/es/EsFxPage"
 import { esPageMetadata } from "@/lib/es-metadata"
-import { getInitialRateData, getBuildTimeChart, getBuildTimeHistory } from "@/lib/build-data"
+import { getBuildTimePairData } from "@/lib/build-data"
 import { PV } from "@/components/pilot/palette"
 
 // Spanish pilot page (task C7-1): Euro/dólar. Same data as /eur-vs-usd/ — the
@@ -17,12 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const [rate, chart, history] = await Promise.all([
-    getInitialRateData("EUR", "USD"),
-    getBuildTimeChart("EUR", "USD"),
-    getBuildTimeHistory("EUR", "USD"),
-  ])
-  if (rate === null) console.warn("[es/euro-dolar] No build-time rate — rendering without initial data")
+  const data = await getBuildTimePairData("EUR", "USD")
+  if (data.rate === null) console.warn("[es/euro-dolar] No build-time rate — rendering without initial data")
   return (
     <EsPageShell path={PATH} title="Euro / dólar: tipo de referencia">
       <p className="text-[15px] leading-relaxed -mt-4" style={{ color: PV.dim }}>
@@ -32,10 +28,7 @@ export default async function Page() {
         path={PATH}
         base="EUR"
         target="USD"
-        initialRate={rate?.rate ?? null}
-        initialDate={rate?.date ?? null}
-        chart={chart}
-        initialHistory={history}
+        data={data}
         builtAt={new Date().toISOString()}
         yearly={{ href: "/es/euro-dolar/por-ano/", label: "El euro/dólar por año: tipo de cierre de cada año, media, mínimo y máximo" }}
       />

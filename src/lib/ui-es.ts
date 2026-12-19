@@ -44,6 +44,7 @@ export const ES_CHART: ChartText = {
   observation: esObservationSentence,
   usedDay: esUsedDayNote,
   direction: ES_DIRECTION,
+  lag: (end, rate) => `Gráfico hasta el ${end} · Tipo actual: ${rate}`,
 }
 
 export const ES_TWO_DATES: TwoDatesText = {

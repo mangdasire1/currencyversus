@@ -40,6 +40,8 @@ export interface ChartText extends FigureText {
   observation: (p: Pick<ChartPeriod, "sampling" | "observations">) => string
   usedDay: (requested: string, used: string | null) => string | null
   direction: DirectionText
+  // the chart ends before the current rate (task D1-1): days already formatted
+  lag: (chartEnd: string, rateDate: string) => string
 }
 
 export type ParsedAmount = { ok: true; value: number; canonical: string } | { ok: false; error: string | null }

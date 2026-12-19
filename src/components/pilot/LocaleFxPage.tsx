@@ -3,12 +3,13 @@
 import { useEffect, useId, useState } from "react"
 import { ArrowLeftRight } from "lucide-react"
 import { useConversion } from "@/hooks/useConversion"
+import { usePairView } from "@/hooks/usePairView"
 import { formatMoney } from "@/lib/format"
 import { CURRENCY_MAP } from "@/lib/currencies"
 import { readShareState, shareQuery, shareFieldCount, SHARE_DEFAULT_AMOUNT } from "@/lib/share-state"
 import { DEFAULT_CHART_PERIOD } from "@/lib/history"
-import type { ChartPeriod, PeriodHistory } from "@/lib/history"
-import type { ExchangeRate, TimePeriod } from "@/lib/types"
+import type { BuildPairData } from "@/lib/pair-view"
+import type { ExchangeRate } from "@/lib/types"
 import type { FxPageText } from "@/lib/ui-text"
 import { PairChart } from "./PairChart"
 import { TwoDatesTool } from "./TwoDatesTool"
@@ -19,10 +20,7 @@ export interface LocaleFxPageProps {
   path: string // "/tr/dolar-tl/"
   base: string
   target: string
-  initialRate: number | null
-  initialDate: string | null
-  chart: ChartPeriod[] | null
-  initialHistory: PeriodHistory<TimePeriod>[] | null
+  data: BuildPairData // build-time series view and rate (build-data.ts getBuildTimePairData)
   builtAt: string
 }
 
@@ -37,11 +35,10 @@ export interface LocaleFxPageProps {
 // `about`: what the rate is (paragraphs, before the rate date); `after`: what
 // follows the history table (the pair's by-year page).
 export function LocaleFxPage({
-  path, base, target, initialRate, initialDate, chart, initialHistory, builtAt, text: t, about, after,
+  path, base, target, data, builtAt, text: t, about, after,
 }: LocaleFxPageProps & { text: FxPageText; about: React.ReactNode; after?: React.ReactNode }) {
   const id = useId()
-  const serverRate: ExchangeRate | null =
-    initialRate !== null && initialDate !== null ? { base, date: initialDate, rates: { [target]: initialRate } } : null
+  const serverRate: ExchangeRate | null = data.rate ? { base, date: data.rate.date, rates: { [target]: data.rate.rate } } : null
 
   // Converter: "1 dolar = … TL", or the other way round after the swap.
   const [amount, setAmount] = useState("1")
@@ -51,8 +48,12 @@ export function LocaleFxPage({
   const amountError = parsed.ok ? null : parsed.error
   const conv = useConversion(base, target, { initialFx: serverRate, amount: 1 })
   const forThisPair = conv.base === base && conv.quote === target
-  const rate = (forThisPair ? conv.rate : null) ?? initialRate
-  const fxDate = (forThisPair ? conv.fxDate : null) ?? initialDate
+  // One day for every part of the page (task D1-1): the converter, the chart,
+  // the table and the two-dates tool's "today" all come from this view.
+  const latest = forThisPair && conv.rate !== null && conv.fxDate ? { date: conv.fxDate, rate: conv.rate } : null
+  const view = usePairView(base, target, data, latest)
+  const rate = view.current?.rate ?? null
+  const fxDate = view.current?.date ?? null
   const stale = forThisPair && conv.status === "stale"
   const from = reversed ? target : base
   const to = reversed ? base : target
@@ -61,10 +62,13 @@ export function LocaleFxPage({
 
   // Chart and two-dates tool, with the English page's share link rules
   // (share-state.ts); the amount travels in English form ("1000.5").
+  const chart = view.chart
   const tenYear = chart?.find((p) => p.key === "10y") ?? null
   const defaultThenDate = tenYear?.requestedStart ?? builtAt.slice(0, 10)
   const [period, setPeriod] = useState(DEFAULT_CHART_PERIOD)
-  const [thenDate, setThenDate] = useState(defaultThenDate)
+  // null: the default (ten years before the page's day), which moves with it
+  const [thenChoice, setThenDate] = useState<string | null>(null)
+  const thenDate = thenChoice ?? defaultThenDate
   const [secondDate, setSecondDate] = useState<string | null>(null)
   const [twoDatesAmount, setTwoDatesAmount] = useState(SHARE_DEFAULT_AMOUNT)
   const shareDefaults = { period: DEFAULT_CHART_PERIOD, from: defaultThenDate, periods: (chart ?? []).map((p) => p.key) }
@@ -81,7 +85,7 @@ export function LocaleFxPage({
     }
     setAddressRead(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read the address once per page
-  }, [chart])
+  }, [data])
   const twoParsed = t.parseAmount(twoDatesAmount)
   const query = shareQuery({ amount: twoParsed.ok ? twoParsed.canonical : twoDatesAmount, period, from: thenDate, to: secondDate }, shareDefaults)
   useEffect(() => {
@@ -153,7 +157,7 @@ export function LocaleFxPage({
         <p style={MONO}>{t.rateDate(t.day(fxDate) ?? "—")}</p>
       </section>
 
-      {chart && <PairChart base={base} target={target} periods={chart} selected={period} onSelect={setPeriod} text={t.chart} />}
+      {chart && <PairChart base={base} target={target} periods={chart} selected={period} onSelect={setPeriod} lag={view.lag} text={t.chart} />}
 
       <TwoDatesTool
         base={base}
@@ -177,10 +181,11 @@ export function LocaleFxPage({
       <PilotHistoryTable
         base={base}
         target={target}
-        currentRate={rate}
-        currentLabel={rate !== null ? t.rateLabel(base, target, rate) : null}
-        currentDate={fxDate}
-        initialRows={initialHistory}
+        rows={view.rows}
+        now={view.now}
+        currentLabel={view.now ? t.rateLabel(base, target, view.now.rate) : null}
+        stale={view.stale}
+        staleAgeMs={view.staleAgeMs}
         text={t.history(base, target)}
       />
       {after}

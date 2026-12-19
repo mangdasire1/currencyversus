@@ -60,9 +60,11 @@ export function sparklineIsUp(points: HistoricalPoint[]): boolean {
 // table needs a single time-series request. "Then" is the last observation
 // on or before the requested date (what the provider's date endpoint returns
 // for weekends/holidays); the series starts a few days early so that point
-// exists for the longest period too.
+// exists for the longest period too. Two weeks: the periods are counted back
+// from the series' last publication day (pair-view.ts), which can lie a few
+// days before the day the series is requested (a weekend after a holiday).
 
-export const SERIES_LEAD_DAYS = 7
+export const SERIES_LEAD_DAYS = 14
 
 export interface PeriodSpec {
   key: string

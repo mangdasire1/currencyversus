@@ -10,6 +10,12 @@ export function historyCacheKey(base: string, target: string): string {
   return `${base}_${target}_history_v5`
 }
 
+// The pair pages' saved daily series (task D1-1, usePairView.ts): the chart
+// and the table are derived from it again whenever a newer rate arrives.
+export function seriesCacheKey(base: string, target: string): string {
+  return `${base}_${target}_series_v1`
+}
+
 // One pair's daily ECB series between two dates, as { date, rate } points.
 // Identical concurrent requests (the home page's table and chart for the same
 // pair) share one fetch. After a failure the next request waits like every

@@ -41,6 +41,7 @@ export const TR_CHART: ChartText = {
   observation: trObservationSentence,
   usedDay: trUsedDayNote,
   direction: TR_DIRECTION,
+  lag: (end, rate) => `Grafiğin son günü: ${end} · Güncel kur: ${rate}`,
 }
 
 export const TR_TWO_DATES: TwoDatesText = {

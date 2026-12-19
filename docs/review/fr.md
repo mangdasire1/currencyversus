@@ -209,6 +209,7 @@ differ", never "is the same" or "is required".
 | La courbe utilise {122} observations quotidiennes / hebdomadaires / mensuelles / {n} observations, une tous les deux (trois) jours ouvrés. Le plus bas et le plus haut sont les extrêmes des cours de référence quotidiens de la période, pas des niveaux atteints en cours de séance. | The line uses {n} daily / weekly / monthly observations / one every two (three) business days. Low and high are the extremes of the period's daily reference rates, not intraday levels. | Under the chart |
 | {EUR/USD} est monté de / est descendu de {1,0600} à {1,1600} / est resté à {…} entre {décembre 2016} et {décembre 2026} ; variation de {+9,43 %} | {pair} rose / fell from … to … / stayed at … between … and …; change of … | Chart description for screen readers |
 | {EUR/USD} : pas de données pour cette période | No data for this period | Same, without data |
+| Graphique jusqu’au {16/12/2026} · Cours actuel : {18/12/2026} | Chart to {date} · Current rate {date} | Under the chart, only when the current rate is newer than the chart's last day and could not be added to it (task D1-1; written by Claude, not reviewed) |
 
 ### Two-dates tool (both currency pages)
 

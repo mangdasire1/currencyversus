@@ -1,11 +1,11 @@
 "use client"
 
-import { useHistoricalRates } from "@/hooks/useHistoricalRates"
 import { formatFxRate } from "@/lib/format"
 import { pairSignificantDigits } from "@/lib/ecb"
 import { directionNote } from "@/lib/pilot-format"
 import type { PeriodHistory } from "@/lib/history"
-import type { TimePeriod } from "@/lib/types"
+import { tableComparisons } from "@/lib/pair-view"
+import type { HistoricalPoint, TimePeriod } from "@/lib/types"
 import type { HistoryTableText } from "@/lib/ui-text"
 import { SavedDataNote } from "@/components/SavedDataNote"
 import { Direction } from "./Direction"
@@ -14,10 +14,13 @@ import { PV, MONO, SANS } from "./palette"
 interface PilotHistoryTableProps {
   base: string
   target: string
-  currentRate: number | null
-  currentLabel: string | null // "1 USD = 49.6280 TRY"
-  currentDate: string | null
-  initialRows: PeriodHistory<TimePeriod>[] | null
+  // The page's one view (usePairView, task D1-1): the rows and the day they
+  // end on are the chart's, so a period shows one change wherever it appears.
+  rows: PeriodHistory<TimePeriod>[] | null
+  now: HistoricalPoint | null
+  currentLabel: string | null // "1 USD = 49.6280 TRY", for `now`
+  stale: boolean // the rows are saved ones: a check for newer ones failed
+  staleAgeMs: number | null
   // Pages in another language hand in their text and formats (ui-text.ts,
   // e.g. history-table-tr.ts); without it the table is English. Same rows and
   // arithmetic either way.
@@ -26,8 +29,9 @@ interface PilotHistoryTableProps {
 
 // Period | Then | Used day | Change. The current rate is stated once above
 // the table instead of repeating it on all seven rows.
-export function PilotHistoryTable({ base, target, currentRate, currentLabel, currentDate, initialRows, text: t }: PilotHistoryTableProps) {
-  const { comparisons, stale, staleAgeMs } = useHistoricalRates(base, target, currentRate, initialRows)
+export function PilotHistoryTable({ base, target, rows, now, currentLabel, stale, staleAgeMs, text: t }: PilotHistoryTableProps) {
+  const comparisons = tableComparisons(rows, now)
+  const currentDate = now?.date ?? null
   const sig = pairSignificantDigits(base, target)
 
   return (
