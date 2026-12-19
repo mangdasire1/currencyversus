@@ -1,7 +1,13 @@
 name: Dependency audit
-# Weekly `npm audit` against the lockfile. A run fails — and GitHub sends its
-# failure notification — when a dependency has a known vulnerability rated
+# `npm audit` against the lockfile: weekly, and on every pull request that
+# changes the dependencies (package.json or package-lock.json, task D1-7). A
+# run fails — and GitHub sends its failure notification, or marks the pull
+# request's check failed — when a dependency has a known vulnerability rated
 # high or critical. The full list is in the run's log.
+#
+# Every action is pinned to a full commit SHA, its version in a comment: a
+# moved or re-pointed tag cannot change what runs here. To update one, take
+# the new release's commit from github.com/actions/<name>/releases.
 #
 # What a finding means here: the site is a static export, so the packages run
 # at build time, not on a server answering visitors. A finding still needs a
@@ -13,6 +19,10 @@ name: Dependency audit
 on:
   schedule:
     - cron: "0 7 * * 1" # weekly, Monday 07:00 UTC
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
   workflow_dispatch:
 
 permissions:
@@ -22,9 +32,9 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .node-version # same pinned runtime as the Cloudflare build
 
