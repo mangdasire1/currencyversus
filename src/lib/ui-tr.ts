@@ -6,13 +6,14 @@
 import { GRAMS_PER_TROY_OUNCE, GRAMS_PER_AVOIRDUPOIS_OUNCE } from "./metal-units.ts"
 import type { WeightUnit } from "./metal-units.ts"
 import { trNumber, trMoney, trPercent, trDateShort, trDateLong, trCurrency } from "./format-tr.ts"
-import { trParseAmount, trAmountErrorMessage, trAmountInput } from "./amount-tr.ts"
+import { trAmountErrorMessage } from "./amount-tr.ts"
+import { readAmount, amountInputText, groupedEnglish } from "./amount-input.ts"
 import {
   trCurrencyName, TR_PERIOD_SHORT, trObservationSentence, trUsedDayNote, trChartAriaLabel, trTwoDatesSentence,
   trRateLabel, trSharedLinkNote, TR_SAVED_DATA,
 } from "./pilot-format-tr.ts"
 import { trHistoryTableText } from "./history-table-tr.ts"
-import type { ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
+import type { AmountReadText, ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
 
 export const TR_DIRECTION: DirectionText = {
   percent: trPercent,
@@ -22,9 +23,18 @@ export const TR_DIRECTION: DirectionText = {
 const cap = (s: string) => s.replace(/^./, (c) => c.toLocaleUpperCase("tr"))
 const day = (iso: string) => trDateShort(iso) ?? iso
 
+// the page's number format (amount-input.ts, task D1-2): what was read, the
+// other reading of "1,000" / "1.000", a suggestion for another format
 function parse(raw: string): ParsedAmount {
-  const p = trParseAmount(raw)
-  return p.ok ? p : { ok: false, error: trAmountErrorMessage(p.reason) }
+  const p = readAmount(raw, "comma", trNumber)
+  return p.ok ? p : { ok: false, error: trAmountErrorMessage(p.reason, p.suggestion) }
+}
+
+// under the amount field: what the page read (task D1-2)
+const AMOUNT_READ: AmountReadText = {
+  read: (canonical, code) => `= ${trMoney(groupedEnglish(canonical), code)}`,
+  which: "Hangi tutarı kastettiniz?",
+  option: (canonical, code) => trMoney(groupedEnglish(canonical), code),
 }
 
 export const TR_CHART: ChartText = {
@@ -48,6 +58,7 @@ export const TR_TWO_DATES: TwoDatesText = {
   heading: "Aynı tutar, iki tarih",
   amountLabel: (base) => `Tutar (${trCurrencyName(base)})`,
   parseAmount: parse,
+  amountRead: AMOUNT_READ,
   loadError: "Bu tarihin kuru yüklenemedi. Lütfen tekrar deneyin.",
   money: trMoney,
   day,
@@ -94,7 +105,8 @@ export const TR_FX: FxPageText = {
   converter: "Çevirici",
   amountLabel: (code) => `Tutar (${trCurrencyName(code)})`,
   parseAmount: parse,
-  amountInput: trAmountInput,
+  amountRead: AMOUNT_READ,
+  amountInput: (canonical) => amountInputText(canonical, "comma"),
   swap: (to, from) => `Yönü değiştir: ${trCurrencyName(to)} → ${trCurrencyName(from)}`,
   name: trCurrencyName,
   money: trMoney,

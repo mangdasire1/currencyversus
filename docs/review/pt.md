@@ -176,6 +176,9 @@ Each sentence must say "is not / may differ", never "is about the same".
 | Use a vírgula (,) para os decimais, por exemplo 1,5 | Use the comma for decimals, e.g. 1,5 | Input error when "1.5" is typed |
 | Digite um número, por exemplo 100 ou 1,5 | Enter a number, e.g. 100 or 1,5 | Input error |
 | O valor é grande demais (máximo 1.000.000.000.000.000). | The amount is too large (at most …). | Input error |
+| = {US$ 1.000} | = {US$ 1,000}: the amount as the page read it | Under the amount field (task D1-2; written by Claude, not reviewed) |
+| Qual valor você quis digitar? · {US$ 1} · {US$ 1.000} | Which amount did you mean? and the two choices | When "1,000" or "1.000" is typed (task D1-2; not reviewed) |
+| Nesta página, escreva assim: {1.234,56} | On this page, write it like this: … | Input error when a number is written in another format, e.g. "1,234.56" (task D1-2; not reviewed) |
 
 ### Chart (both currency pages)
 

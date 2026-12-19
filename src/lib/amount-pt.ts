@@ -3,11 +3,14 @@
 // is a thousand, "1.5" is refused with a hint. Here, the Portuguese messages.
 
 import { MAX_AMOUNT } from "./amount.ts"
-import type { CommaAmountError } from "./amount-comma.ts"
+import type { AmountFailure } from "./amount-input.ts"
 import { ptNumber } from "./format-pt.ts"
 
-export function ptAmountErrorMessage(reason: CommaAmountError): string | null {
+// suggestion: the same number written the page's way (amount-input.ts)
+export function ptAmountErrorMessage(reason: AmountFailure, suggestion: string | null = null): string | null {
   switch (reason) {
+    case "other-format":
+      return `Nesta página, escreva assim: ${suggestion}`
     case "empty":
       return null // nothing to convert yet
     case "negative":

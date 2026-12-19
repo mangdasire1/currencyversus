@@ -159,6 +159,18 @@ const HISTORY = {
     // text() folds the no-break space before "%" into a space; the raw HTML is checked for it below
     change: (arrow, sign, int, dec, kind) => `${arrow}${sign}${int},${dec} % ${{ up: "subida", down: "bajada", unchanged: "sin cambios" }[kind]}`,
   },
+  // /es/dolar-peso-mexicano/ (task D1-2): the Spanish words with Mexico's
+  // number format, 1,234.56 — the English page's figures unchanged
+  "es-MX": {
+    columns: "Periodo|Entonces|Día usado|Variación",
+    periods: ["1 mes", "3 meses", "6 meses", "1 año", "3 años", "5 años", "10 años"],
+    num: (n) => n,
+    group: ",",
+    now: (base, target, n, d) => `Ahora: 1 ${base} = ${n} ${target} (tipo de referencia del BCE, ${slashed(d)})`,
+    noData: "datos solo desde",
+    day: (s) => slashed(s).replace(/\bfor /, "solicitado: "),
+    change: (arrow, sign, int, dec, kind) => `${arrow}${sign}${int}.${dec} % ${{ up: "subida", down: "bajada", unchanged: "sin cambios" }[kind]}`,
+  },
   pt: {
     columns: "Período|Na época|Dia usado|Variação",
     periods: ["1 mês", "3 meses", "6 meses", "1 ano", "3 anos", "5 anos", "10 anos"],
@@ -298,6 +310,8 @@ for (const p of TR_PAIRS) {
 const esNumber = (n) => swapSeparators(n) // "18.2345" → "18,2345", "4,215.3" → "4.215,3"
 const isPng = (b) => b.length > 24 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) && b.readUInt32BE(16) === 1200 && b.readUInt32BE(20) === 630 && b.subarray(b.length - 8, b.length - 4).toString("latin1") === "IEND"
 const ES_FX = { "/es/euro-dolar/": ["EUR", "USD"], "/es/dolar-peso-mexicano/": ["USD", "MXN"] }
+// The page's number format, not the language's (task D1-2): the Mexico page writes 1,234.56
+const ES_NUMBER_FORMAT = { "/es/dolar-peso-mexicano/": "es-MX" }
 
 for (const p of ES_PAIRS) {
   const es = html(p.es)
@@ -366,8 +380,10 @@ for (const p of ES_PAIRS) {
     // every rate line "1 EUR = … USD ·" / "(…" on the page (converter, history table), not just
     // one of them; the converter's result "1 EUR = 1,08 USD" is money, rounded to 2 decimals
     const shown = [...t.matchAll(new RegExp(`1 ${base} = ([\\d,.]+) ${target} [·(]`, "g"))].map((m) => m[1])
-    ok(enRate && shown.length >= 2 && shown.every((n) => n === esNumber(enRate)), p.es, `rate: English "1 ${base} = ${enRate} ${target}", Spanish page lacks "1 ${base} = ${enRate ? esNumber(enRate) : "?"} ${target}"`)
-    checkHistory(p.es, es, en, base, target, "es")
+    const mx = ES_NUMBER_FORMAT[p.es] === "es-MX"
+    const pageNumber = mx ? (n) => n : esNumber
+    ok(enRate && shown.length >= 2 && shown.every((n) => n === pageNumber(enRate)), p.es, `rate: English "1 ${base} = ${enRate} ${target}", Spanish page lacks "1 ${base} = ${enRate ? pageNumber(enRate) : "?"} ${target}"`)
+    checkHistory(p.es, es, en, base, target, mx ? "es-MX" : "es")
     // "+14,67 %": a no-break space, so the sign never sits alone at a line end
     const history = es.match(/<section aria-labelledby="history-heading"[\s\S]*?<\/section>/)?.[0] ?? ""
     ok(/\d\u00a0%/.test(history) && !/\d[ \t]%/.test(history), p.es, "history percentages without a no-break space before %")

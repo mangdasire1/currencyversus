@@ -77,13 +77,12 @@ browser. The figures come from the data and are shown in Spanish format.
 
 ### Formats (deliberate choices: please confirm)
 
-**Decimal comma on every Spanish page**, thousands with ".": `1.234,56`, `18,235`.
-- This includes the Mexico page `/es/dolar-peso-mexicano/`, although Mexico
-  normally writes a decimal point (`18.235`).
-- Task C7 fixed one Spanish format for all Spanish pages, with no per-country
-  copies. Readers in Mexico will see a comma.
-- Four-digit numbers are also grouped (`4.215,3`). The RAE prefers no
+**Decimal comma on every Spanish page but one**, thousands with ".": `1.234,56`, `18,235`.
+- **Changed in task D1-2 (19 Dec 2026):** the Mexico page `/es/dolar-peso-mexicano/` now writes Mexico's format, `1,234.56` and `18.235`, in what it shows (rate, chart, table, sentences, share image) and in what it reads from the amount fields. The number format belongs to the page, not to the language. Reason: the Astra review (18 Dec 2026) found that "1,000" typed there was read as one dollar.
+- Every other Spanish page keeps `1.234,56`. The words of the Mexico page do not change.
+- Four-digit numbers are also grouped (`4.215,3`; on the Mexico page `4,215.3`). The RAE prefers no
   separator for four digits; tell us if that matters here.
+- On every page, an amount like `1,000` or `1.000` (one separator, then three digits) is read the page's way and the page asks which amount was meant (texts in section 3, Converter).
 
 **Percent** after the number with a no-break space: `+60,07 %`, `-5,10 %`.
 
@@ -156,6 +155,10 @@ used for every country.
 | Use la coma (,) para los decimales, p. ej. 1,5 | Use the comma for decimals, e.g. 1,5 | Input error when "1.5" is typed |
 | Introduzca un número, p. ej. 100 o 1,5 | Enter a number, e.g. 100 or 1,5 | Input error |
 | La cantidad es demasiado grande (máximo 1.000.000.000.000.000). | The amount is too large (at most …). | Input error |
+| = {1.000} {USD} | = {1,000} {USD}: the amount as the page read it | Under the amount field, both currency pages and the two-dates tool (task D1-2; written by Claude, not reviewed) |
+| ¿Qué cantidad quiso escribir? · {1} {USD} · {1.000} {USD} | Which amount did you mean? and the two choices | Under the amount field, when "1,000" or "1.000" is typed (task D1-2; not reviewed) |
+| En esta página, escríbalo así: {1.234,56} | On this page, write it like this: … | Input error when a number is written in another format, e.g. "1,234.56" (task D1-2; not reviewed) |
+| Use el punto (.) para los decimales, p. ej. 1.5 · Introduzca un número, p. ej. 100 o 1.5 | Use the point for decimals, e.g. 1.5 · Enter a number, e.g. 100 or 1.5 | Input errors on `/es/dolar-peso-mexicano/` only, which writes 1,234.56 (task D1-2; not reviewed) |
 
 ### Chart (both currency pages)
 
@@ -372,9 +375,8 @@ Alt texts of the images (`og:image:alt`):
 
 ## 6. Questions for the editor
 
-1. **Decimal comma on the Mexico page.** Is it acceptable for readers in
-   Mexico, or confusing enough that the task's one-format rule should be
-   revisited? This is the site owner's decision.
+1. ~~**Decimal comma on the Mexico page.**~~ Closed by task D1-2: the Mexico
+   page now writes and reads `1,234.56` (section 1, Formats).
 2. **"tipo de cambio" or "tasa de cambio"** for Latin American readers.
 3. **"usted"** throughout: suitable for both Spain and Mexico?
 4. **ISO codes instead of symbols** ("1,16 USD", not "1,16 $" or "US$ 1,16").

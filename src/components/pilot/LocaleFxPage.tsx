@@ -7,6 +7,7 @@ import { usePairView } from "@/hooks/usePairView"
 import { formatMoney } from "@/lib/format"
 import { CURRENCY_MAP } from "@/lib/currencies"
 import { readShareState, shareQuery, shareFieldCount, SHARE_DEFAULT_AMOUNT } from "@/lib/share-state"
+import { groupedEnglish } from "@/lib/amount-input"
 import { DEFAULT_CHART_PERIOD } from "@/lib/history"
 import type { BuildPairData } from "@/lib/pair-view"
 import type { ExchangeRate } from "@/lib/types"
@@ -14,6 +15,7 @@ import type { FxPageText } from "@/lib/ui-text"
 import { PairChart } from "./PairChart"
 import { TwoDatesTool } from "./TwoDatesTool"
 import { PilotHistoryTable } from "./PilotHistoryTable"
+import { AmountReadout, useAmountChoice } from "./AmountRead"
 import { PV, MONO } from "./palette"
 
 export interface LocaleFxPageProps {
@@ -43,7 +45,9 @@ export function LocaleFxPage({
   // Converter: "1 dolar = … TL", or the other way round after the swap.
   const [amount, setAmount] = useState("1")
   const [reversed, setReversed] = useState(false)
-  const parsed = t.parseAmount(amount)
+  // read in the page's number format, with the reader's pick for "1,000" (task D1-2)
+  const field = useAmountChoice(amount, t.parseAmount(amount))
+  const parsed = field.parsed
   const value = parsed.ok ? parsed.value : null
   const amountError = parsed.ok ? null : parsed.error
   const conv = useConversion(base, target, { initialFx: serverRate, amount: 1 })
@@ -77,7 +81,9 @@ export function LocaleFxPage({
   useEffect(() => {
     const shared = readShareState(window.location.search, { ...shareDefaults, today: new Date().toISOString().slice(0, 10) })
     if (shared.found) {
-      setTwoDatesAmount(t.amountInput(shared.state.amount))
+      const shown = t.amountInput(shared.state.amount)
+      setTwoDatesAmount(shown)
+      twoField.settle(shown, shared.state.amount) // the link says which reading
       setPeriod(shared.state.period)
       setThenDate(shared.state.from)
       setSecondDate(shared.state.to)
@@ -86,7 +92,8 @@ export function LocaleFxPage({
     setAddressRead(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read the address once per page
   }, [data])
-  const twoParsed = t.parseAmount(twoDatesAmount)
+  const twoField = useAmountChoice(twoDatesAmount, t.twoDates.parseAmount(twoDatesAmount))
+  const twoParsed = twoField.parsed
   const query = shareQuery({ amount: twoParsed.ok ? twoParsed.canonical : twoDatesAmount, period, from: thenDate, to: secondDate }, shareDefaults)
   useEffect(() => {
     if (!addressRead) return
@@ -110,7 +117,7 @@ export function LocaleFxPage({
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               aria-invalid={amountError !== null}
-              aria-describedby={amountError !== null ? `${id}-amount-error` : undefined}
+              aria-describedby={amountError !== null ? `${id}-amount-error` : `${id}-amount-read`}
               className="w-full min-w-0 rounded-xl px-4 py-3 text-lg focus:outline-none"
               style={{ ...MONO, background: PV.raised, border: `1px solid ${PV.border}`, color: PV.text }}
             />
@@ -127,10 +134,12 @@ export function LocaleFxPage({
           {amountError && (
             <p id={`${id}-amount-error`} role="alert" className="text-xs" style={{ color: PV.up }}>{amountError}</p>
           )}
+          <AmountReadout id={`${id}-amount-read`} raw={amount} parsed={parsed} ask={field.ask} onChoose={field.choose} code={from} text={t.amountRead} />
         </div>
         <div className="flex flex-col gap-1 min-w-0" aria-live="polite">
           <p className="text-sm" style={{ ...MONO, color: PV.dim }}>
-            {amount.trim() === "" || value === null ? "—" : amount.trim()} {t.name(from)} =
+            {/* what the page read, in its format, not the raw text (task D1-2) */}
+            {parsed.ok ? t.chart.number(groupedEnglish(parsed.canonical)) : "—"} {t.name(from)} =
           </p>
           <p className="text-[38px] sm:text-[52px] leading-tight font-semibold break-words" style={{ ...MONO, color: PV.text }}>
             {resultText}
@@ -170,6 +179,7 @@ export function LocaleFxPage({
         onSecondDateChange={setSecondDate}
         amount={twoDatesAmount}
         onAmountChange={setTwoDatesAmount}
+        amountField={twoField}
         sharePath={path + query}
         sharedNote={sharedNote}
         currentRate={rate}

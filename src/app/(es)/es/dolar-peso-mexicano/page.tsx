@@ -7,8 +7,8 @@ import { PV } from "@/components/pilot/palette"
 
 // Spanish pilot page (task C7-1): Dólar/peso mexicano. Same data as /usd-vs-mxn/
 // — a cross rate of two ECB reference rates, not Banco de México's FIX, which
-// the page says and does not show. Decimal comma as on every Spanish page
-// (format-es.ts), although Mexico writes a decimal point: task C7's choice.
+// the page says and does not show. Mexico's number format, 1,234.56, in what
+// the page shows and reads (task D1-2; the other Spanish pages write 1.234,56).
 const PATH = "/es/dolar-peso-mexicano/"
 const TITLE = "Dólar a peso mexicano: tipo de referencia del BCE | CurrencyVersus"
 const DESCRIPTION =
@@ -32,6 +32,7 @@ export default async function Page() {
         base="USD"
         target="MXN"
         data={data}
+        numberLocale="es-MX"
         builtAt={new Date().toISOString()}
         note={
           <p>

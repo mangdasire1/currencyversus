@@ -9,7 +9,8 @@ import { useConversion } from "@/hooks/useConversion"
 import { usePairView } from "@/hooks/usePairView"
 import { computeConversion } from "@/lib/conversion"
 import { usePairNavigation, takeCarriedView } from "@/hooks/usePairNavigation"
-import { parseAmount } from "@/lib/amount"
+import { enParseAmount } from "@/lib/amount-en"
+import { useAmountChoice } from "@/components/pilot/AmountRead"
 import { CURRENCY_INFO } from "@/lib/currency-info"
 import { getFAQItems } from "@/lib/structured-data"
 import { editorialReviewLabel } from "@/lib/editorial"
@@ -49,7 +50,9 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
   const serverRate: ExchangeRate | null = data.rate ? { base, date: data.rate.date, rates: { [target]: data.rate.rate } } : null
 
   const [amount, setAmount] = useState("1")
-  const parsed = parseAmount(amount)
+  // read the English way, with the reader's pick for "1.000" (task D1-2)
+  const field = useAmountChoice(amount, enParseAmount(amount))
+  const parsed = field.parsed
   const fetched = useConversion(base, target, { initialFx: serverRate, amount: parsed.ok ? parsed.value : null })
   const forThisPair = fetched.base === base && fetched.quote === target
   // One day for every part of the page (task D1-1, the same hook as the
@@ -101,6 +104,7 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
     const shared = readShareState(window.location.search, { ...shareDefaults, today: new Date().toISOString().slice(0, 10) })
     if (shared.found) {
       setTwoDatesAmount(shared.state.amount)
+      twoField.settle(shared.state.amount, shared.state.amount) // the link says which reading
       setPeriod(shared.state.period)
       setThenDate(shared.state.from)
       setSecondDate(shared.state.to)
@@ -114,7 +118,8 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
   }, [base, target, data])
 
   // The address follows the view (replaceState: no new history entries).
-  const query = shareQuery({ amount: twoDatesAmount, period, from: thenDate, to: secondDate }, shareDefaults)
+  const twoField = useAmountChoice(twoDatesAmount, enParseAmount(twoDatesAmount))
+  const query = shareQuery({ amount: twoField.parsed.ok ? twoField.parsed.canonical : twoDatesAmount, period, from: thenDate, to: secondDate }, shareDefaults)
   useEffect(() => {
     if (!addressRead) return
     const next = pairPath(base, target) + query
@@ -148,6 +153,7 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
           target={target}
           amount={amount}
           onAmountChange={setAmount}
+          amountField={field}
           conv={conv}
           onBaseChange={handleBaseChange}
           onTargetChange={handleTargetChange}
@@ -186,6 +192,7 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
           onSecondDateChange={setSecondDate}
           amount={twoDatesAmount}
           onAmountChange={setTwoDatesAmount}
+          amountField={twoField}
           sharePath={pairPath(base, target) + query}
           sharedNote={sharedNote}
           currentRate={currentRate}

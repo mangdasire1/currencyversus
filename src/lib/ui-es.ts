@@ -8,70 +8,100 @@
 
 import { GRAMS_PER_TROY_OUNCE, GRAMS_PER_AVOIRDUPOIS_OUNCE } from "./metal-units.ts"
 import type { WeightUnit } from "./metal-units.ts"
-import { ES_FORMAT, esNumber, esMoney, esPercent, esDateShort, esDateLong } from "./format-es.ts"
-import { parseCommaAmount, commaAmountInput } from "./amount-comma.ts"
-import { esAmountErrorMessage } from "./amount-es.ts"
-import {
-  ES_PERIOD_SHORT, esObservationSentence, esUsedDayNote, esChartAriaLabel, esTwoDatesSentence,
-  esRateLabel, esSharedLinkNote, ES_SAVED_DATA,
-} from "./pilot-format-es.ts"
+import { ES_FORMAT, ES_MX_FORMAT, esNumber, esDateShort, esDateLong } from "./format-es.ts"
+import type { LocaleFormat } from "./locale-format.ts"
+import { readAmount, amountInputText, groupedEnglish } from "./amount-input.ts"
+import type { AmountStyle } from "./amount-input.ts"
+import { esAmountErrorMessage, esMxAmountErrorMessage } from "./amount-es.ts"
+import { ES_PERIOD_SHORT, esPilotText, esUsedDayNote, esSharedLinkNote, ES_SAVED_DATA } from "./pilot-format-es.ts"
 import { esHistoryTableText } from "./history-table-es.ts"
-import type { ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
+import type { AmountReadText, ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
 
 export const ES_DIRECTION: DirectionText = {
-  percent: esPercent,
+  percent: ES_FORMAT.percent,
   kind: { up: "subida", down: "bajada", unchanged: "sin cambios" },
 }
 
 const day = (iso: string) => esDateShort(iso) ?? iso
 
-function parse(raw: string): ParsedAmount {
-  const p = parseCommaAmount(raw)
-  return p.ok ? p : { ok: false, error: esAmountErrorMessage(p.reason) }
+// The page's number format (task D1-2): Spain's 1.234,56 on every Spanish
+// page, Mexico's 1,234.56 on /es/dolar-peso-mexicano/ — in what the page
+// shows and in what it reads.
+interface EsNumbers {
+  f: LocaleFormat
+  style: AmountStyle
+  message: typeof esAmountErrorMessage
+}
+const SPAIN: EsNumbers = { f: ES_FORMAT, style: "comma", message: esAmountErrorMessage }
+const MEXICO: EsNumbers = { f: ES_MX_FORMAT, style: "dot", message: esMxAmountErrorMessage }
+
+function parser({ f, style, message }: EsNumbers) {
+  return (raw: string): ParsedAmount => {
+    const p = readAmount(raw, style, f.number)
+    return p.ok ? p : { ok: false, error: message(p.reason, p.suggestion) }
+  }
+}
+const parse = parser(SPAIN)
+
+function amountRead(f: LocaleFormat): AmountReadText {
+  return {
+    read: (c, code) => `= ${f.money(groupedEnglish(c), code)}`,
+    which: "¿Qué cantidad quiso escribir?",
+    option: (c, code) => f.money(groupedEnglish(c), code),
+  }
 }
 
-export const ES_CHART: ChartText = {
-  number: esNumber,
-  day,
-  heading: (base, target) => `Evolución del tipo ${base}/${target}`,
-  periodsLabel: "Periodo del gráfico",
-  period: (key) => ES_PERIOD_SHORT[key],
-  ariaLabel: esChartAriaLabel,
-  change: "Variación",
-  low: "Mínimo",
-  high: "Máximo",
-  coverage: (d) => `Datos disponibles solo desde el ${d}`,
-  observation: esObservationSentence,
-  usedDay: esUsedDayNote,
-  direction: ES_DIRECTION,
-  lag: (end, rate) => `Gráfico hasta el ${end} · Tipo actual: ${rate}`,
+function chartText(n: EsNumbers): ChartText {
+  const pilot = esPilotText(n.f)
+  return {
+    number: n.f.number,
+    day,
+    heading: (base, target) => `Evolución del tipo ${base}/${target}`,
+    periodsLabel: "Periodo del gráfico",
+    period: (key) => ES_PERIOD_SHORT[key],
+    ariaLabel: pilot.chartAriaLabel,
+    change: "Variación",
+    low: "Mínimo",
+    high: "Máximo",
+    coverage: (d) => `Datos disponibles solo desde el ${d}`,
+    observation: pilot.observationSentence,
+    usedDay: esUsedDayNote,
+    direction: n === SPAIN ? ES_DIRECTION : { ...ES_DIRECTION, percent: n.f.percent },
+    lag: (end, rate) => `Gráfico hasta el ${end} · Tipo actual: ${rate}`,
+  }
 }
 
-export const ES_TWO_DATES: TwoDatesText = {
-  heading: "La misma cantidad en dos fechas",
-  amountLabel: (base) => `Cantidad (${base})`,
-  parseAmount: parse,
-  loadError: "No se pudo cargar el tipo de esta fecha. Inténtelo de nuevo.",
-  money: esMoney,
-  day,
-  firstDate: "Primera fecha",
-  secondDate: "Segunda fecha",
-  range: (from, to) => `Elija una fecha entre el ${esDateLong(from)} y el ${esDateLong(to)}.`,
-  todayHint: "Hoy: el tipo de referencia del BCE más reciente.",
-  backToToday: "Volver a hoy",
-  onDay: (d) => d,
-  today: (ecbDay) => `Hoy${ecbDay ? ` (BCE ${ecbDay})` : ""}`,
-  usedDay: esUsedDayNote,
-  sentence: esTwoDatesSentence,
-  copy: "Copiar la frase",
-  copied: "Copiado.",
-  copyFailed: "No se pudo copiar; puede seleccionar la frase y copiarla.",
-  share: "Compartir esta comparación",
-  linkCopiedToday: "Enlace copiado. Para la segunda fecha se usará el tipo del día en que se abra el enlace.",
-  linkCopiedFixed: "Enlace copiado. Las dos fechas quedan fijas en el enlace.",
-  shareFailed: "No se pudo copiar; el enlace está en la barra de direcciones.",
-  notAReturn: "Esto compara los tipos de cambio de dos fechas. No es una rentabilidad de inversión: no tiene en cuenta la inflación, los intereses ni ningún coste.",
+function twoDatesText(n: EsNumbers): TwoDatesText {
+  return {
+    heading: "La misma cantidad en dos fechas",
+    amountLabel: (base) => `Cantidad (${base})`,
+    parseAmount: parser(n),
+    amountRead: amountRead(n.f),
+    loadError: "No se pudo cargar el tipo de esta fecha. Inténtelo de nuevo.",
+    money: n.f.money,
+    day,
+    firstDate: "Primera fecha",
+    secondDate: "Segunda fecha",
+    range: (from, to) => `Elija una fecha entre el ${esDateLong(from)} y el ${esDateLong(to)}.`,
+    todayHint: "Hoy: el tipo de referencia del BCE más reciente.",
+    backToToday: "Volver a hoy",
+    onDay: (d) => d,
+    today: (ecbDay) => `Hoy${ecbDay ? ` (BCE ${ecbDay})` : ""}`,
+    usedDay: esUsedDayNote,
+    sentence: esPilotText(n.f).twoDatesSentence,
+    copy: "Copiar la frase",
+    copied: "Copiado.",
+    copyFailed: "No se pudo copiar; puede seleccionar la frase y copiarla.",
+    share: "Compartir esta comparación",
+    linkCopiedToday: "Enlace copiado. Para la segunda fecha se usará el tipo del día en que se abra el enlace.",
+    linkCopiedFixed: "Enlace copiado. Las dos fechas quedan fijas en el enlace.",
+    shareFailed: "No se pudo copiar; el enlace está en la barra de direcciones.",
+    notAReturn: "Esto compara los tipos de cambio de dos fechas. No es una rentabilidad de inversión: no tiene en cuenta la inflación, los intereses ni ningún coste.",
+  }
 }
+
+export const ES_CHART: ChartText = chartText(SPAIN)
+export const ES_TWO_DATES: TwoDatesText = twoDatesText(SPAIN)
 
 // Unit names: control label; in the sentence, singular for exactly 1.
 const UNIT: Record<WeightUnit, string> = { ozt: "onza troy", g: "gramo", kg: "kg", oz: `onza (${esNumber(GRAMS_PER_AVOIRDUPOIS_OUNCE.toFixed(2))} g)` }
@@ -94,21 +124,28 @@ export const ES_METAL_CONVERTER: MetalConverterText = {
 }
 
 // The Spanish one-pair currency pages (EsFxPage → LocaleFxPage).
-export const ES_FX: FxPageText = {
-  converter: "Conversor",
-  amountLabel: (code) => `Cantidad (${code})`,
-  parseAmount: parse,
-  amountInput: commaAmountInput,
-  swap: (to, from) => `Invertir la dirección: ${to} → ${from}`,
-  name: (code) => code,
-  money: esMoney,
-  rateLabel: esRateLabel,
-  aboutHeading: "¿Qué es este tipo de cambio?",
-  rateDate: (d) => `Fecha del tipo: ${d}`,
-  day: esDateShort,
-  sharedLinkNote: esSharedLinkNote,
-  saved: ES_SAVED_DATA,
-  chart: ES_CHART,
-  twoDates: ES_TWO_DATES,
-  history: esHistoryTableText,
+function fxText(n: EsNumbers): FxPageText {
+  return {
+    converter: "Conversor",
+    amountLabel: (code) => `Cantidad (${code})`,
+    parseAmount: parser(n),
+    amountRead: amountRead(n.f),
+    amountInput: (c) => amountInputText(c, n.style),
+    swap: (to, from) => `Invertir la dirección: ${to} → ${from}`,
+    name: (code) => code,
+    money: n.f.money,
+    rateLabel: esPilotText(n.f).rateLabel,
+    aboutHeading: "¿Qué es este tipo de cambio?",
+    rateDate: (d) => `Fecha del tipo: ${d}`,
+    day: esDateShort,
+    sharedLinkNote: esSharedLinkNote,
+    saved: ES_SAVED_DATA,
+    chart: n === SPAIN ? ES_CHART : chartText(n),
+    twoDates: n === SPAIN ? ES_TWO_DATES : twoDatesText(n),
+    history: (base, target) => esHistoryTableText(base, target, n.f),
+  }
 }
+
+export const ES_FX: FxPageText = fxText(SPAIN)
+// /es/dolar-peso-mexicano/ (task D1-2): the same Spanish with Mexico's 1,234.56
+export const ES_MX_FX: FxPageText = fxText(MEXICO)

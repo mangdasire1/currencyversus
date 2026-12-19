@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ES_FX } from "@/lib/ui-es"
+import { ES_FX, ES_MX_FX } from "@/lib/ui-es"
 import { LocaleFxPage } from "@/components/pilot/LocaleFxPage"
 import type { LocaleFxPageProps } from "@/components/pilot/LocaleFxPage"
 import { PV } from "@/components/pilot/palette"
@@ -11,11 +11,13 @@ import { PV } from "@/components/pilot/palette"
 // which only the Spanish pages load.
 // `note`: a paragraph of the page's own after what the rate is (the
 // Banco de México FIX note on the peso page); `yearly`: its by-year page.
-export function EsFxPage({ note, yearly, ...props }: LocaleFxPageProps & { note?: React.ReactNode; yearly?: { href: string; label: string } | null }) {
+// `numberLocale`: the page's number format, not the language's (task D1-2):
+// "es-MX" writes and reads 1,234.56; every other Spanish page 1.234,56.
+export function EsFxPage({ note, yearly, numberLocale = "es-ES", ...props }: LocaleFxPageProps & { note?: React.ReactNode; yearly?: { href: string; label: string } | null; numberLocale?: "es-ES" | "es-MX" }) {
   return (
     <LocaleFxPage
       {...props}
-      text={ES_FX}
+      text={numberLocale === "es-MX" ? ES_MX_FX : ES_FX}
       about={
         <>
           <p>

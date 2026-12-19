@@ -44,12 +44,25 @@ export interface ChartText extends FigureText {
   lag: (chartEnd: string, rateDate: string) => string
 }
 
-export type ParsedAmount = { ok: true; value: number; canonical: string } | { ok: false; error: string | null }
+// A typed amount as the page read it (amount-input.ts, task D1-2). canonical:
+// English form without groups ("1000.5"). alternative: the other reading of
+// "1,000" / "1.000", which the page offers instead of choosing in silence.
+export type ParsedAmount =
+  | { ok: true; value: number; canonical: string; alternative?: { value: number; canonical: string } | null }
+  | { ok: false; error: string | null }
+
+// What the page read, under the amount field, in the page's number format.
+export interface AmountReadText {
+  read: (canonical: string, code: string) => string // "= 1.000 USD"
+  which: string // "Which amount did you mean?"
+  option: (canonical: string, code: string) => string // a choice's text: "1.000 USD"
+}
 
 export interface TwoDatesText {
   heading: string
   amountLabel: (base: string) => string
-  parseAmount: (raw: string) => ParsedAmount // the language's decimal comma, same policy (amount.ts)
+  parseAmount: (raw: string) => ParsedAmount // the page's number format (amount-input.ts)
+  amountRead: AmountReadText
   loadError: string
   money: (en: string, code: string) => string
   day: (iso: string) => string
@@ -109,6 +122,7 @@ export interface FxPageText {
   converter: string // the converter section's name
   amountLabel: (code: string) => string
   parseAmount: (raw: string) => ParsedAmount
+  amountRead: AmountReadText
   amountInput: (canonical: string) => string // "1000.5" → "1000,5"
   swap: (to: string, from: string) => string // the swap button's name
   name: (code: string) => string // after the amount: "1 dolar =", "1 USD ="

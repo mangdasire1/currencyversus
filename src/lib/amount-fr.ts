@@ -4,11 +4,15 @@
 // "1 000,50", "1'000,50" (parseSpaceGroupedAmount). Here, the French messages.
 
 import { MAX_AMOUNT } from "./amount.ts"
-import type { CommaAmountError } from "./amount-comma.ts"
+import type { AmountFailure } from "./amount-input.ts"
 import { frNumber } from "./format-fr.ts"
 
-export function frAmountErrorMessage(reason: CommaAmountError): string | null {
+// suggestion: the same number written the page's way (amount-input.ts):
+// Swiss "1'000.50" is answered with "1 000,50"
+export function frAmountErrorMessage(reason: AmountFailure, suggestion: string | null = null): string | null {
   switch (reason) {
+    case "other-format":
+      return `Sur cette page, écrivez-le ainsi : ${suggestion}`
     case "empty":
       return null // nothing to convert yet
     case "negative":

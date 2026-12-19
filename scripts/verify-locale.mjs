@@ -42,6 +42,12 @@
 //   a Turkish percentage or date                  %60,07   05.12.2026
 //   "TL" as a currency label; € or $ before the figure   €1,5 (French writes 1,5 €)
 // and English pages get none of the Spanish, Portuguese or French percentages either.
+//
+// The number format belongs to the page, not to its language (task D1-2):
+// /es/dolar-peso-mexicano/ writes Mexico's 1,234.56. It gets the Spanish
+// rules with the number turned round — none of:
+//   a Spain number with both separators           4.962,80
+//   a percentage without grouping                 1403.57 % (it writes 1,403.57 %)
 import fs from "node:fs"
 import path from "node:path"
 
@@ -82,6 +88,14 @@ const RULES = {
   pt: [EN_NUMBER, ISO_DATE, EN_MONTH, ["English percentage", /\d\.\d{1,2}%/], ["percentage with a space", /\d\s%/], TR_PERCENT, TL_LABEL, ["Turkish date", /\b\d{2}\.\d{2}\.\d{4}\b/], ["ungrouped percentage", /\d{4,}(?:,\d+)?%/], ["figure before R$", /(?<![\d/.,])\d[\d.,]*\sR\$/]],
   fr: [EN_NUMBER, ["dot-grouped number", /\d{1,3}(?:\.\d{3})+,\d/], ISO_DATE, EN_MONTH, ["percentage without the space", /\d%/], TR_PERCENT, TL_LABEL, ["Turkish date", /\b\d{2}\.\d{2}\.\d{4}\b/], ["ungrouped percentage", /(?<!\d)\d{4,}(?:,\d+)?\s%/], ["symbol before the figure", /(?<!\d\s?)[€$]\s?\d/]],
 }
+// Pages whose number format is not their language's (task D1-2), by file.
+const NUMBER_FORMAT = { [path.join("es", "dolar-peso-mexicano", "index.html")]: "es-MX" }
+const MX_RULES = () => [
+  ...RULES.es.filter(([what]) => what !== EN_NUMBER[0] && what !== "ungrouped percentage"),
+  ["Spain number", /\d{1,3}(?:\.\d{3})+,\d+/],
+  ["ungrouped percentage", /\d{4,}(?:\.\d+)?\s%/],
+]
+
 // A month name the page's own language writes the same way is not foreign
 // there (Spanish and Portuguese share "abril", "agosto").
 for (const lang of Object.keys(RULES)) {
@@ -106,7 +120,8 @@ for (const f of files) {
   count[lang]++
   const text = html.replace(/<script\b[\s\S]*?<\/script>/g, " ").replace(/<style\b[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ")
-  for (const [what, re] of RULES[lang]) {
+  const rules = NUMBER_FORMAT[path.relative(outDir, f)] === "es-MX" ? MX_RULES() : RULES[lang]
+  for (const [what, re] of rules) {
     const m = text.match(re)
     if (m) problems.push(`${path.relative(outDir, f)} (lang ${lang}): ${what} "${text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).trim()}"`)
   }

@@ -34,8 +34,11 @@ export function parseAmount(raw: string): AmountParse {
   return { ok: true, value: value === 0 ? 0 : value } // normalise -0
 }
 
-export function amountErrorMessage(reason: Exclude<AmountParse, { ok: true }>["reason"]): string | null {
+// suggestion: the same number written the page's way (amount-input.ts, task D1-2)
+export function amountErrorMessage(reason: Exclude<AmountParse, { ok: true }>["reason"] | "dot" | "other-format", suggestion: string | null = null): string | null {
   switch (reason) {
+    case "other-format":
+      return `On this page, write it as ${suggestion}`
     case "empty":
       return null // neutral: nothing to convert yet
     case "negative":
@@ -44,6 +47,7 @@ export function amountErrorMessage(reason: Exclude<AmountParse, { ok: true }>["r
       return "Use a dot (.) for decimals, e.g. 1.5"
     case "too-large":
       return "Amount is too large (max 1,000,000,000,000,000)."
+    case "dot": // not an English-format reason; kept for the shared type
     case "invalid":
       return "Enter a number, e.g. 100 or 1.5"
   }

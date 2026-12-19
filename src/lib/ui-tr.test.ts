@@ -29,7 +29,7 @@ test("chart and two dates: the sentences of the Turkish pages", () => {
   assert.equal(TR_TWO_DATES.today("04.12.2026"), "Bugün (ECB 04.12.2026)")
   assert.equal(TR_TWO_DATES.today(null), "Bugün")
   assert.equal(TR_TWO_DATES.money("4,962.80", "TRY"), "4.962,80 TL")
-  assert.deepEqual(TR_TWO_DATES.parseAmount("1.000,5"), { ok: true, value: 1000.5, canonical: "1000.5" })
+  assert.deepEqual(TR_TWO_DATES.parseAmount("1.000,5"), { ok: true, value: 1000.5, canonical: "1000.5", alternative: null })
   assert.deepEqual(TR_TWO_DATES.parseAmount("1.5"), { ok: false, error: "Ondalık için virgül (,) kullanın, ör. 1,5" })
   assert.deepEqual(TR_TWO_DATES.parseAmount(""), { ok: false, error: null })
 })

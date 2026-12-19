@@ -2,12 +2,13 @@
 
 import { useEffect, useId, useState } from "react"
 import { fetchRateOn } from "@/lib/api"
-import { parseAmount, amountErrorMessage } from "@/lib/amount"
+import { EN_AMOUNT_READ } from "@/lib/amount-en"
 import { formatMoney } from "@/lib/format"
 import { usedDayNote, twoDatesSentence } from "@/lib/pilot-format"
 import { CURRENCY_MAP } from "@/lib/currencies"
 import type { HistoricalPoint } from "@/lib/types"
-import type { TwoDatesText } from "@/lib/ui-text"
+import type { ParsedAmount, TwoDatesText } from "@/lib/ui-text"
+import { AmountReadout } from "./AmountRead"
 import { PV, MONO, SANS } from "./palette"
 
 const EARLIEST = "1999-01-04" // first ECB reference rate
@@ -25,9 +26,12 @@ interface TwoDatesToolProps {
   // Second date; null = today (the current rate). Owned by the page.
   secondDate: string | null
   onSecondDateChange: (date: string | null) => void
-  // Amount, owned by the page so the share link can carry it
+  // Amount, owned by the page so the share link can carry it; read by the
+  // page in its number format, with the reader's pick between "1" and
+  // "1,000" (AmountRead.tsx useAmountChoice, task D1-2)
   amount: string
   onAmountChange: (amount: string) => void
+  amountField: { parsed: ParsedAmount; ask: boolean; choose: (canonical: string) => void }
   sharePath: string // this view's address on the site ("/usd-vs-try/?amount=…")
   sharedNote: string | null // set when the page was opened from a shared link
   currentRate: number | null
@@ -84,6 +88,7 @@ export function TwoDatesTool({
   onSecondDateChange,
   amount,
   onAmountChange,
+  amountField,
   sharePath,
   sharedNote,
   currentRate,
@@ -103,10 +108,10 @@ export function TwoDatesTool({
   const dateValid = inRange(date)
   const secondValid = secondDate === null || inRange(secondDate)
 
-  // the same amount policy in every language; Turkish writes "1.000,5" (amount-tr.ts)
-  const parsed = t ? t.parseAmount(amount) : parseAmount(amount)
+  // the page's number format: "1.000,5" in Turkish, "1,000.5" in English (amount-input.ts)
+  const parsed = amountField.parsed
   const value = parsed.ok ? parsed.value : null
-  const amountError = parsed.ok ? null : "error" in parsed ? parsed.error : amountErrorMessage(parsed.reason)
+  const amountError = parsed.ok ? null : parsed.error
   const loadError = t ? t.loadError : "The rate for that date could not be loaded. Please try again."
 
   const first = useRateOn(date, dateValid, base, target, defaultUsed ? { requested: defaultRequested, used: defaultUsed } : null, loadError)
@@ -181,13 +186,22 @@ export function TwoDatesTool({
             value={amount}
             onChange={(e) => onAmountChange(e.target.value)}
             aria-invalid={amountError !== null}
-            aria-describedby={amountError ? `${id}-amount-error` : undefined}
+            aria-describedby={amountError ? `${id}-amount-error` : `${id}-amount-read`}
             className="w-full min-w-0 rounded-xl px-4 py-3 min-h-[44px] focus:outline-none"
             style={inputStyle}
           />
           {amountError && (
             <p id={`${id}-amount-error`} role="alert" className="text-xs" style={{ color: PV.up }}>{amountError}</p>
           )}
+          <AmountReadout
+            id={`${id}-amount-read`}
+            raw={amount}
+            parsed={parsed}
+            ask={amountField.ask}
+            onChoose={amountField.choose}
+            code={base}
+            text={t ? t.amountRead : EN_AMOUNT_READ}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-date`} className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>

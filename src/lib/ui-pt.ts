@@ -9,14 +9,14 @@
 import { GRAMS_PER_TROY_OUNCE, GRAMS_PER_AVOIRDUPOIS_OUNCE } from "./metal-units.ts"
 import type { WeightUnit } from "./metal-units.ts"
 import { PT_FORMAT, ptNumber, ptMoney, ptPercent, ptDateShort, ptDateLong } from "./format-pt.ts"
-import { parseCommaAmount, commaAmountInput } from "./amount-comma.ts"
+import { readAmount, amountInputText, groupedEnglish } from "./amount-input.ts"
 import { ptAmountErrorMessage } from "./amount-pt.ts"
 import {
   PT_PERIOD_SHORT, ptObservationSentence, ptUsedDayNote, ptChartAriaLabel, ptTwoDatesSentence,
   ptRateLabel, ptSharedLinkNote, PT_SAVED_DATA,
 } from "./pilot-format-pt.ts"
 import { ptHistoryTableText } from "./history-table-pt.ts"
-import type { ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
+import type { AmountReadText, ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
 
 export const PT_DIRECTION: DirectionText = {
   percent: ptPercent,
@@ -25,9 +25,18 @@ export const PT_DIRECTION: DirectionText = {
 
 const day = (iso: string) => ptDateShort(iso) ?? iso
 
+// the page's number format (amount-input.ts, task D1-2): what was read, the
+// other reading of "1,000" / "1.000", a suggestion for another format
 function parse(raw: string): ParsedAmount {
-  const p = parseCommaAmount(raw)
-  return p.ok ? p : { ok: false, error: ptAmountErrorMessage(p.reason) }
+  const p = readAmount(raw, "comma", ptNumber)
+  return p.ok ? p : { ok: false, error: ptAmountErrorMessage(p.reason, p.suggestion) }
+}
+
+// under the amount field: what the page read (task D1-2)
+const AMOUNT_READ: AmountReadText = {
+  read: (canonical, code) => `= ${ptMoney(groupedEnglish(canonical), code)}`,
+  which: "Qual valor você quis digitar?",
+  option: (canonical, code) => ptMoney(groupedEnglish(canonical), code),
 }
 
 export const PT_CHART: ChartText = {
@@ -51,6 +60,7 @@ export const PT_TWO_DATES: TwoDatesText = {
   heading: "O mesmo valor em duas datas",
   amountLabel: (base) => `Valor (${base})`,
   parseAmount: parse,
+  amountRead: AMOUNT_READ,
   loadError: "Não foi possível carregar a taxa desta data. Tente novamente.",
   money: ptMoney,
   day,
@@ -99,7 +109,8 @@ export const PT_FX: FxPageText = {
   converter: "Conversor",
   amountLabel: (code) => `Valor (${code})`,
   parseAmount: parse,
-  amountInput: commaAmountInput,
+  amountRead: AMOUNT_READ,
+  amountInput: (canonical) => amountInputText(canonical, "comma"),
   swap: (to, from) => `Inverter a direção: ${to} → ${from}`,
   name: (code) => code,
   money: ptMoney,

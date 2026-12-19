@@ -4,15 +4,19 @@
 
 import { MAX_AMOUNT } from "./amount.ts"
 import { parseCommaAmount, commaAmountInput } from "./amount-comma.ts"
-import type { CommaAmountParse, CommaAmountError } from "./amount-comma.ts"
+import type { CommaAmountParse } from "./amount-comma.ts"
+import type { AmountFailure } from "./amount-input.ts"
 import { trNumber } from "./format-tr.ts"
 
 export type TrAmountParse = CommaAmountParse
 
 export const trParseAmount = parseCommaAmount
 
-export function trAmountErrorMessage(reason: CommaAmountError): string | null {
+// suggestion: the same number written the page's way (amount-input.ts)
+export function trAmountErrorMessage(reason: AmountFailure, suggestion: string | null = null): string | null {
   switch (reason) {
+    case "other-format":
+      return `Bu sayfada şöyle yazın: ${suggestion}`
     case "empty":
       return null // nothing to convert yet
     case "negative":

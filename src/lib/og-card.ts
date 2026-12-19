@@ -21,8 +21,9 @@ import type { ChartBox } from "./chart.ts"
 import type { ChartPeriod } from "./history.ts"
 import { trPercent, trMonthYear, trDateShort, trUtcTime } from "./format-tr.ts"
 import { trCurrencyName, trRateLabel } from "./pilot-format-tr.ts"
-import { esPercent, esMonthYear, esDateShort, esUtcTime } from "./format-es.ts"
-import { esRateLabel } from "./pilot-format-es.ts"
+import { ES_FORMAT, esMonthYear, esDateShort, esUtcTime } from "./format-es.ts"
+import { esPilotText } from "./pilot-format-es.ts"
+import type { LocaleFormat } from "./locale-format.ts"
 import { ptPercent, ptMonthYear, ptDateShort, ptUtcTime } from "./format-pt.ts"
 import { ptRateLabel } from "./pilot-format-pt.ts"
 import { frPercent, frMonthYear, frDateShort, frUtcTime } from "./format-fr.ts"
@@ -248,14 +249,15 @@ const capitalTr = (s: string) => s.replace(/^./, (c) => c.toLocaleUpperCase("tr"
 const ES_TITLE: Record<string, string> = { EUR: "Euro", USD: "Dólar", MXN: "peso mexicano" }
 const ES_TITLE_TARGET: Record<string, string> = { USD: "dólar", MXN: "peso mexicano" }
 
-export function esCurrencyCard(base: string, target: string, rate: number | null, ecbDate: string | null, tenYear: ChartPeriod | null): OgCard {
+// f: the page's number format (ES_MX_FORMAT for the Mexico page, task D1-2)
+export function esCurrencyCard(base: string, target: string, rate: number | null, ecbDate: string | null, tenYear: ChartPeriod | null, f: LocaleFormat = ES_FORMAT): OgCard {
   const title = `${ES_TITLE[base] ?? base} / ${ES_TITLE_TARGET[target] ?? target}`
   const d = tenYear?.changePct != null ? directionOf(tenYear.changePct) : null
   const path = tenYear && tenYear.points.length > 1 ? chartGeometry(tenYear.points, OG_CHART_BOX).path : null
   const first = tenYear?.points[0]?.date
   const last = tenYear?.points.at(-1)?.date
-  const figure = rate !== null ? esRateLabel(base, target, rate) : null
-  const change = d ? esPercent(d.text) : null
+  const figure = rate !== null ? esPilotText(f).rateLabel(base, target, rate) : null
+  const change = d ? f.percent(d.text) : null
   const fix = target === "MXN" ? "No es el tipo FIX del Banco de México" : null
   return {
     eyebrow: "Tipo de cambio",

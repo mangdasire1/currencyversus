@@ -57,8 +57,11 @@ export function readShareState(search: string, d: ShareDefaults): { state: Share
   const amount = q.get("amount")
   if (amount !== null) {
     found = true
+    // A link's amount is always written the English way (task D1-2): "1,000"
+    // is a thousand, "1.000" one. Kept in one canonical form ("1000"), which
+    // each page then shows in its own format.
     const p = parseAmount(amount)
-    if (p.ok) state.amount = amount
+    if (p.ok) state.amount = String(p.value)
     else ignored.push("amount")
   }
   const period = q.get("period")

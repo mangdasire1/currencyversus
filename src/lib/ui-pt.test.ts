@@ -49,14 +49,16 @@ test("format: dates as written in Brazil", () => {
 })
 
 test("amount: the comma policy of every comma language, Portuguese messages", () => {
-  assert.deepEqual(PT_TWO_DATES.parseAmount("1.000,5"), { ok: true, value: 1000.5, canonical: "1000.5" })
-  assert.deepEqual(PT_TWO_DATES.parseAmount("1,5"), { ok: true, value: 1.5, canonical: "1.5" })
+  assert.deepEqual(PT_TWO_DATES.parseAmount("1.000,5"), { ok: true, value: 1000.5, canonical: "1000.5", alternative: null })
+  assert.deepEqual(PT_TWO_DATES.parseAmount("1,5"), { ok: true, value: 1.5, canonical: "1.5", alternative: null })
   assert.deepEqual(PT_TWO_DATES.parseAmount("1.5"), { ok: false, error: "Use a vírgula (,) para os decimais, por exemplo 1,5" })
   assert.deepEqual(PT_TWO_DATES.parseAmount(""), { ok: false, error: null })
   assert.deepEqual(PT_TWO_DATES.parseAmount("-3"), { ok: false, error: "Digite um valor positivo." })
   assert.equal(ptAmountErrorMessage("invalid"), "Digite um número, por exemplo 100 ou 1,5")
   assert.match(ptAmountErrorMessage("too-large")!, /^O valor é grande demais \(máximo 1\.000\.000\.000\.000\.000\)\.$/)
-  assert.equal(PT_FX.amountInput, commaAmountInput)
+  // a shared amount in the page's format, without trailing zeros (task D1-2): never "1,000" for one
+  assert.equal(PT_FX.amountInput("1000.5"), commaAmountInput("1000.5"))
+  assert.equal(PT_FX.amountInput("1.000"), "1")
 })
 
 test("rate line, sentences and chart text", () => {

@@ -3,7 +3,9 @@
 import { useEffect, useId, useState } from "react"
 import { ArrowLeftRight } from "lucide-react"
 import { CurrencySelect } from "@/components/CurrencySelect"
-import { parseAmount, amountErrorMessage } from "@/lib/amount"
+import { EN_AMOUNT_READ } from "@/lib/amount-en"
+import type { ParsedAmount } from "@/lib/ui-text"
+import { AmountReadout } from "./AmountRead"
 import { formatMoney } from "@/lib/format"
 import { CURRENCY_MAP } from "@/lib/currencies"
 import type { ConversionWithRefresh } from "@/hooks/useConversion"
@@ -14,6 +16,8 @@ interface PilotConverterProps {
   target: string
   amount: string
   onAmountChange: (value: string) => void
+  // the page's reading of the amount, with the reader's pick for "1.000" (task D1-2)
+  amountField: { parsed: ParsedAmount; ask: boolean; choose: (canonical: string) => void }
   conv: ConversionWithRefresh
   onBaseChange: (code: string) => void
   onTargetChange: (code: string) => void
@@ -22,13 +26,14 @@ interface PilotConverterProps {
 
 // The page's single control set: amount, From, swap, To — one card — then the
 // answer in large type with the inverse rate under it.
-export function PilotConverter({ base, target, amount, onAmountChange, conv, onBaseChange, onTargetChange, onSwap }: PilotConverterProps) {
+export function PilotConverter({ base, target, amount, onAmountChange, amountField, conv, onBaseChange, onTargetChange, onSwap }: PilotConverterProps) {
   const id = useId()
   const amountId = `${id}-amount`
   const errorId = `${id}-amount-error`
-  const parsed = parseAmount(amount)
+  const readId = `${id}-amount-read`
+  const parsed = amountField.parsed
   const value = parsed.ok ? parsed.value : null
-  const error = parsed.ok ? null : amountErrorMessage(parsed.reason)
+  const error = parsed.ok ? null : parsed.error
   const forThisPair = conv.base === base && conv.quote === target
   const decimals = CURRENCY_MAP[target]?.decimals ?? 2
   const result = forThisPair && value !== null && conv.rate !== null ? value * conv.rate : null
@@ -56,7 +61,7 @@ export function PilotConverter({ base, target, amount, onAmountChange, conv, onB
             value={amount}
             onChange={(e) => onAmountChange(e.target.value)}
             aria-invalid={error !== null}
-            aria-describedby={error !== null ? errorId : undefined}
+            aria-describedby={error !== null ? errorId : readId}
             className="w-full min-w-0 rounded-xl px-4 py-3 text-lg focus:outline-none"
             style={{ ...MONO, background: PV.raised, border: `1px solid ${PV.border}`, color: PV.text }}
           />
@@ -65,6 +70,7 @@ export function PilotConverter({ base, target, amount, onAmountChange, conv, onB
               {error}
             </p>
           )}
+          <AmountReadout id={readId} raw={amount} parsed={parsed} ask={amountField.ask} onChoose={amountField.choose} code={base} text={EN_AMOUNT_READ} />
         </div>
         {/* codes only, no flag emoji (two letters on Windows) — as in the title */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2 sm:gap-3">

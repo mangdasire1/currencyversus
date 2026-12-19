@@ -195,6 +195,9 @@ differ", never "is the same" or "is required".
 | Utilisez la virgule (,) pour les décimales, par exemple 1,5 | Use the comma for decimals, e.g. 1,5 | Input error when "1.5" is typed |
 | Saisissez un nombre, par exemple 100 ou 1,5 | Enter a number, e.g. 100 or 1,5 | Input error |
 | Le montant est trop élevé (maximum 1 000 000 000 000 000). | The amount is too large (at most …). | Input error |
+| = {1 000 €} | = {€1,000}: the amount as the page read it | Under the amount field (task D1-2; written by Claude, not reviewed) |
+| Quel montant vouliez-vous saisir ? · {1 €} · {1 000 €} | Which amount did you mean? and the two choices | When "1,000" or "1.000" is typed (task D1-2; not reviewed) |
+| Sur cette page, écrivez-le ainsi : {1 000,5} | On this page, write it like this: … | Input error when a number is written in another format, e.g. Swiss "1'000.50" or "1,234.56" (task D1-2; not reviewed) |
 
 ### Chart (both currency pages)
 

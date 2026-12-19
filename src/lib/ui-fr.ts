@@ -11,14 +11,14 @@
 import { GRAMS_PER_TROY_OUNCE, GRAMS_PER_AVOIRDUPOIS_OUNCE } from "./metal-units.ts"
 import type { WeightUnit } from "./metal-units.ts"
 import { FR_FORMAT, NBSP, frNumber, frMoney, frPercent, frDateShort, frDateLong } from "./format-fr.ts"
-import { parseSpaceGroupedAmount, commaAmountInput } from "./amount-comma.ts"
+import { readAmount, amountInputText, groupedEnglish } from "./amount-input.ts"
 import { frAmountErrorMessage } from "./amount-fr.ts"
 import {
   FR_PERIOD_SHORT, frObservationSentence, frUsedDayNote, frChartAriaLabel, frTwoDatesSentence,
   frRateLabel, frSharedLinkNote, FR_SAVED_DATA,
 } from "./pilot-format-fr.ts"
 import { frHistoryTableText } from "./history-table-fr.ts"
-import type { ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
+import type { AmountReadText, ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
 
 export const FR_DIRECTION: DirectionText = {
   percent: frPercent,
@@ -27,9 +27,18 @@ export const FR_DIRECTION: DirectionText = {
 
 const day = (iso: string) => frDateShort(iso) ?? iso
 
+// the page's number format (amount-input.ts, task D1-2): what was read, the
+// other reading of "1,000" / "1.000", a suggestion for another format
 function parse(raw: string): ParsedAmount {
-  const p = parseSpaceGroupedAmount(raw)
-  return p.ok ? p : { ok: false, error: frAmountErrorMessage(p.reason) }
+  const p = readAmount(raw, "comma-space", frNumber)
+  return p.ok ? p : { ok: false, error: frAmountErrorMessage(p.reason, p.suggestion) }
+}
+
+// under the amount field: what the page read (task D1-2)
+const AMOUNT_READ: AmountReadText = {
+  read: (canonical, code) => `= ${frMoney(groupedEnglish(canonical), code)}`,
+  which: "Quel montant vouliez-vous saisir ?",
+  option: (canonical, code) => frMoney(groupedEnglish(canonical), code),
 }
 
 export const FR_CHART: ChartText = {
@@ -53,6 +62,7 @@ export const FR_TWO_DATES: TwoDatesText = {
   heading: "Le même montant à deux dates",
   amountLabel: (base) => `Montant (${base})`,
   parseAmount: parse,
+  amountRead: AMOUNT_READ,
   loadError: "Impossible de charger le cours de cette date. Veuillez réessayer.",
   money: frMoney,
   day,
@@ -102,7 +112,8 @@ export const FR_FX: FxPageText = {
   converter: "Convertisseur",
   amountLabel: (code) => `Montant (${code})`,
   parseAmount: parse,
-  amountInput: commaAmountInput,
+  amountRead: AMOUNT_READ,
+  amountInput: (canonical) => amountInputText(canonical, "comma-space"),
   swap: (to, from) => `Inverser le sens : ${to} → ${from}`,
   name: FR_FORMAT.currency, // "100 € =", "100 USD ="
   money: frMoney,

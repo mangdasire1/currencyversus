@@ -4,10 +4,9 @@
 // English page does.
 //
 // One Spanish for every Spanish-speaking reader (no per-country copies):
-// - Decimal comma, "." between thousands: "4,962.80" → "4.962,80". Also on
-//   the Mexico page (/es/dolar-peso-mexicano/), although Mexico writes a
-//   decimal point: a deliberate choice of task C7 (one format for all Spanish
-//   pages), stated in the review packet (docs/review/es.md).
+// - Decimal comma, "." between thousands: "4,962.80" → "4.962,80". Not on
+//   the Mexico page (/es/dolar-peso-mexicano/): since task D1-2 it writes
+//   Mexico's 1,234.56 (ES_MX_FORMAT below), in display and input.
 // - Dates: running text "5 de diciembre de 2026"; tables and compact places
 //   "05/12/2026"; chart ranges "diciembre de 2016".
 // - Currencies by ISO code after the number: "18,23 MXN", "1.234,56 USD",
@@ -32,6 +31,25 @@ export const ES_FORMAT = makeLocaleFormat({
   symbols: {},
   space: " ",
 })
+
+// The Mexico page (/es/dolar-peso-mexicano/, task D1-2): the same Spanish,
+// with Mexico's number format — decimal point, comma between thousands:
+// "4,962.80" stays "4,962.80", "18.235" stays "18.235". The number format
+// belongs to the page, not to the language (Astra review, 18 Dec 2026: on
+// this page "1,000" was read as one dollar). Dates and words are unchanged.
+export const ES_MX_FORMAT = makeLocaleFormat({
+  name: "es-MX",
+  group: ",",
+  decimal: ".",
+  months: MONTHS_ES,
+  percent: (sign, n) => `${sign}${n}\u00a0%`,
+  dateLong: (d, month, y) => `${d} de ${month} de ${y}`,
+  dateShort: (dd, mm, yyyy) => `${dd}/${mm}/${yyyy}`,
+  monthYear: (month, y) => `${month} de ${y}`,
+  symbols: {},
+  space: " ",
+})
+export const esMxNumber = ES_MX_FORMAT.number
 
 // "4,962.80" → "4.962,80"
 export const esNumber = ES_FORMAT.number

@@ -47,15 +47,17 @@ test("format: dates as written in Spanish", () => {
 
 test("amount: the comma policy shared with Turkish, Spanish messages", () => {
   assert.equal(trParseAmount, parseCommaAmount) // one policy, every comma language
-  assert.deepEqual(ES_TWO_DATES.parseAmount("1.000,5"), { ok: true, value: 1000.5, canonical: "1000.5" })
-  assert.deepEqual(ES_TWO_DATES.parseAmount("1,5"), { ok: true, value: 1.5, canonical: "1.5" })
+  assert.deepEqual(ES_TWO_DATES.parseAmount("1.000,5"), { ok: true, value: 1000.5, canonical: "1000.5", alternative: null })
+  assert.deepEqual(ES_TWO_DATES.parseAmount("1,5"), { ok: true, value: 1.5, canonical: "1.5", alternative: null })
   assert.deepEqual(ES_TWO_DATES.parseAmount("1.5"), { ok: false, error: "Use la coma (,) para los decimales, p. ej. 1,5" })
   assert.deepEqual(ES_TWO_DATES.parseAmount(""), { ok: false, error: null })
   assert.deepEqual(ES_TWO_DATES.parseAmount("-3"), { ok: false, error: "Introduzca una cantidad positiva." })
   assert.equal(esAmountErrorMessage("invalid"), "Introduzca un número, p. ej. 100 o 1,5")
   assert.match(esAmountErrorMessage("too-large")!, /^La cantidad es demasiado grande \(máximo 1\.000\.000\.000\.000\.000\)\.$/)
   assert.equal(commaAmountInput("1000.5"), "1000,5")
-  assert.equal(ES_FX.amountInput, commaAmountInput)
+  // a shared amount in the page's format, without trailing zeros (task D1-2): never "1,000" for one
+  assert.equal(ES_FX.amountInput("1000.5"), commaAmountInput("1000.5"))
+  assert.equal(ES_FX.amountInput("1.000"), "1")
 })
 
 test("rate line, sentences and chart text", () => {
@@ -166,7 +168,10 @@ test("wiring: lang=\"es\" root layout; every Spanish page uses its metadata, she
     assert.ok(read(...dir, "share.png", "route.tsx").includes(`esShareImage("${p.es}")`), p.es)
   }
   assert.match(read("components", "es", "EsPageShell.tsx"), /return <LocalePageShell lang="es" \{\.\.\.props\} \/>/)
-  assert.match(read("components", "es", "EsFxPage.tsx"), /text=\{ES_FX\}/)
+  // the page's number format, not the language's (task D1-2): Mexico's on the peso page only
+  assert.match(read("components", "es", "EsFxPage.tsx"), /text=\{numberLocale === "es-MX" \? ES_MX_FX : ES_FX\}/)
+  assert.match(read("app", "(es)", "es", "dolar-peso-mexicano", "page.tsx"), /numberLocale="es-MX"/)
+  assert.doesNotMatch(read("app", "(es)", "es", "euro-dolar", "page.tsx"), /numberLocale/)
   const peso = read("app", "(es)", "es", "dolar-peso-mexicano", "page.tsx").replace(/\s+/g, " ")
   assert.ok(peso.includes("No es el tipo de cambio FIX del Banco de México.</strong> Este tipo se calcula a partir de los tipos de referencia del BCE"))
   assert.ok(peso.includes("puede diferir del FIX"))
