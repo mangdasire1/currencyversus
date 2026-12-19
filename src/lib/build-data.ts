@@ -6,7 +6,9 @@ import { METAL_API_BASE } from "./metals"
 import type { MetalCode } from "./metals"
 import { parseGoldApiPrice } from "./gold-api"
 import { eurSymbols, crossRate, crossSeries } from "./ecb"
-import { loadFullEuroSeries, yearlyRows, pairFirstDay } from "./yearly"
+import { loadFullEuroSeries, yearlyRows } from "./yearly"
+import { pairFirstDayOf, readFirstDays } from "./first-days"
+import type { FirstDays } from "./first-days"
 import { buildPairData } from "./pair-view"
 import type { PairPageData } from "./pair-view"
 import type { DailyEuroRates, YearRow } from "./yearly"
@@ -210,10 +212,16 @@ function fullEuroSeries(): Promise<DailyEuroRates> {
   return fullSeriesMemo
 }
 
-// A pair's first publication day, from the same full series (task D1-4). No
-// day at all throws: the build stops rather than publish an open date range.
+// A pair's first publication day (task D1-4): the later of its two
+// currencies' first days, computed once per build before any page and read
+// from the environment (src/lib/first-days.ts, task D1b-3) — no worker
+// downloads the full series for it. Missing or invalid days throw: the build
+// stops rather than publish an open date range.
+let firstDaysMemo: FirstDays | null = null
+
 export async function getBuildTimeFirstDay(base: string, target: string): Promise<string> {
-  const day = pairFirstDay(await fullEuroSeries(), base, target)
+  firstDaysMemo ??= readFirstDays(process.env.CV_CURRENCY_FIRST_DAYS, ALL_CODES)
+  const day = pairFirstDayOf(firstDaysMemo, base, target)
   if (!day) throw new Error(`[build-data] first day: no ECB rates for ${base}/${target}`)
   return day
 }

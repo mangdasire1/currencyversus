@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants";
 
 const nextConfig: NextConfig = {
   output: "export",
@@ -25,6 +25,27 @@ export default function config(phase: string): NextConfig {
       stdio: "inherit",
     });
     process.env.CV_SITEMAP_GENERATED = "1";
+  }
+  // Each currency's first ECB publication day, once per build (task D1b-3):
+  // the pair pages' first selectable day (src/lib/first-days.ts). Computed
+  // here, in the build's main process, before any page; the build workers
+  // inherit it in the environment, as they inherit CV_SITEMAP_GENERATED, so
+  // no worker downloads the full ECB series for it. If it cannot be
+  // computed, the build stops here, before any page is rendered.
+  if ((phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER) && !process.env.CV_CURRENCY_FIRST_DAYS) {
+    const script = path.join(process.cwd(), "scripts", "currency-first-days.mjs");
+    const flags = ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON"];
+    try {
+      process.env.CV_CURRENCY_FIRST_DAYS = execFileSync(process.execPath, [...flags, script], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "inherit"],
+      }).trim();
+    } catch {
+      const message = "ECB first publication days could not be computed (scripts/currency-first-days.mjs, see above)";
+      // a build stops; `next dev` starts, and a pair page says why it cannot render
+      if (phase === PHASE_PRODUCTION_BUILD) throw new Error(`${message}: the build stops rather than publish pair pages without them.`);
+      console.warn(`${message}.`);
+    }
   }
   return nextConfig;
 }
