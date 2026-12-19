@@ -1,6 +1,5 @@
 "use client"
 
-import { useHistoricalRates } from "@/hooks/useHistoricalRates"
 import { Sparkline } from "./Sparkline"
 import { SkeletonTableRow } from "./SkeletonLoaders"
 import { Direction } from "./pilot/Direction"
@@ -9,27 +8,35 @@ import { PV } from "./pilot/palette"
 import { formatFxRate, formatPercentChange } from "@/lib/format"
 import { pairSignificantDigits } from "@/lib/ecb"
 import { TIME_PERIODS } from "@/lib/currencies"
+import { tableComparisons } from "@/lib/pair-view"
 import type { PeriodHistory } from "@/lib/history"
-import type { TimePeriod } from "@/lib/types"
+import type { HistoricalPoint, TimePeriod } from "@/lib/types"
 
 interface HomeHistoryTableProps {
   base: string
   target: string
-  currentRate: number | null // for this pair only (the caller checks pair identity)
-  currentLabel: string | null // "1 USD = 0.89566 EUR"
-  currentDate: string | null // ECB date of the current rate
-  initialRows?: PeriodHistory<TimePeriod>[] | null // build-time history (default pair)
+  // The home page's one view of the pair (usePairView, task D1b-1): the
+  // rows and the day every period ends on, the same as the chart's.
+  rows: PeriodHistory<TimePeriod>[] | null
+  now: HistoricalPoint | null
+  currentLabel: string | null // "1 USD = 0.89566 EUR", at `now`
+  stale: boolean // the rows are saved ones: the check for newer failed
+  staleAgeMs: number | null
+  unavailable: boolean // no rows, and the check for them failed
 }
 
-// Home page historical table. The decisions made for the pair pages in
-// Phase 7 apply here too:
+// Home page historical table. It derives nothing itself: rows and their last
+// day come from the page's one view, so "1 month" here is the chart's
+// "1 month" (task D1b-1). The decisions made for the pair pages in Phase 7
+// apply here too:
 // - the current rate is stated once above the table, not repeated on every
 //   row (the old "Now" column showed the same number seven times);
 // - a change is shown as sign + ▲/▼ in amber (up) / teal (down), never in
 //   judging colours, because a rising rate is good for some readers and bad
 //   for others. A change that rounds to 0.00% has no arrow and no sign.
-export function HomeHistoryTable({ base, target, currentRate, currentLabel, currentDate, initialRows }: HomeHistoryTableProps) {
-  const { comparisons, loading, stale, staleAgeMs } = useHistoricalRates(base, target, currentRate, initialRows)
+export function HomeHistoryTable({ base, target, rows, now, currentLabel, stale, staleAgeMs, unavailable }: HomeHistoryTableProps) {
+  const comparisons = tableComparisons(rows, now)
+  const loading = rows === null && !unavailable
   const sig = pairSignificantDigits(base, target)
 
   return (
@@ -45,8 +52,9 @@ export function HomeHistoryTable({ base, target, currentRate, currentLabel, curr
 
       <p className="text-sm text-slate-300 font-mono">
         Now: {currentLabel ?? "—"}
-        {currentDate ? <span className="text-slate-500"> (ECB reference rate of {currentDate})</span> : null}
+        {now ? <span className="text-slate-500"> (ECB reference rate of {now.date})</span> : null}
       </p>
+      {unavailable && rows === null && <p className="text-sm text-amber-400">Historical rates unavailable right now</p>}
       {/* the rows below are saved ones: the request for newer ones failed */}
       {stale && (
         <p className="text-sm">
@@ -70,7 +78,13 @@ export function HomeHistoryTable({ base, target, currentRate, currentLabel, curr
             {/* Row by row: each period renders as soon as its own data exists. */}
             {TIME_PERIODS.map((p) => {
               const c = loading ? undefined : comparisons.find((x) => x.period.key === p.key)
-              return !c ? (
+              return !c && unavailable ? (
+                // nothing to show for this pair: the period, no figures
+                <tr key={p.key} className="border-b border-white/5">
+                  <td className="py-3 pr-4 text-slate-300 font-mono text-xs whitespace-nowrap">{p.label}</td>
+                  <td colSpan={5} className="py-3 pl-4 text-right text-slate-500 font-mono text-xs">—</td>
+                </tr>
+              ) : !c ? (
                 <tr key={p.key} className="border-b border-white/5">
                   <td colSpan={6} className="py-2">
                     <SkeletonTableRow />

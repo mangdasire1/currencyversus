@@ -74,6 +74,7 @@ test("history tables: the saved-rows warning next to the rows, in both languages
   assert.match(pilot, /\{stale &&\s*\(t \? \(\s*<p role="status" className="text-sm" style=\{\{ color: PV\.up \}\}>\{t\.saved\}<\/p>\s*\) : \(\s*<p className="text-sm">\s*<SavedDataNote ageMs=\{staleAgeMs\} \/>/)
   assert.match(read("lib", "history-table-tr.ts"), /saved: TR_SAVED_DATA,/)
   const home = read("components", "HomeHistoryTable.tsx")
-  assert.match(home, /const \{ comparisons, loading, stale, staleAgeMs \} = useHistoricalRates\(/)
+  // the home table shows the home page's one view and its saved flag (task D1b-1)
+  assert.match(read("app", "(en)", "HomeClient.tsx"), /stale=\{view\.stale\}\s*staleAgeMs=\{view\.staleAgeMs\}/)
   assert.match(home, /\{stale && \(\s*<p className="text-sm">\s*<SavedDataNote ageMs=\{staleAgeMs\} \/>/)
 })

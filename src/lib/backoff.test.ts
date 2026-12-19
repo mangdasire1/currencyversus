@@ -341,25 +341,22 @@ test("hooks: every automatic request goes through the scheduler or whenVisible",
     assert.match(s, /void auto\.check\(\)/, f)
     assert.doesNotMatch(s, /void load\(/, `${f}: a request outside the scheduler`)
   }
-  // the history rows: the same scheduler and wait as the rates
-  const history = hook("useHistoricalRates.ts")
-  assert.match(history, /retryAt: \(\) => retryAt\(cacheKey\)/)
-  assert.match(history, /const cacheKey = historyCacheKey\(base, target\)/)
-  assert.match(history, /void auto\.check\(\)/)
-  assert.match(history, /auto\.stop\(\)/)
-  assert.doesNotMatch(history, /whenVisible|void load\(/)
+  // the series behind every chart and history table (pair pages and home,
+  // usePairView): the same scheduler and wait as the rates
+  const series = hook("usePairView.ts")
+  assert.match(series, /retryAt: \(\) => retryAt\(waitKey\)/)
+  assert.match(series, /const waitKey = historyCacheKey\(base, target\)/)
+  assert.match(series, /void auto\.check\(\)/)
+  assert.match(series, /auto\.stop\(\)/)
+  assert.doesNotMatch(series, /whenVisible|void load\(/)
   // a fresh saved entry stands in for a request only if backoff.ts accepts it
-  assert.match(history, /kept\.ageMs < FRESH_TTL\.shortHistory && acceptCached\(cacheKey, /)
-  // after a failed check, rows on screen are called saved; only "no rows at all" is not
-  const failed = history.slice(history.indexOf("} catch (err) {"), history.indexOf("const auto = startAutoRefresh"))
-  assert.match(failed, /return show\(fallback\.rows, true, fallback\.ageMs\)/)
-  assert.match(failed, /\{ pairKey, rows: buildRows, error: message, stale: true, staleAgeMs: null \}/)
-  assert.match(failed, /\{ \.\.\.prev, error: message, stale: true \}/)
-  assert.deepEqual(failed.match(/stale: false/g), ["stale: false"], "only the empty-rows branch is not stale")
-  assert.match(failed, /rows: emptyRows\(today\), error: message, stale: false/)
-  // the home chart: a one-off load, not from a hidden tab
-  assert.match(hook("usePairChart.ts"), /whenVisible\(documentVisibility\(\), \(\) => \{\s*fetchPairSeries\(/)
-  assert.match(hook("usePairChart.ts"), /cancelWait\(\)/)
+  assert.match(series, /kept\.ageMs < FRESH_TTL\.shortHistory && acceptCached\(waitKey, /)
+  // after a failed check, a saved series is called saved; nothing saved: the build's stays, marked
+  const failed = series.slice(series.indexOf("} catch (err) {"), series.indexOf("const auto = startAutoRefresh"))
+  assert.match(failed, /return show\(\{ series: fallback\.data, stale: true, ageMs: fallback\.ageMs \}, false\)/)
+  assert.match(failed, /settled: true, failed: true/)
+  // the old home hooks (their own clock, their own requests) are gone (task D1b-1)
+  for (const gone of ["usePairChart.ts", "useHistoricalRates.ts"]) assert.ok(!fs.existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "hooks", gone)), gone)
 })
 
 test("series: a navigation that drops the request is not a failure; an answer without the pair is", async () => {

@@ -7,15 +7,17 @@ import type { LanguageLink } from "@/lib/i18n-pages"
 import { CurrencyConverter } from "@/components/CurrencyConverter"
 import { HomeHistoryTable } from "@/components/HomeHistoryTable"
 import { PairChart } from "@/components/pilot/PairChart"
-import { usePairChart } from "@/hooks/usePairChart"
+import { usePairView } from "@/hooks/usePairView"
 import { DEFAULT_CHART_BOX } from "@/lib/chart"
 import { DEFAULT_CHART_PERIOD } from "@/lib/history"
 import { MetalIcon } from "@/components/MetalIcon"
 import { MethodFooterLink } from "@/components/RelatedLinks"
 import { useConversion } from "@/hooks/useConversion"
 import { useMetalRate } from "@/hooks/useMetalRate"
-import type { ChartPeriod, PeriodHistory } from "@/lib/history"
-import type { ExchangeRate, TimePeriod } from "@/lib/types"
+import { buildPairData } from "@/lib/pair-view"
+import type { BuildPairData } from "@/lib/pair-view"
+import { computeConversion } from "@/lib/conversion"
+import type { ExchangeRate } from "@/lib/types"
 import { CURRENCY_MAP } from "@/lib/currencies"
 import { isMetal, OZ_TO_GRAM } from "@/lib/metals"
 import type { MetalCode } from "@/lib/metals"
@@ -51,11 +53,14 @@ interface HomeClientProps {
   defaultTarget: string
   initialRate: number | null
   initialDate: string | null
-  initialHistory: PeriodHistory<TimePeriod>[] | null
-  initialChart: ChartPeriod[] | null
+  // the default pair's chart and table, one series and one day (build-data.ts getBuildTimePairData)
+  initialView: BuildPairData
   // links to this page in other languages, from the server (i18n-pages.ts)
   languageLinks: LanguageLink[]
 }
+
+// Any other pair: nothing from the build; the browser's series fills the view.
+const NO_BUILD_VIEW: BuildPairData = buildPairData(null, null)
 
 // Precious Metals cards. Each links to the metal's USD page.
 const METAL_CARDS: { code: MetalCode; name: string; href: string; more: string }[] = [
@@ -75,8 +80,7 @@ export function HomeClient({
   defaultTarget,
   initialRate,
   initialDate,
-  initialHistory,
-  initialChart,
+  initialView,
   languageLinks,
 }: HomeClientProps) {
   const [base, setBase] = useState(defaultBase)
@@ -93,10 +97,16 @@ export function HomeClient({
   const initialMetals = { XAU: initialGoldUsd, XAG: initialSilverUsd, XPT: initialPlatinumUsd, XPD: initialPalladiumUsd }
   const conv = useConversion(base, target, { metalUnit: "g", initialFx, initialMetalUsd: initialMetals, initialMetalTime: initialMetalTimes })
   const forPair = conv.base === base && conv.quote === target // never show another pair's rate
-  // The pair pages' chart (Phase 7), for the selected pair. The default pair's
-  // periods are embedded, so its default period is in the server HTML.
+  // The chart and the table, from one series and one day (task D1b-1): the
+  // pair pages' rule (usePairView, task D1-1). Every period counts back from
+  // the series' last publication day, never from the reader's clock; the
+  // table's "Now" is that day, and a newer converter rate the series cannot
+  // take is said under the chart. The default pair's view is embedded, so
+  // its chart and table are in the server HTML.
   const fxPair = base !== target && !isMetal(base) && !isMetal(target)
-  const chart = usePairChart(base, target, isDefaultPair ? initialChart : null)
+  const latest = fxPair && forPair && conv.rate !== null && conv.fxDate ? { date: conv.fxDate, rate: conv.rate } : null
+  const view = usePairView(fxPair ? base : "", fxPair ? target : "", isDefaultPair ? initialView : NO_BUILD_VIEW, latest)
+  const unavailable = view.chart === null && view.settled && view.failed
   const [chartPeriod, setChartPeriod] = useState(DEFAULT_CHART_PERIOD)
 
   // Metal prices for Precious Metals section (refreshed client-side, seeded with build-time values)
@@ -160,8 +170,8 @@ export function HomeClient({
               {/* Chart — currency pairs only, like the historical table */}
               {fxPair && (
                 <div className="glass-card p-6">
-                  {chart.periods ? (
-                    <PairChart base={base} target={target} periods={chart.periods} selected={chartPeriod} onSelect={setChartPeriod} />
+                  {view.chart ? (
+                    <PairChart base={base} target={target} periods={view.chart} selected={chartPeriod} onSelect={setChartPeriod} lag={view.lag} />
                   ) : (
                     // Same plot height while this pair's series loads (no jump when it arrives)
                     <section aria-labelledby="chart-heading" className="flex flex-col gap-4">
@@ -169,10 +179,10 @@ export function HomeClient({
                         {base} to {target} over time
                       </h2>
                       <div
-                        className={`rounded-2xl flex items-center justify-center text-sm font-mono ${chart.error ? "text-amber-400" : "text-slate-500 animate-pulse"}`}
+                        className={`rounded-2xl flex items-center justify-center text-sm font-mono ${unavailable ? "text-amber-400" : "text-slate-500 animate-pulse"}`}
                         style={{ height: DEFAULT_CHART_BOX.height + 100, background: "rgba(255,255,255,0.03)" }}
                       >
-                        {chart.error ? "Chart unavailable right now" : "Loading chart…"}
+                        {unavailable ? "Chart unavailable right now" : "Loading chart…"}
                       </div>
                     </section>
                   )}
@@ -181,16 +191,18 @@ export function HomeClient({
               </div>
             </section>
 
-            {/* Historical table — hidden when a metal is selected */}
-            {!isMetal(base) && !isMetal(target) && (
+            {/* Historical table — currency pairs only, like the chart */}
+            {fxPair && (
               <div className="animate-fade-in-up" style={{ animationDelay: "100ms" }}>
                 <HomeHistoryTable
                   base={base}
                   target={target}
-                  currentRate={forPair ? conv.rate : null}
-                  currentLabel={forPair && conv.rate !== null ? conv.rateLabel : null}
-                  currentDate={forPair ? conv.fxDate : null}
-                  initialRows={isDefaultPair ? initialHistory : null}
+                  rows={view.rows}
+                  now={view.now}
+                  currentLabel={view.now ? computeConversion({ base, quote: target, fx: { base, quote: target, rate: view.now.rate, date: view.now.date } }).rateLabel : null}
+                  stale={view.stale}
+                  staleAgeMs={view.staleAgeMs}
+                  unavailable={unavailable}
                 />
               </div>
             )}

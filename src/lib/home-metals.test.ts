@@ -29,17 +29,19 @@ test("home page: the default pair's rate and history are build-time data seeding
   const page = fs.readFileSync(path.join(app, "(en)", "page.tsx"), "utf8")
   const home = fs.readFileSync(path.join(app, "(en)", "HomeClient.tsx"), "utf8")
   assert.match(page, /getInitialRateData\(DEFAULT_BASE, DEFAULT_TARGET\)/)
-  assert.match(page, /getBuildTimeHistory\(DEFAULT_BASE, DEFAULT_TARGET\)/)
+  assert.match(page, /getBuildTimePairData\(DEFAULT_BASE, DEFAULT_TARGET\)/)
   // the seed reaches every surface that shows the default pair
   assert.match(home, /useConversion\(base, target, \{ metalUnit: "g", initialFx, initialMetalUsd: initialMetals, initialMetalTime: initialMetalTimes \}\)/)
   assert.match(home, /<CurrencyConverter[\s\S]*?initialFx=\{initialFx\}[\s\S]*?\/>/)
-  assert.match(home, /<HomeHistoryTable[^>]*initialRows=\{isDefaultPair \? initialHistory : null\}/)
+  assert.match(home, /usePairView\([^\n]*isDefaultPair \? initialView : NO_BUILD_VIEW, latest\)/)
+  assert.match(home, /<HomeHistoryTable[^>]*rows=\{view\.rows\}/)
   // Phase 7 trap: never filled from an effect
   assert.doesNotMatch(home, /useEffect/)
   const hook = fs.readFileSync(path.join(app, "..", "hooks", "useExchangeRate.ts"), "utf8")
   assert.match(hook, /useState<ExchangeRate \| null>\(initialData \?\? null\)/)
-  const hist = fs.readFileSync(path.join(app, "..", "hooks", "useHistoricalRates.ts"), "utf8")
-  assert.match(hist, /useState<HistoryState \| null>\(\s*initialRows && initialRows\.length > 0 \? \{ pairKey, rows: initialRows, error: null, stale: false, staleAgeMs: null \} : null/)
+  // the build's view is used as it is until the browser's series is in (pageView)
+  const view = fs.readFileSync(path.join(app, "..", "hooks", "usePairView.ts"), "utf8")
+  assert.match(view, /useState<SeriesState \| null>\(null\)/)
 })
 
 test("home chart: reuses the pair pages' PairChart (no copy), seeded from build-time periods, only for currency pairs", async () => {
@@ -51,16 +53,13 @@ test("home chart: reuses the pair pages' PairChart (no copy), seeded from build-
   const page = fs.readFileSync(path.join(src, "app", "(en)", "page.tsx"), "utf8")
   assert.match(home, /import \{ PairChart \} from "@\/components\/pilot\/PairChart"/)
   assert.doesNotMatch(home, /<svg|chartGeometry|<path/) // drawn by PairChart only
-  assert.match(page, /getBuildTimeChart\(DEFAULT_BASE, DEFAULT_TARGET\)/)
-  assert.match(home, /usePairChart\(base, target, isDefaultPair \? initialChart : null\)/)
+  assert.match(page, /getBuildTimePairData\(DEFAULT_BASE, DEFAULT_TARGET\)/)
   assert.match(home, /const fxPair = base !== target && !isMetal\(base\) && !isMetal\(target\)/)
-  const hook = fs.readFileSync(path.join(src, "hooks", "usePairChart.ts"), "utf8")
-  assert.match(hook, /useState<ChartState \| null>\(\s*initialPeriods && initialPeriods\.length > 0 \? \{ pairKey, periods: initialPeriods, error: null \} : null/)
-  assert.match(hook, /deriveChartPeriods\(series, today\)/) // the build-time derivation, not a second one
-  // table and chart share one series request per pair
-  const hist = fs.readFileSync(path.join(src, "hooks", "useHistoricalRates.ts"), "utf8")
-  assert.match(hist, /fetchPairSeries\(base, target, start, end, signal\)/)
-  assert.match(hook, /fetchPairSeries\(base, target, start, end, controller\.signal\)/)
+  // chart and table: one view, from one series request per pair (task D1b-1)
+  assert.match(home, /usePairView\(fxPair \? base : "", fxPair \? target : "", /)
+  assert.match(home, /<PairChart [^>]*periods=\{view\.chart\}[^>]*lag=\{view\.lag\}/)
+  const hook = fs.readFileSync(path.join(src, "hooks", "usePairView.ts"), "utf8")
+  assert.equal((hook.match(/fetchPairSeries\(/g) ?? []).length, 1)
 })
 
 test("site header on every page: one component, the menu to three real pages, aligned to each page's content column", async () => {

@@ -1,7 +1,7 @@
-import type { ExchangeRate, TimeSeriesRates, TimePeriod } from "./types"
+import type { ExchangeRate, TimeSeriesRates } from "./types"
 import { CURRENCIES, TIME_PERIODS } from "./currencies"
 import { seriesForTarget, seriesRange } from "./history"
-import type { PeriodHistory, ChartPeriod } from "./history"
+import type { ChartPeriod } from "./history"
 import { METAL_API_BASE } from "./metals"
 import type { MetalCode } from "./metals"
 import { parseGoldApiPrice } from "./gold-api"
@@ -185,13 +185,6 @@ export function getBuildTimePairData(base: string, target: string): Promise<Pair
     pairDataMemo.set(key, p)
   }
   return p
-}
-
-export async function getBuildTimeHistory(
-  base: string,
-  target: string
-): Promise<PeriodHistory<TimePeriod>[] | null> {
-  return (await getBuildTimePairData(base, target)).rows
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { getBuildTimeMetalPrice, getInitialRateData, getBuildTimeHistory, getBuildTimeChart } from "@/lib/build-data"
+import { getBuildTimeMetalPrice, getInitialRateData, getBuildTimePairData } from "@/lib/build-data"
 import { HomeClient } from "./HomeClient"
 import { alternatesFor, languageLinksFor } from "@/lib/i18n-pages"
 import type { Metadata } from "next"
@@ -15,14 +15,14 @@ const DEFAULT_BASE = "USD"
 const DEFAULT_TARGET = "EUR"
 
 export default async function Page() {
-  const [goldData, silverData, platinumData, palladiumData, rateData, history, chart] = await Promise.all([
+  const [goldData, silverData, platinumData, palladiumData, rateData, view] = await Promise.all([
     getBuildTimeMetalPrice("XAU"),
     getBuildTimeMetalPrice("XAG"),
     getBuildTimeMetalPrice("XPT"),
     getBuildTimeMetalPrice("XPD"),
     getInitialRateData(DEFAULT_BASE, DEFAULT_TARGET),
-    getBuildTimeHistory(DEFAULT_BASE, DEFAULT_TARGET),
-    getBuildTimeChart(DEFAULT_BASE, DEFAULT_TARGET),
+    // chart and table: one series, one day (task D1b-1), as on the pair pages
+    getBuildTimePairData(DEFAULT_BASE, DEFAULT_TARGET),
   ])
   if (rateData === null) console.warn(`[home] No build-time rate for ${DEFAULT_BASE}/${DEFAULT_TARGET} — rendering without initial data`)
 
@@ -42,8 +42,7 @@ export default async function Page() {
       defaultTarget={DEFAULT_TARGET}
       initialRate={rateData?.rate ?? null}
       initialDate={rateData?.date ?? null}
-      initialHistory={history}
-      initialChart={chart}
+      initialView={view}
       languageLinks={languageLinksFor("/")}
     />
   )
