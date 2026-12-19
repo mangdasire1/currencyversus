@@ -49,9 +49,9 @@ ${urls.join("\n")}
 // build by scripts/sitemap-lastmod.mjs (npm run build), which compares page
 // content with the previously published manifest. Never stamp every URL
 // with the build date.
+// Not written into out/ (task D2-0): this runs before any page is built, and
+// a build that then fails must leave the last good out/ as it was — the
+// sitemap with its <lastmod> dates included. The export copies public/.
 const root = path.join(__dirname, "..")
 fs.writeFileSync(path.join(root, "public", "sitemap.xml"), sitemap, "utf-8")
-if (fs.existsSync(path.join(root, "out"))) {
-  fs.writeFileSync(path.join(root, "out", "sitemap.xml"), sitemap, "utf-8")
-}
 console.log(`✓ sitemap.xml generated with ${pairs.length + metalPairs.length + 1} URLs`)

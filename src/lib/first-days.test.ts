@@ -6,7 +6,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import {
-  currencyFirstDays, pairFirstDayOf, firstDayMismatches, loadCurrencyFirstDays, fetchSpanWithRetry, readFirstDays, FIRST_DAYS_ENV,
+  currencyFirstDays, pairFirstDayOf, firstDayMismatches, loadCurrencyFirstDays, readFirstDays, firstDaysFromThisBuild, FIRST_DAYS_ENV,
 } from "./first-days.ts"
 import type { FirstDays } from "./first-days.ts"
 import { pairFirstDay } from "./yearly.ts"
@@ -71,40 +71,37 @@ test("D1b-3: the build stops on a currency with no rate, and on a pair whose fir
   await assert.rejects(loadCurrencyFirstDays(TODAY, async () => { throw new Error("HTTP 522") }, CODES), /HTTP 522/)
 })
 
-test("D1b-3: a span cut short or an error status is asked again; after three failures the build is told why", async () => {
-  const range = { start: "1999-01-04", end: "2008-12-31" }
-  const full = JSON.stringify({ base: "EUR", rates: inSpan(providerSeries(), range) })
-  const waits: number[] = []
-  const sleep = async (ms: number) => void waits.push(ms)
-  // the first answer is cut short (as a build's data cache once served it), the second is whole
-  const answers = [new Response(full.slice(0, Math.floor(full.length * 0.9))), new Response(full)]
-  let calls = 0
-  const ok = await fetchSpanWithRetry("u", range, async () => (calls++, answers.shift()!), { sleep })
-  assert.equal(calls, 2)
-  assert.equal(ok.rates["2005-01-03"].TRY, 1.8)
-  assert.deepEqual(waits, [2000])
-  // the provider down: three attempts, then the error
-  waits.length = 0
-  calls = 0
-  await assert.rejects(fetchSpanWithRetry("u", range, async () => (calls++, new Response("", { status: 503 })), { sleep }), /1999-01-04\.\.2008-12-31: 3 attempts failed, last: HTTP 503/)
-  assert.equal(calls, 3)
-  assert.deepEqual(waits, [2000, 2000])
-  // not the euro series
-  await assert.rejects(fetchSpanWithRetry("u", range, async () => new Response(JSON.stringify({ base: "USD", rates: {} })), { sleep }), /expected euro reference rates/)
-})
+// a build worker: pid 5064, its parent (`next build`) 11992, which stamped the value
+const WORKER = ["11992", 5064, 11992] as const
 
 test("D1b-3: a build worker without valid first days stops the build", () => {
   const ok = JSON.stringify({ EUR: "1999-01-04", USD: "1999-01-04", TRY: "2005-01-03", BRL: "2000-01-13" })
-  assert.deepEqual(readFirstDays(ok, CODES).TRY, "2005-01-03")
-  assert.throws(() => readFirstDays(undefined, CODES), new RegExp(`${FIRST_DAYS_ENV} is not set`))
-  assert.throws(() => readFirstDays("{\"EUR\":\"1999", CODES), /is not JSON/)
-  assert.throws(() => readFirstDays(JSON.stringify({ EUR: "1999-01-04", USD: "1999-01-04" }), CODES), /no valid first day for TRY, BRL/)
-  assert.throws(() => readFirstDays(JSON.stringify({ EUR: "1999-01-04", USD: "1998-12-31", TRY: "2005-01-03", BRL: "2000-01-13" }), CODES), /for USD/)
+  assert.deepEqual(readFirstDays(ok, CODES, ...WORKER).TRY, "2005-01-03")
+  assert.throws(() => readFirstDays(undefined, CODES, ...WORKER), new RegExp(`${FIRST_DAYS_ENV} is not set`))
+  assert.throws(() => readFirstDays("{\"EUR\":\"1999", CODES, ...WORKER), /is not JSON/)
+  assert.throws(() => readFirstDays(JSON.stringify({ EUR: "1999-01-04", USD: "1999-01-04" }), CODES, ...WORKER), /no valid first day for TRY, BRL/)
+  assert.throws(() => readFirstDays(JSON.stringify({ EUR: "1999-01-04", USD: "1998-12-31", TRY: "2005-01-03", BRL: "2000-01-13" }), CODES, ...WORKER), /for USD/)
+})
+
+test("D2-0: a value not computed by this build — set in the shell, valid-looking but wrong — is never used", () => {
+  // TRY a day too early: looks valid, would open the lira's old-lira days
+  const wrong = JSON.stringify({ EUR: "1999-01-04", USD: "1999-01-04", TRY: "2004-12-31", BRL: "2000-01-13" })
+  assert.throws(() => readFirstDays(wrong, CODES, undefined, 5064, 11992), /was not computed by this build/) // no stamp
+  assert.throws(() => readFirstDays(wrong, CODES, "777", 5064, 11992), /was not computed by this build/) // an earlier build's stamp
+  // the main process (and next dev) accepts its own stamp, a worker its parent's
+  assert.equal(firstDaysFromThisBuild("11992", 11992, 41588), true)
+  assert.equal(firstDaysFromThisBuild("11992", 5064, 11992), true)
+  assert.equal(firstDaysFromThisBuild("777", 11992, 41588), false)
+  assert.equal(firstDaysFromThisBuild("", 11992, 41588), false)
+  assert.equal(firstDaysFromThisBuild(undefined, 11992, 41588), false)
 })
 
 test("D1b-3 wiring: computed once in next.config.ts before any page; pair pages read it, only the by-year pages load the full series", () => {
   const config = read("next.config.ts")
-  assert.match(config, /if \(\(phase === PHASE_PRODUCTION_BUILD \|\| phase === PHASE_DEVELOPMENT_SERVER\) && !process\.env\.CV_CURRENCY_FIRST_DAYS\)/)
+  // computed unless this process or its parent stamped it; a shell value is dropped first
+  assert.match(config, /const fromThisBuild = !!owner && \(owner === String\(process\.pid\) \|\| owner === String\(process\.ppid\)\)/)
+  assert.match(config, /if \(\(phase === PHASE_PRODUCTION_BUILD \|\| phase === PHASE_DEVELOPMENT_SERVER\) && !fromThisBuild\) \{\s*delete process\.env\.CV_CURRENCY_FIRST_DAYS;\s*delete process\.env\.CV_FIRST_DAYS_OWNER;/)
+  assert.match(config, /\.trim\(\);\s*process\.env\.CV_FIRST_DAYS_OWNER = String\(process\.pid\);/)
   assert.match(config, /process\.env\.CV_CURRENCY_FIRST_DAYS = execFileSync\(process\.execPath, \[\.\.\.flags, script\]/)
   assert.match(config, /"scripts", "currency-first-days\.mjs"/)
   assert.match(config, /if \(phase === PHASE_PRODUCTION_BUILD\) throw new Error\(/)
@@ -113,7 +110,7 @@ test("D1b-3 wiring: computed once in next.config.ts before any page; pair pages 
   assert.match(script, /process\.exit\(1\)/)
   assert.equal((script.match(/console\.log/g) ?? []).length, 0) // stdout carries the JSON only
   const data = read("src", "lib", "build-data.ts")
-  assert.match(data, /firstDaysMemo \?\?= readFirstDays\(process\.env\.CV_CURRENCY_FIRST_DAYS, ALL_CODES\)/)
+  assert.match(data, /firstDaysMemo \?\?= readFirstDays\(process\.env\.CV_CURRENCY_FIRST_DAYS, ALL_CODES, process\.env\.CV_FIRST_DAYS_OWNER, process\.pid, process\.ppid\)/)
   // the full series: its loader, and the by-year rows — nothing else
   assert.deepEqual(data.match(/fullEuroSeries\(\)/g), ["fullEuroSeries()", "fullEuroSeries()"])
   assert.match(data, /yearlyRows\(await fullEuroSeries\(\), base, target\)/)

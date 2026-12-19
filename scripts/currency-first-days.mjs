@@ -5,7 +5,8 @@
 // progress goes to stderr. Exits 1 if the days cannot be computed: the build
 // then stops rather than publish pair pages without their first day.
 
-import { loadCurrencyFirstDays, fetchSpanWithRetry } from "../src/lib/first-days.ts"
+import { loadCurrencyFirstDays } from "../src/lib/first-days.ts"
+import { fetchSpanChecked } from "../src/lib/ecb-span.ts"
 import { CURRENCIES } from "../src/lib/currencies.ts"
 import { eurSymbols } from "../src/lib/ecb.ts"
 
@@ -18,7 +19,13 @@ const t0 = Date.now()
 try {
   const { days, spans } = await loadCurrencyFirstDays(new Date(), async (range) => {
     const t = Date.now()
-    const { rates, bytes } = await fetchSpanWithRetry(`${BASE_URL}/${range.start}..${range.end}?symbols=${SYMBOLS}`, range, (url) => fetch(url))
+    // a plain process: no Next data cache here, every attempt goes to the provider
+    const plain = (url) => fetch(url)
+    const { rates, bytes } = await fetchSpanChecked(`${BASE_URL}/${range.start}..${range.end}?symbols=${SYMBOLS}`, range, {
+      first: plain,
+      again: plain,
+      onRetry: (n, why) => console.error(`[first-days] ECB series ${range.start}..${range.end}: attempt ${n} (${why})`),
+    })
     console.error(`[first-days] ECB series ${range.start}..${range.end} OK ${(bytes / 1024).toFixed(0)} KB ${Date.now() - t} ms`)
     return rates
   }, CODES)

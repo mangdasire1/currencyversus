@@ -32,7 +32,14 @@ export default function config(phase: string): NextConfig {
   // inherit it in the environment, as they inherit CV_SITEMAP_GENERATED, so
   // no worker downloads the full ECB series for it. If it cannot be
   // computed, the build stops here, before any page is rendered.
-  if ((phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER) && !process.env.CV_CURRENCY_FIRST_DAYS) {
+  // Stamped with this process (task D2-0): a worker reloading this config
+  // sees its parent's stamp and keeps the value; a value already set in the
+  // shell has no such stamp and is computed again, never used.
+  const owner = process.env.CV_FIRST_DAYS_OWNER;
+  const fromThisBuild = !!owner && (owner === String(process.pid) || owner === String(process.ppid));
+  if ((phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER) && !fromThisBuild) {
+    delete process.env.CV_CURRENCY_FIRST_DAYS;
+    delete process.env.CV_FIRST_DAYS_OWNER;
     const script = path.join(process.cwd(), "scripts", "currency-first-days.mjs");
     const flags = ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON"];
     try {
@@ -40,6 +47,7 @@ export default function config(phase: string): NextConfig {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "inherit"],
       }).trim();
+      process.env.CV_FIRST_DAYS_OWNER = String(process.pid);
     } catch {
       const message = "ECB first publication days could not be computed (scripts/currency-first-days.mjs, see above)";
       // a build stops; `next dev` starts, and a pair page says why it cannot render

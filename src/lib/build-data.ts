@@ -7,6 +7,8 @@ import type { MetalCode } from "./metals"
 import { parseGoldApiPrice } from "./gold-api"
 import { eurSymbols, crossRate, crossSeries } from "./ecb"
 import { loadFullEuroSeries, yearlyRows } from "./yearly"
+import { fetchSpanChecked } from "./ecb-span"
+import https from "node:https"
 import { pairFirstDayOf, readFirstDays } from "./first-days"
 import type { FirstDays } from "./first-days"
 import { buildPairData } from "./pair-view"
@@ -198,13 +200,36 @@ export function getBuildTimePairData(base: string, target: string): Promise<Pair
 
 let fullSeriesMemo: Promise<DailyEuroRates> | null = null
 
+// One request outside Next's data cache: Node's own https, not the patched
+// fetch, so nothing is read from or written to that cache and the page stays
+// static (`cache: "no-store"` would make it dynamic and fail the export).
+function fetchUncached(url: string): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    https
+      .get(url, { headers: { accept: "application/json" } }, (res) => {
+        const chunks: Buffer[] = []
+        res.on("data", (c: Buffer) => chunks.push(c))
+        res.on("end", () => resolve(new Response(Buffer.concat(chunks).toString("utf8"), { status: res.statusCode ?? 0 })))
+        res.on("error", reject)
+      })
+      .on("error", reject)
+  })
+}
+
+// Each span is checked before use (ecb-span.ts, task D2-0): its body must
+// parse completely and cover its days. The first request may come from Next's
+// data cache; a span that fails the check is asked again around that cache;
+// after the last attempt the build stops with the span and the reason.
 function fullEuroSeries(): Promise<DailyEuroRates> {
   fullSeriesMemo ??= loadFullEuroSeries(new Date(), async (range) => {
     const t0 = Date.now()
-    const res = await fetchWithRetry(`${BASE_URL}/${range.start}..${range.end}?symbols=${EUR_SYMBOLS}`)
-    const text = await res.text()
-    console.log("[build-data] yearly series OK", `${range.start}..${range.end}`, `${(text.length / 1024).toFixed(0)} KB`, `${Date.now() - t0} ms`)
-    return text
+    const span = await fetchSpanChecked(`${BASE_URL}/${range.start}..${range.end}?symbols=${EUR_SYMBOLS}`, range, {
+      first: (url) => fetchWithRetry(url),
+      again: fetchUncached,
+      onRetry: (n, why) => console.warn("[build-data] yearly series RETRY", `${range.start}..${range.end}`, `attempt ${n} without the data cache:`, why),
+    })
+    console.log("[build-data] yearly series OK", `${range.start}..${range.end}`, `${(span.bytes / 1024).toFixed(0)} KB`, `${Date.now() - t0} ms`, span.attempt > 1 ? `(attempt ${span.attempt})` : "")
+    return span.text
   }).catch((err) => {
     fullSeriesMemo = null
     throw err
@@ -220,7 +245,7 @@ function fullEuroSeries(): Promise<DailyEuroRates> {
 let firstDaysMemo: FirstDays | null = null
 
 export async function getBuildTimeFirstDay(base: string, target: string): Promise<string> {
-  firstDaysMemo ??= readFirstDays(process.env.CV_CURRENCY_FIRST_DAYS, ALL_CODES)
+  firstDaysMemo ??= readFirstDays(process.env.CV_CURRENCY_FIRST_DAYS, ALL_CODES, process.env.CV_FIRST_DAYS_OWNER, process.pid, process.ppid)
   const day = pairFirstDayOf(firstDaysMemo, base, target)
   if (!day) throw new Error(`[build-data] first day: no ECB rates for ${base}/${target}`)
   return day

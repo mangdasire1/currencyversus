@@ -14,6 +14,13 @@
 // read them from CV_CURRENCY_FIRST_DAYS. If they cannot be computed, or do
 // not reach a worker, the build stops: a pair page is never published with
 // an open or guessed date range.
+//
+// The value is stamped with the process that computed it
+// (CV_FIRST_DAYS_OWNER: its pid; task D2-0). A worker accepts it only from
+// its parent — every build worker is a direct child of `next build` — or
+// from itself, so a value already set in the shell (an earlier build's, or a
+// wrong one that looks valid) is never used: next.config.ts computes it
+// again, and a worker that sees one is stopped.
 
 import { ECB_FIRST_DAY, CURRENCY_FIRST_DAY, pairFirstDay, seriesSpans } from "./yearly.ts"
 import type { DailyEuroRates, SpanRange } from "./yearly.ts"
@@ -22,17 +29,15 @@ export type FirstDays = Record<string, string>
 
 // The environment variable the build workers read (next.config.ts sets it).
 export const FIRST_DAYS_ENV = "CV_CURRENCY_FIRST_DAYS"
+export const FIRST_DAYS_OWNER_ENV = "CV_FIRST_DAYS_OWNER"
+
+// Was the value in this environment computed by this build: by this process
+// (the build's main process, or `next dev`) or by its parent (a build worker)?
+export function firstDaysFromThisBuild(owner: string | undefined, pid: number, ppid: number): boolean {
+  return owner !== undefined && owner !== "" && (owner === String(pid) || owner === String(ppid))
+}
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
-
-// One span's answer, checked: the ECB's euro series with at least one day.
-// Throws on anything else, including a body cut short (invalid JSON).
-export function parseEuroSpan(text: string, range: SpanRange): DailyEuroRates {
-  const json = JSON.parse(text) as { base?: unknown; rates?: unknown }
-  if (json.base !== "EUR" || !json.rates || typeof json.rates !== "object") throw new Error(`ECB series ${range.start}..${range.end}: expected euro reference rates`)
-  if (Object.keys(json.rates as object).length === 0) throw new Error(`ECB series ${range.start}..${range.end}: no days`)
-  return json.rates as DailyEuroRates
-}
 
 // A currency's first day in the series: the first day it has a rate, never
 // before its own first ECB day (CURRENCY_FIRST_DAY: TRY's new lira) or the
@@ -99,33 +104,9 @@ export async function loadCurrencyFirstDays(
   return { days: complete, spans: used }
 }
 
-// One span with retries: a failed request, an error status or a body that is
-// not the full euro series (cut short, say) is asked again, up to `attempts`
-// times; then the last error is thrown.
-export async function fetchSpanWithRetry(
-  url: string,
-  range: SpanRange,
-  fetchImpl: (url: string) => Promise<Response>,
-  { attempts = 3, delayMs = 2000, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) } = {}
-): Promise<{ rates: DailyEuroRates; bytes: number }> {
-  let last: unknown
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    try {
-      const res = await fetchImpl(url)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const text = await res.text()
-      return { rates: parseEuroSpan(text, range), bytes: text.length }
-    } catch (err) {
-      last = err
-      if (attempt < attempts) await sleep(delayMs)
-    }
-  }
-  const detail = last instanceof Error ? last.message : String(last)
-  throw new Error(`ECB series ${range.start}..${range.end}: ${attempts} attempts failed, last: ${detail}`)
-}
-
-// What a build worker reads: every currency with a day, or the build stops.
-export function readFirstDays(raw: string | undefined, codes: readonly string[]): FirstDays {
+// What a build worker reads: this build's days for every currency, or the build stops.
+export function readFirstDays(raw: string | undefined, codes: readonly string[], owner: string | undefined, pid: number, ppid: number): FirstDays {
+  if (raw && !firstDaysFromThisBuild(owner, pid, ppid)) throw new Error(`${FIRST_DAYS_ENV} was not computed by this build (owner ${owner ?? "none"}, this process ${pid}, its parent ${ppid}): a value set outside the build is never used`)
   if (!raw) throw new Error(`${FIRST_DAYS_ENV} is not set: the ECB first days were not computed for this build (next.config.ts runs scripts/currency-first-days.mjs)`)
   let parsed: unknown
   try {
