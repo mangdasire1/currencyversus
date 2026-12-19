@@ -8,7 +8,7 @@
 
 import { GRAMS_PER_TROY_OUNCE, GRAMS_PER_AVOIRDUPOIS_OUNCE } from "./metal-units.ts"
 import type { WeightUnit } from "./metal-units.ts"
-import { ES_FORMAT, ES_MX_FORMAT, esNumber, esDateShort, esDateLong } from "./format-es.ts"
+import { ES_FORMAT, ES_MX_FORMAT, esPairFormat, esNumber, esDateShort, esDateLong } from "./format-es.ts"
 import type { LocaleFormat } from "./locale-format.ts"
 import { readAmount, amountInputText, groupedEnglish } from "./amount-input.ts"
 import type { AmountStyle } from "./amount-input.ts"
@@ -157,3 +157,5 @@ function fxText(n: EsNumbers): FxPageText {
 export const ES_FX: FxPageText = fxText(SPAIN)
 // /es/dolar-peso-mexicano/ (task D1-2): the same Spanish with Mexico's 1,234.56
 export const ES_MX_FX: FxPageText = fxText(MEXICO)
+// A Spanish pair page's text: its pair's number format (esPairFormat, task D2-5)
+export const esFxTextFor = (base: string, target: string): FxPageText => (esPairFormat(base, target) === ES_MX_FORMAT ? ES_MX_FX : ES_FX)

@@ -88,7 +88,9 @@ const RULES = {
   pt: [EN_NUMBER, ISO_DATE, EN_MONTH, ["English percentage", /\d\.\d{1,2}%/], ["percentage with a space", /\d\s%/], TR_PERCENT, TL_LABEL, ["Turkish date", /\b\d{2}\.\d{2}\.\d{4}\b/], ["ungrouped percentage", /\d{4,}(?:,\d+)?%/], ["figure before R$", /(?<![\d/.,])\d[\d.,]*\sR\$/]],
   fr: [EN_NUMBER, ["dot-grouped number", /\d{1,3}(?:\.\d{3})+,\d/], ISO_DATE, EN_MONTH, ["percentage without the space", /\d%/], TR_PERCENT, TL_LABEL, ["Turkish date", /\b\d{2}\.\d{2}\.\d{4}\b/], ["ungrouped percentage", /(?<!\d)\d{4,}(?:,\d+)?\s%/], ["symbol before the figure", /(?<!\d\s?)[€$]\s?\d/]],
 }
-// Pages whose number format is not their language's (task D1-2), by file.
+// Pages whose number format is not their language's (task D1-2), by file;
+// elsewhere in Spanish, a figure next to MXN is checked by Mexico's rules
+// (task D2-5: the format belongs to the pair).
 const NUMBER_FORMAT = { [path.join("es", "dolar-peso-mexicano", "index.html")]: "es-MX" }
 const MX_RULES = () => [
   ...RULES.es.filter(([what]) => what !== EN_NUMBER[0] && what !== "ungrouped percentage"),
@@ -120,10 +122,21 @@ for (const f of files) {
   count[lang]++
   const text = html.replace(/<script\b[\s\S]*?<\/script>/g, " ").replace(/<style\b[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ")
-  const rules = NUMBER_FORMAT[path.relative(outDir, f)] === "es-MX" ? MX_RULES() : RULES[lang]
+  const mx = NUMBER_FORMAT[path.relative(outDir, f)] === "es-MX"
+  const rules = mx ? MX_RULES() : RULES[lang]
+  // a figure of the peso pair on another Spanish page (the /es/ card, task D2-5)
+  // is in Mexico's format: checked by Mexico's rule, then out of Spain's
+  let checked = text
+  if (lang === "es" && !mx) {
+    for (const m of text.matchAll(/(?:1 USD = )?\d[\d.,]*\s?MXN/g)) {
+      const hit = MX_RULES().find(([, re]) => re.test(m[0]))
+      if (hit) problems.push(`${path.relative(outDir, f)} (lang es, peso pair): ${hit[0]} "${m[0]}"`)
+    }
+    checked = text.replace(/\d[\d.,]*\s?MXN/g, "MXN")
+  }
   for (const [what, re] of rules) {
-    const m = text.match(re)
-    if (m) problems.push(`${path.relative(outDir, f)} (lang ${lang}): ${what} "${text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).trim()}"`)
+    const m = checked.match(re)
+    if (m) problems.push(`${path.relative(outDir, f)} (lang ${lang}): ${what} "${checked.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).trim()}"`)
   }
 }
 

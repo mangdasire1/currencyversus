@@ -4,9 +4,10 @@
 // English page does.
 //
 // One Spanish for every Spanish-speaking reader (no per-country copies):
-// - Decimal comma, "." between thousands: "4,962.80" → "4.962,80". Not on
-//   the Mexico page (/es/dolar-peso-mexicano/): since task D1-2 it writes
-//   Mexico's 1,234.56 (ES_MX_FORMAT below), in display and input.
+// - Decimal comma, "." between thousands: "4,962.80" → "4.962,80". Not for
+//   the peso: since task D1-2 its page writes and reads Mexico's 1,234.56
+//   (ES_MX_FORMAT below); since task D2-5 every USD/MXN figure does
+//   (esPairFormat).
 // - Dates: running text "5 de diciembre de 2026"; tables and compact places
 //   "05/12/2026"; chart ranges "diciembre de 2016".
 // - Currencies by ISO code after the number: "18,23 MXN", "1.234,56 USD",
@@ -50,6 +51,15 @@ export const ES_MX_FORMAT = makeLocaleFormat({
   space: " ",
 })
 export const esMxNumber = ES_MX_FORMAT.number
+
+// The format of a figure on a Spanish page belongs to its pair, not to the
+// page (task D2-5): a pair with the Mexican peso in Mexico's 1,234.56 wherever
+// it appears (its page, the /es/ home card, its share image), every other pair
+// in Spain's 1.234,56. One page can show both: /es/ lists "1 EUR = 1,0704 USD"
+// and "1 USD = 19.989 MXN".
+export function esPairFormat(base: string, target: string): typeof ES_FORMAT {
+  return base === "MXN" || target === "MXN" ? ES_MX_FORMAT : ES_FORMAT
+}
 
 // "4,962.80" → "4.962,80"
 export const esNumber = ES_FORMAT.number

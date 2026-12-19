@@ -10,7 +10,7 @@ import { esNumber, esMoney, esPercent, esDateLong, esDateShort, esUtcTime, esMon
 import { esAmountErrorMessage } from "./amount-es.ts"
 import { parseCommaAmount, commaAmountInput } from "./amount-comma.ts"
 import { trParseAmount } from "./amount-tr.ts"
-import { esRateLabel, esUsedDayNote, esTwoDatesSentence, esChartAriaLabel, esObservationSentence, esSharedLinkNote, ES_PERIOD_SHORT } from "./pilot-format-es.ts"
+import { esRateLabel, esPairRateLabel, esUsedDayNote, esTwoDatesSentence, esChartAriaLabel, esObservationSentence, esSharedLinkNote, ES_PERIOD_SHORT } from "./pilot-format-es.ts"
 import { ES_CHART, ES_TWO_DATES, ES_DIRECTION, ES_METAL_CONVERTER, ES_FX } from "./ui-es.ts"
 import { esHistoryTableText } from "./history-table-es.ts"
 import { ES_PAGES, ES_HOME, ES_NAV, ES_HEADER, ES_PAIRS, esCrumbs, esSection } from "./es-pages.ts"
@@ -61,7 +61,10 @@ test("amount: the comma policy shared with Turkish, Spanish messages", () => {
 })
 
 test("rate line, sentences and chart text", () => {
-  assert.equal(esRateLabel("USD", "MXN", 18.2345), "1 USD = 18,235 MXN") // the ECB's significant digits, as on /usd-vs-mxn/
+  // the ECB's significant digits, as on /usd-vs-mxn/; the peso pair in Mexico's format (task D2-5)
+  assert.equal(esPairRateLabel("USD", "MXN", 18.2345), "1 USD = 18.235 MXN")
+  assert.equal(esPairRateLabel("MXN", "USD", 0.05484), "1 MXN = 0.05484 USD")
+  assert.equal(esPairRateLabel("EUR", "USD", 1.1642), "1 EUR = 1,1642 USD")
   assert.equal(esRateLabel("EUR", "USD", 1.1642), "1 EUR = 1,1642 USD")
   assert.equal(esUsedDayNote("2026-11-21", "2026-11-20"), "El 21 de noviembre de 2026 fue sábado; por eso se usa la última publicación anterior, del 20 de noviembre de 2026.")
   assert.equal(esUsedDayNote("2026-12-25", "2026-12-24"), "El 25 de diciembre de 2026 fue un día sin publicación del BCE (festivo); por eso se usa la última publicación anterior, del 24 de diciembre de 2026.")
@@ -169,9 +172,9 @@ test("wiring: lang=\"es\" root layout; every Spanish page uses its metadata, she
   }
   assert.match(read("components", "es", "EsPageShell.tsx"), /return <LocalePageShell lang="es" \{\.\.\.props\} \/>/)
   // the page's number format, not the language's (task D1-2): Mexico's on the peso page only
-  assert.match(read("components", "es", "EsFxPage.tsx"), /text=\{numberLocale === "es-MX" \? ES_MX_FX : ES_FX\}/)
-  assert.match(read("app", "(es)", "es", "dolar-peso-mexicano", "page.tsx"), /numberLocale="es-MX"/)
-  assert.doesNotMatch(read("app", "(es)", "es", "euro-dolar", "page.tsx"), /numberLocale/)
+  // the pair's format, not the page's (task D2-5): no page chooses it
+  assert.match(read("components", "es", "EsFxPage.tsx"), /text=\{esFxTextFor\(props\.base, props\.target\)\}/)
+  for (const page of ["dolar-peso-mexicano", "euro-dolar"]) assert.doesNotMatch(read("app", "(es)", "es", page, "page.tsx"), /numberLocale|ES_MX/)
   const peso = read("app", "(es)", "es", "dolar-peso-mexicano", "page.tsx").replace(/\s+/g, " ")
   // the core always shown, its explanation folded with the rest (task D2-4)
   assert.ok(peso.includes("<strong style={{ color: PV.text }}>No es el tipo de cambio FIX del Banco de México.</strong> </p> } noteMore={<p>Este tipo se calcula a partir de los tipos de referencia del BCE"))
@@ -182,4 +185,30 @@ test("wiring: lang=\"es\" root layout; every Spanish page uses its metadata, she
   assert.doesNotMatch(gold, /quilates[^.<]{0,60}\d+[.,]\d/)
   assert.match(read("components", "es", "EsGoldPage.tsx"), /initialUnit="ozt"/)
   assert.match(read("components", "es", "EsGoldPage.tsx"), /<li>1 gramo de oro = \{per\("g"\)\}<\/li>/)
+})
+
+test("D2-5 USD/MXN in Mexico's format wherever it appears in Spanish: the pair decides, not the page", async () => {
+  const { esPairFormat, ES_FORMAT, ES_MX_FORMAT } = await import("./format-es.ts")
+  const { esFxTextFor, ES_MX_FX } = await import("./ui-es.ts")
+  // the rule: a pair with the peso, either way round, in Mexico's 1,234.56
+  assert.equal(esPairFormat("USD", "MXN"), ES_MX_FORMAT)
+  assert.equal(esPairFormat("MXN", "USD"), ES_MX_FORMAT)
+  assert.equal(esPairFormat("EUR", "MXN"), ES_MX_FORMAT)
+  assert.equal(esPairFormat("EUR", "USD"), ES_FORMAT)
+  assert.equal(esFxTextFor("USD", "MXN"), ES_MX_FX)
+  assert.equal(esFxTextFor("EUR", "USD"), ES_FX)
+  // the home card (/es/): each card its pair's format, from the one rule
+  const home = read("components", "es", "EsHomeList.tsx")
+  assert.match(home, /value=\{eur\.rate !== null \? esPairRateLabel\("EUR", "USD", eur\.rate\) : "—"\}/)
+  assert.match(home, /value=\{mxn\.rate !== null \? esPairRateLabel\("USD", "MXN", mxn\.rate\) : "—"\}/)
+  assert.doesNotMatch(home, /\besRateLabel\b/)
+  // the share image: the pair's format, not a page path
+  const share = read("lib", "share-image.tsx")
+  assert.match(share, /return esCurrencyCard\(base, target, [^\n]*, esPairFormat\(base, target\)\)\n/)
+  assert.doesNotMatch(share, /ES_MX_FORMAT|=== "\/es\/dolar-peso-mexicano\/"/)
+  // what the image says: "1 USD = 18.235 MXN", "+14.67 %"
+  const ten = { key: "10y", changePct: 14.67, points: [], start: null, end: null, requestedStart: "2016-12-04" } as never
+  const card = esCurrencyCard("USD", "MXN", 18.2345, "2026-12-04", ten, esPairFormat("USD", "MXN"))
+  assert.match(card.alt, /1 USD = 18\.235 MXN, \+14\.67\u00a0% en 10 años/)
+  assert.doesNotMatch(JSON.stringify(card), /18,235|14,67/)
 })

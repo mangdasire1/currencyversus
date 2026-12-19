@@ -32,11 +32,15 @@
 // src/lib/es-pages.ts), the same way:
 // - trail (BreadcrumbList and visible: "Inicio" → /es/), menu (Divisas, Oro,
 //   Método, then the language links), share image, links to the other Spanish pages;
-// - /es/: three values, each exactly the English page's figure in Spanish format;
+// - /es/: three values, each exactly the English page's figure in its pair's
+//   format (task D2-5: "1 EUR = 1,0704 USD" but "1 USD = 19.989 MXN");
 // - currency pages: the 7 Spanish chart tabs, the line, the same rate as the
-//   English page ("1 USD = 18.235 MXN" ⇔ "1 USD = 18,235 MXN"), the history
-//   table row for row; the peso page says it is not Banco de México's FIX;
-// - gold page: per troy ounce and per gram, the English page's figures.
+//   English page ("1 EUR = 1.0801 USD" ⇔ "1 EUR = 1,0801 USD"; the peso pair
+//   in Mexico's format, the English figure unchanged), the history table row
+//   for row; the peso page says it is not Banco de México's FIX;
+// - gold page: per troy ounce and per gram, the English page's figures;
+// - USD/MXN on every Spanish page, text, titles, descriptions and the share
+//   image's text (task D2-5): the English page's figure, never Spain's format.
 // Portuguese pages (task C7-2: the home /pt/, four pages, one by-year page,
 // src/lib/pt-pages.ts), the same way, with the symbols in front
 // ("1 USD = 5.7035 BRL" ⇔ "US$ 1 = R$ 5,7035"); the real pages say they are
@@ -333,8 +337,10 @@ for (const p of TR_PAIRS) {
 const esNumber = (n) => swapSeparators(n) // "18.2345" → "18,2345", "4,215.3" → "4.215,3"
 const isPng = (b) => b.length > 24 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) && b.readUInt32BE(16) === 1200 && b.readUInt32BE(20) === 630 && b.subarray(b.length - 8, b.length - 4).toString("latin1") === "IEND"
 const ES_FX = { "/es/euro-dolar/": ["EUR", "USD"], "/es/dolar-peso-mexicano/": ["USD", "MXN"] }
-// The page's number format, not the language's (task D1-2): the Mexico page writes 1,234.56
-const ES_NUMBER_FORMAT = { "/es/dolar-peso-mexicano/": "es-MX" }
+// The pair's number format, not the page's (task D2-5; D1-2 set it per page): a pair
+// with the Mexican peso in Mexico's 1,234.56 (the English page's figure unchanged),
+// every other pair in Spain's 1.234,56. Written out here, not imported.
+const esPairNumber = (base, target) => (base === "MXN" || target === "MXN" ? (n) => n : esNumber)
 
 for (const p of ES_PAIRS) {
   const es = html(p.es)
@@ -382,13 +388,13 @@ for (const p of ES_PAIRS) {
     for (const id of ["divisas", "oro"]) ok(es.includes(`<section id="${id}"`), p.es, `no section #${id} for the menu`)
     const main = es.match(/<main[\s\S]*?<\/main>/)?.[0] ?? ""
     const cards = new Map([...main.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1], text(m[2]).trim()]))
-    for (const [href, before, n, after] of [
+    for (const [href, before, n, after, format] of [
       ["/es/euro-dolar/", "Euro/dólar 1 EUR = ", figure("/eur-vs-usd/", /1 EUR = ([\d,.]+) USD/), " USD"],
-      ["/es/dolar-peso-mexicano/", "Dólar/peso mexicano 1 USD = ", figure("/usd-vs-mxn/", /1 USD = ([\d,.]+) MXN/), " MXN"],
+      ["/es/dolar-peso-mexicano/", "Dólar/peso mexicano 1 USD = ", figure("/usd-vs-mxn/", /1 USD = ([\d,.]+) MXN/), " MXN", esPairNumber("USD", "MXN")],
       ["/es/precio-del-oro/", "Precio del oro 1 onza troy de oro = ", figure("/gold-vs-usd/", /1 troy ounce of gold = ([\d,.]+) USD/), " USD"],
     ]) {
       const card = cards.get(href)?.replace(/ +/g, " ")
-      const wanted = n ? before + esNumber(n) + after : null
+      const wanted = n ? before + (format ?? esNumber)(n) + after : null
       ok(wanted && card === wanted, p.es, `value for ${href}: "${card}", English page gives "${wanted}"`)
     }
     ok(cards.has("/es/metodo/") && cards.has("/es/euro-dolar/por-ano/"), p.es, "no link to the method or by-year page")
@@ -403,8 +409,8 @@ for (const p of ES_PAIRS) {
     // every rate line "1 EUR = … USD ·" / "(…" on the page (converter, history table), not just
     // one of them; the converter's result "1 EUR = 1,08 USD" is money, rounded to 2 decimals
     const shown = [...t.matchAll(new RegExp(`1 ${base} = ([\\d,.]+) ${target} [·(]`, "g"))].map((m) => m[1])
-    const mx = ES_NUMBER_FORMAT[p.es] === "es-MX"
-    const pageNumber = mx ? (n) => n : esNumber
+    const mx = target === "MXN" || base === "MXN"
+    const pageNumber = esPairNumber(base, target)
     ok(enRate && shown.length >= 2 && shown.every((n) => n === pageNumber(enRate)), p.es, `rate: English "1 ${base} = ${enRate} ${target}", Spanish page lacks "1 ${base} = ${enRate ? pageNumber(enRate) : "?"} ${target}"`)
     checkHistory(p.es, es, en, base, target, mx ? "es-MX" : "es")
     // "+14,67 %": a no-break space, so the sign never sits alone at a line end
@@ -422,6 +428,52 @@ for (const p of ES_PAIRS) {
     ok(t.includes("valor teórico") && t.includes("No es el precio de compra o venta de una joyería, un banco ni un comerciante de metales"), p.es, "no theoretical-value note")
     ok(!/quilates[^.]{0,60}\d+[.,]\d/.test(t), p.es, "a figure next to a karat")
   }
+}
+
+// USD/MXN on every Spanish page (task D2-5): wherever the figure appears, in
+// the static HTML and in the share image's text (its alt text, og:image:alt,
+// written from the same card), in Mexico's format — the English page's figure
+// unchanged. "1 USD = 19,989 MXN" (Spain's format) reads as nineteen thousand
+// in Mexico; Spain's format is not a valid reading of the peso anywhere here.
+{
+  const enMxn = text(html("/usd-vs-mxn/") ?? "")
+  const rate = enMxn.match(/1 USD = ([\d,.]+) MXN/)?.[1]
+  const inverse = enMxn.match(/1 MXN = ([\d,.]+) USD/)?.[1]
+  // the converter's result is money, 2 decimals: "1 USD = 19.99 MXN"
+  const money = rate ? Number(rate.replace(/,/g, "")).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null
+  ok(rate && inverse, "/usd-vs-mxn/", "no English USD/MXN figure to compare with")
+  const metas = (h) => [...h.matchAll(/<(?:meta (?:name|property)="(?:description|og:description|og:image:alt|twitter:description|twitter:image:alt|og:title|twitter:title)" content="([^"]*)"|title>([^<]*)<\/title)/g)].map((m) => decode(m[1] ?? m[2]))
+  const spanish = []
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name === "index.html") spanish.push(p) } }
+  walk(path.join(outDir, "es"))
+  let seen = 0
+  for (const f of spanish) {
+    const page = "/" + path.relative(outDir, path.dirname(f)).split(path.sep).join("/") + "/"
+    const h = fs.readFileSync(f, "utf8")
+    for (const [where, s] of [["page", text(h)], ...metas(h).map((m) => ["meta", m])]) {
+      for (const m of s.matchAll(/1 USD = ([\d.,]+) MXN/g)) {
+        seen++
+        ok(m[1] === rate || m[1] === money, page, `${where}: "1 USD = ${m[1]} MXN", English page "${rate}" (Mexico's format)`)
+      }
+      for (const m of s.matchAll(/1 MXN = ([\d.,]+) USD/g)) {
+        seen++
+        ok(m[1] === inverse, page, `${where}: "1 MXN = ${m[1]} USD", English page "${inverse}"`)
+      }
+      // any figure next to MXN: never Spain's "1.998,87" or "19,99"
+      const spain = s.match(/(?:\d{1,3}(?:\.\d{3})+,\d+|(?<![\d.,])\d+,\d{1,2})\s?MXN/)
+      ok(!spain, page, `${where}: Spain's format next to MXN "${spain?.[0]}"`)
+    }
+    if (page === "/es/dolar-peso-mexicano/") {
+      // the share image's text: its figure and change in Mexico's format
+      const alt = decode(h.match(/<meta property="og:image:alt" content="([^"]+)"/)?.[1] ?? "")
+      ok(alt.includes(`1 USD = ${rate} MXN`), page, `share image text without "1 USD = ${rate} MXN": "${alt}"`)
+      ok(/\d\.\d+\s%/.test(alt) && !/\d,\d+\s%/.test(alt), page, `share image change not in Mexico's format: "${alt}"`)
+      ok(!/\d,\d+\s%/.test(text(h)), page, "a percentage in Spain's format on the peso page")
+    }
+  }
+  // the /es/ card; on the peso page its result, the rate line both ways, the history
+  // table's "Ahora", the share image's two alt texts: so the check cannot pass by finding nothing
+  ok(seen >= 7, "/es/", `only ${seen} USD/MXN figures found on the Spanish pages`)
 }
 
 // ---------------------------------------------------------------------------

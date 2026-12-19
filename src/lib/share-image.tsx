@@ -12,7 +12,7 @@ import { yearlyPairByFrPath } from "@/lib/fr-pages"
 import { frMoney } from "@/lib/format-fr"
 import { ptMoney } from "@/lib/format-pt"
 import { yearlyPairByEsPath } from "@/lib/es-pages"
-import { esMoney, ES_FORMAT, ES_MX_FORMAT } from "@/lib/format-es"
+import { esMoney, esPairFormat } from "@/lib/format-es"
 import { computeConversion, isMetalCode } from "@/lib/conversion"
 import { pairSignificantDigits } from "@/lib/ecb"
 import { formatFxRate } from "@/lib/format"
@@ -209,8 +209,8 @@ export async function esCardFor(esPath: string): Promise<OgCard> {
   if (fx) {
     const [base, target] = fx
     const [rate, chart] = await Promise.all([getInitialRateData(base, target), getBuildTimeChart(base, target)])
-    // the Mexico page writes 1,234.56 (task D1-2), its image too
-    return esCurrencyCard(base, target, rate?.rate ?? null, rate?.date ?? null, chart?.find((c) => c.key === "10y") ?? null, esPath === "/es/dolar-peso-mexicano/" ? ES_MX_FORMAT : ES_FORMAT)
+    // the pair's number format (task D2-5): the peso in Mexico's 1,234.56
+    return esCurrencyCard(base, target, rate?.rate ?? null, rate?.date ?? null, chart?.find((c) => c.key === "10y") ?? null, esPairFormat(base, target))
   }
   if (esPath === "/es/precio-del-oro/") {
     const metal = await getBuildTimeMetalPrice("XAU")

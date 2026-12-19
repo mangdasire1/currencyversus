@@ -79,7 +79,8 @@ browser. The figures come from the data and are shown in Spanish format.
 
 **Decimal comma on every Spanish page but one**, thousands with ".": `1.234,56`, `18,235`.
 - **Changed in task D1-2 (19 Dec 2026):** the Mexico page `/es/dolar-peso-mexicano/` now writes Mexico's format, `1,234.56` and `18.235`, in what it shows (rate, chart, table, sentences, share image) and in what it reads from the amount fields. The number format belongs to the page, not to the language. Reason: the Astra review (18 Dec 2026) found that "1,000" typed there was read as one dollar.
-- Every other Spanish page keeps `1.234,56`. The words of the Mexico page do not change.
+- **Changed in task D2-5 (19 Dec 2026):** the format belongs to the pair, not to the page. The dollar/peso figure is in Mexico's format wherever it appears: its page, its share image, and the card on `/es/`, which said `1 USD = 19,989 MXN` (read in Mexico as nineteen thousand) and now says `1 USD = 19.989 MXN`. So `/es/` shows two formats side by side: `1 EUR = 1,0704 USD` and `1 USD = 19.989 MXN` (question 7 below).
+- Every other Spanish figure keeps `1.234,56`. The words of the Mexico page do not change.
 - Four-digit numbers are also grouped (`4.215,3`; on the Mexico page `4,215.3`). The RAE prefers no
   separator for four digits; tell us if that matters here.
 - On every page, an amount like `1,000` or `1.000` (one separator, then three digits) is read the page's way and the page asks which amount was meant (texts in section 3, Converter).
@@ -394,3 +395,10 @@ Alt texts of the images (`og:image:alt`):
 5. **"precio al contado"** for "spot price". Would "precio spot" read more
    naturally in finance-oriented Mexican Spanish?
 6. **"comerciante de metales"** for "bullion dealer".
+7. **Two number formats on one page (`/es/`, task D2-5).** Each value is in its
+   own pair's format: `1 EUR = 1,0704 USD` (Spain's decimal comma) next to
+   `1 USD = 19.989 MXN` (Mexico's decimal point). A reader in Spain may read
+   `19.989` as nineteen thousand. Should the peso card carry a small hint,
+   for example "formato de México: 19.989 = diecinueve con 989 milésimas" or
+   just "(formato de México)", or is the pair name enough? Nothing is added
+   until you decide.

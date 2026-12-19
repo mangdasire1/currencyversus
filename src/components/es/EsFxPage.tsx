@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ES_FX, ES_MX_FX } from "@/lib/ui-es"
+import { esFxTextFor } from "@/lib/ui-es"
 import { LocaleFxPage } from "@/components/pilot/LocaleFxPage"
 import type { LocaleFxPageProps } from "@/components/pilot/LocaleFxPage"
 import { PV } from "@/components/pilot/palette"
@@ -12,13 +12,14 @@ import { PV } from "@/components/pilot/palette"
 // `note`: the page's own warning, always shown after what the rate is (the
 // Banco de México FIX note on the peso page); `noteMore`: its explanation,
 // folded with the rest (task D2-4); `yearly`: its by-year page.
-// `numberLocale`: the page's number format, not the language's (task D1-2):
-// "es-MX" writes and reads 1,234.56; every other Spanish page 1.234,56.
-export function EsFxPage({ note, noteMore, yearly, numberLocale = "es-ES", ...props }: LocaleFxPageProps & { note?: React.ReactNode; noteMore?: React.ReactNode; yearly?: { href: string; label: string } | null; numberLocale?: "es-ES" | "es-MX" }) {
+// The number format is the pair's, not the page's (task D2-5; D1-2 set it
+// per page): the peso pair writes and reads Mexico's 1,234.56, every other
+// pair Spain's 1.234,56 (esPairFormat).
+export function EsFxPage({ note, noteMore, yearly, ...props }: LocaleFxPageProps & { note?: React.ReactNode; noteMore?: React.ReactNode; yearly?: { href: string; label: string } | null }) {
   return (
     <LocaleFxPage
       {...props}
-      text={numberLocale === "es-MX" ? ES_MX_FX : ES_FX}
+      text={esFxTextFor(props.base, props.target)}
       warning={
         <>
           <p>

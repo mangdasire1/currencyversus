@@ -13,7 +13,7 @@ import { signedPercent } from "./chart.ts"
 import type { ChartPeriod, ChartSampling } from "./history.ts"
 import type { TwoDatesPoint } from "./pilot-format.ts"
 import type { LinkDates, EarlyDates } from "./share-state.ts"
-import { ES_FORMAT, esDateLong, esMonthYear } from "./format-es.ts"
+import { ES_FORMAT, ES_MX_FORMAT, esPairFormat, esDateLong, esMonthYear } from "./format-es.ts"
 import type { LocaleFormat } from "./locale-format.ts"
 
 // Saved values on screen because a check for newer data failed.
@@ -90,6 +90,11 @@ export function esUsedDayNote(requested: string, used: string | null): string | 
 export const esTwoDatesSentence = ES.twoDatesSentence
 export const esChartAriaLabel = ES.chartAriaLabel
 export const esRateLabel = ES.rateLabel
+// "1 USD = 19.989 MXN", "1 EUR = 1,0704 USD": the pair's format (task D2-5),
+// where pairs of both formats share a page (/es/)
+const ES_MX = esPilotText(ES_MX_FORMAT)
+export const esPairRateLabel = (base: string, target: string, rate: number): string =>
+  (esPairFormat(base, target) === ES_MX_FORMAT ? ES_MX : ES).rateLabel(base, target, rate)
 
 // Same cases as sharedLinkNote (share-state.ts).
 const SHARE_FIELD_ES: Record<string, string> = { amount: "cantidad", period: "periodo", from: "primera fecha", to: "segunda fecha" }

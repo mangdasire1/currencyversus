@@ -129,7 +129,8 @@ test("D1-2 the Mexico page writes 1,234.56 everywhere; the other Spanish pages 1
   // the review packet says so; the old note of a single Spanish format is gone
   const packet = read("..", "docs", "review", "es.md")
   assert.match(packet, /dolar-peso-mexicano[^\n]*1,234\.56/)
-  assert.match(read("app", "(es)", "es", "dolar-peso-mexicano", "page.tsx"), /numberLocale="es-MX"/)
+  // the pair decides, not the page (task D2-5: ui-es.test.ts)
+  assert.match(read("components", "es", "EsFxPage.tsx"), /text=\{esFxTextFor\(props\.base, props\.target\)\}/)
 })
 
 test("D1-2 French: Swiss 1'000.50 is refused with the page's writing; 1'000,50 is read", () => {

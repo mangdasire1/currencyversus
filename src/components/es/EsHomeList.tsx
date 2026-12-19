@@ -5,7 +5,7 @@ import { useConversion, useConversionInputs } from "@/hooks/useConversion"
 import { computeConversion } from "@/lib/conversion"
 import { formatSignificant, valueOfWeight } from "@/lib/metal-units"
 import { esMoney, esDateShort, esUtcTime } from "@/lib/format-es"
-import { esRateLabel } from "@/lib/pilot-format-es"
+import { esPairRateLabel } from "@/lib/pilot-format-es"
 import type { ExchangeRate } from "@/lib/types"
 import { PV, MONO } from "@/components/pilot/palette"
 import { EsStaleNote } from "./EsStaleNote"
@@ -37,8 +37,10 @@ function Card({ href, name, value }: { href: string; name: string; value: string
 }
 
 // The values on the Spanish home (/es/): each is the figure its own page shows,
-// from the same hooks and caches (build-time data in the static HTML, then the
-// browser's check for newer data), so a list value and its page cannot differ.
+// in its pair's number format ("1 USD = 19.989 MXN" next to "1 EUR = 1,0704
+// USD", task D2-5), from the same hooks and caches (build-time data in the
+// static HTML, then the browser's check for newer data), so a list value and
+// its page cannot differ.
 export function EsHomeList({ eurUsd, usdMxn, gold }: EsHomeListProps) {
   const eur = useConversion("EUR", "USD", { initialFx: seed("EUR", "USD", eurUsd) })
   const mxn = useConversion("USD", "MXN", { initialFx: seed("USD", "MXN", usdMxn) })
@@ -55,8 +57,8 @@ export function EsHomeList({ eurUsd, usdMxn, gold }: EsHomeListProps) {
       <section id="divisas" aria-labelledby="divisas-titulo" className="scroll-mt-4 flex flex-col gap-3">
         <h2 id="divisas-titulo" className="text-lg font-semibold">Divisas</h2>
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Card href="/es/euro-dolar/" name="Euro/dólar" value={eur.rate !== null ? esRateLabel("EUR", "USD", eur.rate) : "—"} />
-          <Card href="/es/dolar-peso-mexicano/" name="Dólar/peso mexicano" value={mxn.rate !== null ? esRateLabel("USD", "MXN", mxn.rate) : "—"} />
+          <Card href="/es/euro-dolar/" name="Euro/dólar" value={eur.rate !== null ? esPairRateLabel("EUR", "USD", eur.rate) : "—"} />
+          <Card href="/es/dolar-peso-mexicano/" name="Dólar/peso mexicano" value={mxn.rate !== null ? esPairRateLabel("USD", "MXN", mxn.rate) : "—"} />
         </ul>
         <p className="text-sm" style={{ color: PV.dim }}>
           {eurDay === mxnDay
