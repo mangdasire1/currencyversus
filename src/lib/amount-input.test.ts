@@ -142,7 +142,7 @@ test("D1-2 French: Swiss 1'000.50 is refused with the page's writing; 1'000,50 i
 })
 
 test("D1-2 a shared link: written the English way, kept canonical, shown in the page's format without a question", () => {
-  const D = { period: "10y", from: "2016-12-18", periods: ["10y"], today: "2026-12-19" }
+  const D = { period: "10y", from: "2016-12-18", periods: ["10y"], today: "2026-12-19", earliest: "1999-01-04" }
   assert.equal(readShareState("?amount=1,000", D).state.amount, "1000")
   assert.equal(readShareState("?amount=1.000", D).state.amount, "1")
   assert.equal(readShareState("?amount=2500.50", D).state.amount, "2500.5")

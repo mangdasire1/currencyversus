@@ -10,7 +10,7 @@ import { readShareState, shareQuery, shareFieldCount, SHARE_DEFAULT_AMOUNT } fro
 import type { LinkDates } from "@/lib/share-state"
 import { groupedEnglish } from "@/lib/amount-input"
 import { DEFAULT_CHART_PERIOD } from "@/lib/history"
-import type { BuildPairData } from "@/lib/pair-view"
+import type { PairPageData } from "@/lib/pair-view"
 import type { ExchangeRate } from "@/lib/types"
 import type { FxPageText } from "@/lib/ui-text"
 import { PairChart } from "./PairChart"
@@ -23,7 +23,7 @@ export interface LocaleFxPageProps {
   path: string // "/tr/dolar-tl/"
   base: string
   target: string
-  data: BuildPairData // build-time series view and rate (build-data.ts getBuildTimePairData)
+  data: PairPageData // build-time series view, rate and first day (build-data.ts getBuildTimePairData)
   builtAt: string
 }
 
@@ -76,7 +76,9 @@ export function LocaleFxPage({
   const thenDate = thenChoice ?? defaultThenDate
   const [secondDate, setSecondDate] = useState<string | null>(null)
   const [twoDatesAmount, setTwoDatesAmount] = useState(SHARE_DEFAULT_AMOUNT)
-  const shareDefaults = { period: DEFAULT_CHART_PERIOD, from: defaultThenDate, periods: (chart ?? []).map((p) => p.key) }
+  const shareDefaults = { period: DEFAULT_CHART_PERIOD, from: defaultThenDate, periods: (chart ?? []).map((p) => p.key), earliest: data.firstDay }
+  // a TRY pair has no date before the new lira (task D1-4)
+  const lira = base === "TRY" || target === "TRY"
   const [addressRead, setAddressRead] = useState(false)
   const [sharedNote, setSharedNote] = useState<string | null>(null)
   const [linkDates, setLinkDates] = useState<LinkDates | null>(null)
@@ -91,7 +93,7 @@ export function LocaleFxPage({
       if (shared.dates.from) setThenDate(shared.state.from)
       if (shared.dates.to) setSecondDate(shared.state.to)
       setLinkDates(shared.dates)
-      setSharedNote(t.sharedLinkNote(shared.dates, shared.ignored, shareFieldCount(window.location.search)))
+      setSharedNote(t.sharedLinkNote(shared.dates, shared.ignored, shareFieldCount(window.location.search), shared.early.length ? { fields: shared.early, firstDay: data.firstDay, lira } : null))
     }
     setAddressRead(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read the address once per page
@@ -191,6 +193,8 @@ export function LocaleFxPage({
         sharePath={path + query}
         sharedNote={sharedNote}
         linkDates={linkDates}
+        earliest={data.firstDay}
+        earliestNote={lira ? t.twoDates.liraData : null}
         currentRate={rate}
         currentDate={fxDate}
         builtAt={builtAt}

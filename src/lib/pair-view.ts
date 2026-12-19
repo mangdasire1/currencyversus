@@ -91,6 +91,12 @@ export interface BuildPairData extends SeriesView {
   rate: HistoricalPoint | null
 }
 
+// What a pair page receives at build time: the series view and rate, and the
+// pair's first publication day (yearly.ts pairFirstDay, task D1-4).
+export interface PairPageData extends BuildPairData {
+  firstDay: string
+}
+
 export function buildPairData(series: readonly HistoricalPoint[] | null, latest: HistoricalPoint | null): BuildPairData {
   const view = series && series.length > 0 ? seriesView(series, latest) : { asOf: null, now: null, chart: null, rows: null, lag: null }
   return { ...view, rate: latest ?? view.now }

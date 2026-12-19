@@ -15,7 +15,7 @@ import { readAmount, amountInputText, groupedEnglish } from "./amount-input.ts"
 import { frAmountErrorMessage } from "./amount-fr.ts"
 import {
   FR_PERIOD_SHORT, frObservationSentence, frUsedDayNote, frChartAriaLabel, frTwoDatesSentence,
-  frRateLabel, frSharedLinkNote, FR_SAVED_DATA,
+  frRateLabel, frSharedLinkNote, FR_LIRA_DATA, FR_SAVED_DATA,
 } from "./pilot-format-fr.ts"
 import { frHistoryTableText } from "./history-table-fr.ts"
 import type { AmountReadText, ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
@@ -82,6 +82,7 @@ export const FR_TWO_DATES: TwoDatesText = {
   linkCopiedToday: "Lien copié. Il ne contient pas de dates : il s’ouvrira avec les dates par défaut de la page, qui changent avec la date du jour.",
   linkCopiedFixed: "Lien copié. Les deux dates sont fixées dans le lien.",
   defaultDate: "Par défaut (change avec la date du jour)",
+  liraData: FR_LIRA_DATA,
   shareFailed: "Impossible de copier ; le lien figure dans la barre d’adresse.",
   notAReturn: "Cette comparaison porte sur les cours de change de deux dates. Ce n’est pas un rendement d’investissement : elle ne tient compte ni de l’inflation, ni des intérêts, ni d’aucun frais.",
 }

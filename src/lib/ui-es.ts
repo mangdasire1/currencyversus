@@ -13,7 +13,7 @@ import type { LocaleFormat } from "./locale-format.ts"
 import { readAmount, amountInputText, groupedEnglish } from "./amount-input.ts"
 import type { AmountStyle } from "./amount-input.ts"
 import { esAmountErrorMessage, esMxAmountErrorMessage } from "./amount-es.ts"
-import { ES_PERIOD_SHORT, esPilotText, esUsedDayNote, esSharedLinkNote, ES_SAVED_DATA } from "./pilot-format-es.ts"
+import { ES_PERIOD_SHORT, esPilotText, esUsedDayNote, esSharedLinkNote, ES_LIRA_DATA, ES_SAVED_DATA } from "./pilot-format-es.ts"
 import { esHistoryTableText } from "./history-table-es.ts"
 import type { AmountReadText, ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
 
@@ -96,6 +96,7 @@ function twoDatesText(n: EsNumbers): TwoDatesText {
     linkCopiedToday: "Enlace copiado. No lleva fechas: se abrirá con las fechas predeterminadas de la página, que cambian con la fecha de hoy.",
     linkCopiedFixed: "Enlace copiado. Las dos fechas quedan fijas en el enlace.",
     defaultDate: "Predeterminada (cambia con la fecha de hoy)",
+    liraData: ES_LIRA_DATA,
     shareFailed: "No se pudo copiar; el enlace está en la barra de direcciones.",
     notAReturn: "Esto compara los tipos de cambio de dos fechas. No es una rentabilidad de inversión: no tiene en cuenta la inflación, los intereses ni ningún coste.",
   }

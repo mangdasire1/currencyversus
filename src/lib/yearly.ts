@@ -25,6 +25,24 @@ export const SPAN_WARN_BYTES = 1.5 * 1024 * 1024
 // TRY rate starts with the new lira, on 3 January 2005.
 export const CURRENCY_FIRST_DAY: Record<string, string> = { TRY: "2005-01-03" }
 
+// The first day a pair may be asked for before looking at the data: the
+// later of its two currencies' first ECB days (ECB_FIRST_DAY for most).
+export function pairFloor(base: string, target: string): string {
+  return [ECB_FIRST_DAY, CURRENCY_FIRST_DAY[base] ?? "", CURRENCY_FIRST_DAY[target] ?? ""].sort().at(-1)!
+}
+
+// A pair's first publication day in the full series (task D1-4): the first
+// day both legs have a rate, never before pairFloor — 2005-01-03 for every
+// TRY pair (the same rule as the by-year pages), 2000-01-13 for BRL pairs.
+// The two-dates tool and a share link accept nothing earlier. null: no day.
+export function pairFirstDay(euro: DailyEuroRates, base: string, target: string): string | null {
+  const floor = pairFloor(base, target)
+  for (const date of Object.keys(euro).sort()) {
+    if (date >= floor && crossRate(euro[date], base, target) !== null) return date
+  }
+  return null
+}
+
 export interface SpanRange {
   start: string
   end: string
@@ -122,7 +140,7 @@ export function yearlyRows(euro: DailyEuroRates, base: string, target: string, t
     if (!yearFirst.has(y)) yearFirst.set(y, d)
   }
   const byYear = new Map<number, { date: string; rate: number; sig: number }[]>()
-  const from = [CURRENCY_FIRST_DAY[base], CURRENCY_FIRST_DAY[target]].filter(Boolean).sort().at(-1) ?? ""
+  const from = pairFloor(base, target)
   for (const date of dates) {
     if (date < from) continue
     const day = euro[date]

@@ -13,7 +13,6 @@ import type { ParsedAmount, TwoDatesText } from "@/lib/ui-text"
 import { AmountReadout } from "./AmountRead"
 import { PV, MONO, SANS } from "./palette"
 
-const EARLIEST = "1999-01-04" // first ECB reference rate
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
 interface TwoDatesToolProps {
@@ -39,6 +38,10 @@ interface TwoDatesToolProps {
   // the dates that link fixed (null: not opened from a link); an end it did
   // not fix is labelled as the page's default (task D1-3)
   linkDates: LinkDates | null
+  // the pair's first publication day (task D1-4): 2005-01-03 for TRY pairs,
+  // 2000-01-13 for BRL pairs; no date before it can be chosen
+  earliest: string
+  earliestNote: string | null // why, for TRY pairs (the new lira)
   currentRate: number | null
   currentDate: string | null // ECB date of the current rate
   builtAt: string // ISO; server and first client render use it as "today"
@@ -97,6 +100,8 @@ export function TwoDatesTool({
   sharePath,
   sharedNote,
   linkDates,
+  earliest,
+  earliestNote,
   currentRate,
   currentDate,
   builtAt,
@@ -110,7 +115,7 @@ export function TwoDatesTool({
   // the inputs' max); the real date is set after mount.
   const [today, setToday] = useState(builtAt.slice(0, 10))
   useEffect(() => setToday(new Date().toISOString().slice(0, 10)), [])
-  const inRange = (d: string) => ISO.test(d) && d >= EARLIEST && d <= today
+  const inRange = (d: string) => ISO.test(d) && d >= earliest && d <= today
   const dateValid = inRange(date)
   const secondValid = secondDate === null || inRange(secondDate)
 
@@ -221,7 +226,7 @@ export function TwoDatesTool({
           <input
             id={`${id}-date`}
             type="date"
-            min={EARLIEST}
+            min={earliest}
             max={today}
             value={date}
             onChange={(e) => onDateChange(e.target.value)}
@@ -232,7 +237,8 @@ export function TwoDatesTool({
           />
           {!dateValid ? (
             <p id={`${id}-date-error`} role="alert" className="text-xs" style={{ color: PV.up }}>
-              {t ? t.range(EARLIEST, today) : <>Choose a date between {EARLIEST} and {today}.</>}
+              {t ? t.range(earliest, today) : <>Choose a date between {earliest} and {today}.</>}
+              {earliestNote && ISO.test(date) && date < earliest && <> {earliestNote}</>}
             </p>
           ) : firstIsLinkDefault && (
             <p id={`${id}-date-default`} className="text-xs" style={{ color: PV.dim }}>{defaultLabel}</p>
@@ -245,7 +251,7 @@ export function TwoDatesTool({
           <input
             id={`${id}-date2`}
             type="date"
-            min={EARLIEST}
+            min={earliest}
             max={today}
             value={secondDate ?? today}
             onChange={(e) => onSecondDateChange(e.target.value === today ? null : e.target.value)}
@@ -256,7 +262,8 @@ export function TwoDatesTool({
           />
           {!secondValid ? (
             <p id={`${id}-date2-error`} role="alert" className="text-xs" style={{ color: PV.up }}>
-              {t ? t.range(EARLIEST, today) : <>Choose a date between {EARLIEST} and {today}.</>}
+              {t ? t.range(earliest, today) : <>Choose a date between {earliest} and {today}.</>}
+              {earliestNote && secondDate !== null && ISO.test(secondDate) && secondDate < earliest && <> {earliestNote}</>}
             </p>
           ) : (
             <p id={`${id}-date2-hint`} className="text-xs" style={{ color: PV.dim }}>

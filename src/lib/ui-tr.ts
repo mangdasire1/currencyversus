@@ -10,7 +10,7 @@ import { trAmountErrorMessage } from "./amount-tr.ts"
 import { readAmount, amountInputText, groupedEnglish } from "./amount-input.ts"
 import {
   trCurrencyName, TR_PERIOD_SHORT, trObservationSentence, trUsedDayNote, trChartAriaLabel, trTwoDatesSentence,
-  trRateLabel, trSharedLinkNote, TR_SAVED_DATA,
+  trRateLabel, trSharedLinkNote, TR_LIRA_DATA, TR_SAVED_DATA,
 } from "./pilot-format-tr.ts"
 import { trHistoryTableText } from "./history-table-tr.ts"
 import type { AmountReadText, ChartText, DirectionText, FxPageText, MetalConverterText, ParsedAmount, TwoDatesText } from "./ui-text.ts"
@@ -78,6 +78,7 @@ export const TR_TWO_DATES: TwoDatesText = {
   linkCopiedToday: "Bağlantı kopyalandı. Bağlantı tarih taşımıyor: sayfanın varsayılan tarihleriyle açılır; bunlar bugüne göre değişir.",
   linkCopiedFixed: "Bağlantı kopyalandı. İki tarih de bağlantıda sabit.",
   defaultDate: "Varsayılan (bugüne göre değişir)",
+  liraData: TR_LIRA_DATA,
   shareFailed: "Kopyalanamadı; bağlantı adres çubuğunda.",
   notAReturn: "Bu, iki tarihteki döviz kurlarını karşılaştırır. Bir yatırım getirisi değildir: enflasyonu, kazanılan faizi ve hiçbir masrafı hesaba katmaz.",
 }

@@ -9,7 +9,7 @@ import { pairSignificantDigits } from "./ecb.ts"
 import { signedPercent } from "./chart.ts"
 import type { ChartPeriod, ChartSampling } from "./history.ts"
 import type { TwoDatesPoint } from "./pilot-format.ts"
-import type { LinkDates } from "./share-state.ts"
+import type { LinkDates, EarlyDates } from "./share-state.ts"
 import { trNumber, trMoney, trPercent, trDateLong, trMonthYear } from "./format-tr.ts"
 
 // Saved values on screen because a check for newer data failed: the Turkish
@@ -79,8 +79,11 @@ export function trRateLabel(base: string, target: string, rate: number): string 
 
 // Same cases as sharedLinkNote (share-state.ts).
 const SHARE_FIELD_TR: Record<string, string> = { amount: "tutar", period: "dönem", from: "birinci tarih", to: "ikinci tarih" }
-export function trSharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number): string {
-  if (present > 0 && ignored.length === present) return "Bu bağlantının ayarları geçerli değildi; sayfa varsayılan ayarlarıyla açıldı."
+// Why a Turkish lira date before 2005 is not offered (task D1-4).
+export const TR_LIRA_DATA = "Türk lirası verisi 1 Ocak 2005 para birimi değişiminden sonrasını kapsar."
+export function trSharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number, early: EarlyDates | null = null): string {
+  const before = early && early.fields.length ? ` ${early.lira ? TR_LIRA_DATA : `Bu çiftin verisi ${trDateLong(early.firstDay)} tarihinde başlar.`} Bağlantıdaki daha eski tarih kullanılmadı.` : ""
+  if (present > 0 && ignored.length + (early?.fields.length ?? 0) === present) return "Bu bağlantının ayarları geçerli değildi; sayfa varsayılan ayarlarıyla açıldı." + before
   const base =
     dates.from && dates.to
       ? "Paylaşılan bir bağlantıdan açıldı: iki tarih de sabit; iki değer de o günlerin ECB referans kurlarıdır ve değişmez."
@@ -89,5 +92,5 @@ export function trSharedLinkNote(dates: LinkDates, ignored: readonly string[], p
         : dates.to
           ? "Paylaşılan bir bağlantıdan açıldı. Bağlantı birinci tarihi sabitlemiyor: birinci tarih sayfanın varsayılanıdır ve bugüne göre değişir; bu yüzden birinci değer gönderenin gördüğünden farklı olabilir."
           : "Paylaşılan bir bağlantıdan açıldı; bağlantıda tarih yok: iki tarih de sayfanın varsayılanıdır ve bugüne göre değişir; bu yüzden değerler gönderenin gördüğünden farklı olabilir."
-  return ignored.length ? `${base} Bağlantının geçerli olmayan kısımları yok sayıldı (${ignored.map((f) => SHARE_FIELD_TR[f] ?? f).join(", ")}).` : base
+  return (ignored.length ? `${base} Bağlantının geçerli olmayan kısımları yok sayıldı (${ignored.map((f) => SHARE_FIELD_TR[f] ?? f).join(", ")}).` : base) + before
 }

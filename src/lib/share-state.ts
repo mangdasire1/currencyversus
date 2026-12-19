@@ -23,12 +23,13 @@
 //   2026-11-21); its docs say nothing about fragments. The page itself sends
 //   the amount nowhere.
 // - Anything invalid is ignored, never guessed: a bad amount, an unknown
-//   period, a date outside 1999-01-04 … today.
+//   period, a date outside the pair's first publication day … today. A real
+//   date before that first day (2005-01-03 for TRY pairs, task D1-4) is
+//   reported apart, so the page can say why it was not used.
 
 import { parseAmount } from "./amount.ts"
 
 export const SHARE_DEFAULT_AMOUNT = "100"
-export const EARLIEST_RATE_DATE = "1999-01-04"
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
 export interface ShareState {
@@ -43,6 +44,14 @@ export interface ShareDefaults {
   from: string
   periods: readonly string[] // valid period keys
   today: string // YYYY-MM-DD
+  earliest: string // the pair's first publication day (yearly.ts pairFirstDay)
+}
+
+// A link's dates from before the pair's data, and what to say about them.
+export interface EarlyDates {
+  fields: readonly string[] // "from", "to"
+  firstDay: string
+  lira: boolean // a TRY pair: its data begins with the new lira, 1 January 2005
 }
 
 // Which dates a link fixed (valid and present). Both, or the opened page
@@ -57,16 +66,23 @@ const isCalendarDay = (d: string) => {
   const t = Date.parse(`${d}T00:00:00Z`)
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d
 }
-const validDate = (d: string, today: string) => ISO.test(d) && isCalendarDay(d) && d >= EARLIEST_RATE_DATE && d <= today
+const realDay = (d: string, today: string) => ISO.test(d) && isCalendarDay(d) && d <= today
 
 // Reads what the address asks for. Returns only the valid fields; `found`
 // says whether the address carried any share field at all, `ignored` which
 // of them were not valid.
-export function readShareState(search: string, d: ShareDefaults): { state: ShareState; found: boolean; ignored: string[]; dates: LinkDates } {
+export function readShareState(search: string, d: ShareDefaults): { state: ShareState; found: boolean; ignored: string[]; dates: LinkDates; early: string[] } {
   const q = new URLSearchParams(search)
   const state: ShareState = { amount: SHARE_DEFAULT_AMOUNT, period: d.period, from: d.from, to: null }
   const ignored: string[] = []
   const dates: LinkDates = { from: false, to: false }
+  const early: string[] = []
+  const date = (field: "from" | "to", value: string) => {
+    if (!realDay(value, d.today)) ignored.push(field)
+    else if (value < d.earliest) early.push(field)
+    else return true
+    return false
+  }
   let found = false
   const amount = q.get("amount")
   if (amount !== null) {
@@ -87,21 +103,21 @@ export function readShareState(search: string, d: ShareDefaults): { state: Share
   const from = q.get("from")
   if (from !== null) {
     found = true
-    if (validDate(from, d.today)) {
+    if (date("from", from)) {
       state.from = from
       dates.from = true
-    } else ignored.push("from")
+    }
   }
   const to = q.get("to")
   if (to !== null) {
     found = true
     // kept as the date it is, even when it is today: the link fixed it
-    if (validDate(to, d.today)) {
+    if (date("to", to)) {
       state.to = to
       dates.to = true
-    } else ignored.push("to")
+    }
   }
-  return { state, found, ignored, dates }
+  return { state, found, ignored, dates, early }
 }
 
 // The query string for a state ("" when everything is at its default).
@@ -119,6 +135,11 @@ export function shareQuery(s: ShareState, d: Pick<ShareDefaults, "period" | "fro
   return text ? `?${text}` : ""
 }
 
+// Why a TRY pair has no date before 2005-01-03 (task D1-4): the ECB's TRY
+// rate starts with the new lira; the provider's older "TRY" is the old lira
+// divided by 1,000,000 (yearly.ts CURRENCY_FIRST_DAY).
+export const EN_LIRA_DATA = "Turkish lira data covers the period after the currency change of 1 January 2005."
+
 // Whether a share query fixes both dates (what "Link copied" may promise).
 export const shareFixesDates = (query: string) => {
   const q = new URLSearchParams(query)
@@ -129,8 +150,11 @@ export const shareFixesDates = (query: string) => {
 // when the link fixed both dates; otherwise which end is the page's default,
 // and whether any part of the link was ignored. Only what was applied is
 // claimed.
-export function sharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number): string {
-  if (present > 0 && ignored.length === present) return "This link's settings were not valid, so the page shows its defaults."
+export function sharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number, early: EarlyDates | null = null): string {
+  const before = early && early.fields.length
+    ? ` ${early.lira ? EN_LIRA_DATA : `This pair's data starts on ${early.firstDay}.`} The link's earlier date was not used.`
+    : ""
+  if (present > 0 && ignored.length + (early?.fields.length ?? 0) === present) return `This link's settings were not valid, so the page shows its defaults.${before}`
   const base =
     dates.from && dates.to
       ? "Opened from a shared link: both dates are fixed, so both values are the ECB reference rates of those days and do not change."
@@ -139,7 +163,7 @@ export function sharedLinkNote(dates: LinkDates, ignored: readonly string[], pre
         : dates.to
           ? "Opened from a shared link. The link does not fix the first date: it is the page's default, which moves with today, so the first value can differ from what the sender saw."
           : "Opened from a shared link without dates: both dates are the page's defaults, which move with today, so the values can differ from what the sender saw."
-  return ignored.length ? `${base} Parts of the link that were not valid were ignored (${ignored.join(", ")}).` : base
+  return (ignored.length ? `${base} Parts of the link that were not valid were ignored (${ignored.join(", ")}).` : base) + before
 }
 
 // Number of share fields an address carries (valid or not).

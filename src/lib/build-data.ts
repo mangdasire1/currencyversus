@@ -6,9 +6,9 @@ import { METAL_API_BASE } from "./metals"
 import type { MetalCode } from "./metals"
 import { parseGoldApiPrice } from "./gold-api"
 import { eurSymbols, crossRate, crossSeries } from "./ecb"
-import { loadFullEuroSeries, yearlyRows } from "./yearly"
+import { loadFullEuroSeries, yearlyRows, pairFirstDay } from "./yearly"
 import { buildPairData } from "./pair-view"
-import type { BuildPairData } from "./pair-view"
+import type { PairPageData } from "./pair-view"
 import type { DailyEuroRates, YearRow } from "./yearly"
 
 const BASE_URL = "https://api.frankfurter.dev/v1"
@@ -171,16 +171,16 @@ function baseSeries(base: string, today: Date): Promise<DailyRates | null> {
 // rate added when no publication day is missing in between, and every period
 // counted back from the series' last day (src/lib/pair-view.ts). The chart,
 // the table and the converter of the static HTML all show that one day.
-const pairDataMemo = new Map<string, Promise<BuildPairData>>()
+const pairDataMemo = new Map<string, Promise<PairPageData>>()
 
-export function getBuildTimePairData(base: string, target: string): Promise<BuildPairData> {
+export function getBuildTimePairData(base: string, target: string): Promise<PairPageData> {
   const today = new Date()
   const key = `${base}_${target}_${today.toISOString().slice(0, 10)}`
   let p = pairDataMemo.get(key)
   if (!p) {
-    p = Promise.all([baseSeries(base, today), getInitialRateData(base, target)]).then(([rates, latest]) => {
+    p = Promise.all([baseSeries(base, today), getInitialRateData(base, target), getBuildTimeFirstDay(base, target)]).then(([rates, latest, firstDay]) => {
       const series = rates ? seriesForTarget(rates, target) : null
-      return buildPairData(series, latest ? { date: latest.date, rate: latest.rate } : null)
+      return { ...buildPairData(series, latest ? { date: latest.date, rate: latest.rate } : null), firstDay }
     })
     pairDataMemo.set(key, p)
   }
@@ -215,6 +215,14 @@ function fullEuroSeries(): Promise<DailyEuroRates> {
     throw err
   })
   return fullSeriesMemo
+}
+
+// A pair's first publication day, from the same full series (task D1-4). No
+// day at all throws: the build stops rather than publish an open date range.
+export async function getBuildTimeFirstDay(base: string, target: string): Promise<string> {
+  const day = pairFirstDay(await fullEuroSeries(), base, target)
+  if (!day) throw new Error(`[build-data] first day: no ECB rates for ${base}/${target}`)
+  return day
 }
 
 export async function getBuildTimeYearly(base: string, target: string): Promise<YearRow[]> {

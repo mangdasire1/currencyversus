@@ -12,7 +12,7 @@ import { pairSignificantDigits } from "./ecb.ts"
 import { signedPercent } from "./chart.ts"
 import type { ChartPeriod, ChartSampling } from "./history.ts"
 import type { TwoDatesPoint } from "./pilot-format.ts"
-import type { LinkDates } from "./share-state.ts"
+import type { LinkDates, EarlyDates } from "./share-state.ts"
 import { ES_FORMAT, esDateLong, esMonthYear } from "./format-es.ts"
 import type { LocaleFormat } from "./locale-format.ts"
 
@@ -93,8 +93,11 @@ export const esRateLabel = ES.rateLabel
 
 // Same cases as sharedLinkNote (share-state.ts).
 const SHARE_FIELD_ES: Record<string, string> = { amount: "cantidad", period: "periodo", from: "primera fecha", to: "segunda fecha" }
-export function esSharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number): string {
-  if (present > 0 && ignored.length === present) return "Los ajustes de este enlace no eran válidos; la página se abrió con sus ajustes predeterminados."
+// Why a Turkish lira date before 2005 is not offered (task D1-4).
+export const ES_LIRA_DATA = "Los datos de la lira turca cubren el periodo posterior al cambio de moneda del 1 de enero de 2005."
+export function esSharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number, early: EarlyDates | null = null): string {
+  const before = early && early.fields.length ? ` ${early.lira ? ES_LIRA_DATA : `Los datos de este par empiezan el ${esDateLong(early.firstDay)}.`} No se usó la fecha anterior del enlace.` : ""
+  if (present > 0 && ignored.length + (early?.fields.length ?? 0) === present) return "Los ajustes de este enlace no eran válidos; la página se abrió con sus ajustes predeterminados." + before
   const base =
     dates.from && dates.to
       ? "Abierto desde un enlace compartido: las dos fechas son fijas; los dos valores son los tipos de referencia del BCE de esos días y no cambian."
@@ -103,5 +106,5 @@ export function esSharedLinkNote(dates: LinkDates, ignored: readonly string[], p
         : dates.to
           ? "Abierto desde un enlace compartido. El enlace no fija la primera fecha: es la predeterminada de la página y cambia con la fecha de hoy, así que el primer valor puede diferir del que vio quien lo envió."
           : "Abierto desde un enlace compartido sin fechas: las dos fechas son las predeterminadas de la página y cambian con la fecha de hoy, así que los valores pueden diferir de los que vio quien lo envió."
-  return ignored.length ? `${base} Se ignoraron las partes no válidas del enlace (${ignored.map((f) => SHARE_FIELD_ES[f] ?? f).join(", ")}).` : base
+  return (ignored.length ? `${base} Se ignoraron las partes no válidas del enlace (${ignored.map((f) => SHARE_FIELD_ES[f] ?? f).join(", ")}).` : base) + before
 }

@@ -23,8 +23,8 @@ const read = (...p: string[]) => fs.readFileSync(path.join(SRC, ...p), "utf8")
 const PERIODS = ["1m", "3m", "6m", "1y", "3y", "5y", "10y"]
 
 // Two builds a week apart: the default first date (ten years back) moves.
-const BUILD_A = { period: "10y", from: "2016-12-19", periods: PERIODS, today: "2026-12-18", latest: "2026-12-18" }
-const BUILD_B = { period: "10y", from: "2016-12-27", periods: PERIODS, today: "2026-12-26", latest: "2026-12-24" }
+const BUILD_A = { period: "10y", from: "2016-12-19", periods: PERIODS, today: "2026-12-18", latest: "2026-12-18", earliest: "2005-01-03" }
+const BUILD_B = { period: "10y", from: "2016-12-27", periods: PERIODS, today: "2026-12-26", latest: "2026-12-24", earliest: "2005-01-03" }
 
 // A stand-in for the rate on a requested day: the last publication day on
 // or before it (weekends fall back to Friday). Enough to compare results.

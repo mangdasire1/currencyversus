@@ -18,14 +18,14 @@ import { funFactCards } from "@/lib/editorial-sections"
 import { pairTitle } from "@/lib/pilot-format"
 import { pairPath } from "@/lib/routes"
 import type { LanguageLink } from "@/lib/i18n-pages"
-import { readShareState, shareQuery, sharedLinkNote, shareFieldCount, SHARE_DEFAULT_AMOUNT } from "@/lib/share-state"
+import { readShareState, shareQuery, sharedLinkNote, shareFieldCount, SHARE_DEFAULT_AMOUNT, EN_LIRA_DATA } from "@/lib/share-state"
 import type { LinkDates } from "@/lib/share-state"
 import { pairRelatedLinks } from "@/lib/related"
 import { RelatedLinks, MethodFooterLink } from "@/components/RelatedLinks"
 import { ShareImageLink } from "@/components/ShareImageLink"
 import type { ShareImageDownload } from "@/components/ShareImageLink"
 import { DEFAULT_CHART_PERIOD } from "@/lib/history"
-import type { BuildPairData } from "@/lib/pair-view"
+import type { PairPageData } from "@/lib/pair-view"
 import type { ExchangeRate } from "@/lib/types"
 import { PilotConverter } from "@/components/pilot/PilotConverter"
 import { ProvenanceBadge } from "@/components/pilot/ProvenanceBadge"
@@ -37,7 +37,7 @@ import { PV, MONO, SANS } from "@/components/pilot/palette"
 interface PilotPairPageClientProps {
   base: string
   target: string
-  data: BuildPairData // build-time series view and rate (build-data.ts getBuildTimePairData)
+  data: PairPageData // build-time series view, rate and first day (build-data.ts getBuildTimePairData)
   builtAt: string
   shareImage: ShareImageDownload
   // links to this page in other languages, from the server (i18n-pages.ts)
@@ -97,7 +97,9 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
   // After mount, once: a shared link's address (src/lib/share-state.ts) wins
   // over a view carried from the reverse pair. The server HTML always shows
   // the defaults.
-  const shareDefaults = { period: DEFAULT_CHART_PERIOD, from: defaultThenDate, periods: (chart ?? []).map((p) => p.key) }
+  const shareDefaults = { period: DEFAULT_CHART_PERIOD, from: defaultThenDate, periods: (chart ?? []).map((p) => p.key), earliest: data.firstDay }
+  // a TRY pair has no date before the new lira (task D1-4)
+  const lira = base === "TRY" || target === "TRY"
   const [addressRead, setAddressRead] = useState(false)
   const [sharedNote, setSharedNote] = useState<string | null>(null)
   const [linkDates, setLinkDates] = useState<LinkDates | null>(null)
@@ -112,7 +114,7 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
       if (shared.dates.from) setThenDate(shared.state.from)
       if (shared.dates.to) setSecondDate(shared.state.to)
       setLinkDates(shared.dates)
-      setSharedNote(sharedLinkNote(shared.dates, shared.ignored, shareFieldCount(window.location.search)))
+      setSharedNote(sharedLinkNote(shared.dates, shared.ignored, shareFieldCount(window.location.search), shared.early.length ? { fields: shared.early, firstDay: data.firstDay, lira } : null))
     } else if (carried) {
       if (chart?.some((p) => p.key === carried.period)) setPeriod(carried.period)
       if (/^\d{4}-\d{2}-\d{2}$/.test(carried.date)) setThenDate(carried.date)
@@ -204,6 +206,8 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
           sharePath={pairPath(base, target) + query}
           sharedNote={sharedNote}
           linkDates={linkDates}
+          earliest={data.firstDay}
+          earliestNote={lira ? EN_LIRA_DATA : null}
           currentRate={currentRate}
           currentDate={fxDate}
           builtAt={builtAt}

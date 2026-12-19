@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 import { readShareState, shareQuery, sharedLinkNote, shareFieldCount, SHARE_DEFAULT_AMOUNT } from "./share-state.ts"
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
-const D = { period: "10y", from: "2016-11-21", periods: ["1m", "3m", "6m", "1y", "3y", "5y", "10y"], today: "2026-11-21", latest: "2026-11-20" }
+const D = { period: "10y", from: "2016-11-21", periods: ["1m", "3m", "6m", "1y", "3y", "5y", "10y"], today: "2026-11-21", latest: "2026-11-20", earliest: "1999-01-04" }
 
 test("share link: defaults are left out; a changed view round-trips through the address", () => {
   const base = { amount: SHARE_DEFAULT_AMOUNT, period: "10y", from: "2016-11-21", to: null }
@@ -15,15 +15,16 @@ test("share link: defaults are left out; a changed view round-trips through the 
   const view = { amount: "2500.5", period: "1y", from: "2016-10-23", to: "2024-03-16" }
   const q = shareQuery(view, D)
   assert.equal(q, "?amount=2500.5&period=1y&from=2016-10-23&to=2024-03-16")
-  assert.deepEqual(readShareState(q, D), { state: view, found: true, ignored: [], dates: { from: true, to: true } })
+  assert.deepEqual(readShareState(q, D), { state: view, found: true, ignored: [], dates: { from: true, to: true }, early: [] })
   assert.equal(shareQuery({ ...base, to: null, amount: "50" }, D), "?amount=50") // both dates at their defaults: no dates
 })
 
 test("share link: invalid fields are ignored, never guessed; a plain address carries nothing", () => {
-  assert.deepEqual(readShareState("", D), { state: { amount: "100", period: "10y", from: "2016-11-21", to: null }, found: false, ignored: [], dates: { from: false, to: false } })
+  assert.deepEqual(readShareState("", D), { state: { amount: "100", period: "10y", from: "2016-11-21", to: null }, found: false, ignored: [], dates: { from: false, to: false }, early: [] })
   const bad = readShareState("?amount=-5&period=2w&from=1998-12-31&to=2030-01-01", D)
   assert.equal(bad.found, true)
-  assert.deepEqual(bad.ignored, ["amount", "period", "from", "to"])
+  assert.deepEqual(bad.ignored, ["amount", "period", "to"])
+  assert.deepEqual(bad.early, ["from"]) // a real day, before the first ECB rate: reported apart (task D1-4)
   assert.deepEqual(bad.state, { amount: "100", period: "10y", from: "2016-11-21", to: null })
   assert.deepEqual(readShareState("?from=2026-02-30", D).ignored, ["from"]) // not a real date
   assert.equal(readShareState("?to=2026-11-21", D).state.to, "2026-11-21") // a date the link fixed stays fixed, even today (task D1-3)

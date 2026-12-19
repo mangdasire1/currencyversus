@@ -13,7 +13,7 @@ import { pairSignificantDigits } from "./ecb.ts"
 import { signedPercent } from "./chart.ts"
 import type { ChartPeriod, ChartSampling } from "./history.ts"
 import type { TwoDatesPoint } from "./pilot-format.ts"
-import type { LinkDates } from "./share-state.ts"
+import type { LinkDates, EarlyDates } from "./share-state.ts"
 import { ptNumber, ptMoney, ptPercent, ptDateLong, ptMonthYear } from "./format-pt.ts"
 
 // Saved values on screen because a check for newer data failed.
@@ -82,8 +82,11 @@ export function ptRateLabel(base: string, target: string, rate: number): string 
 
 // Same cases as sharedLinkNote (share-state.ts).
 const SHARE_FIELD_PT: Record<string, string> = { amount: "valor", period: "período", from: "primeira data", to: "segunda data" }
-export function ptSharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number): string {
-  if (present > 0 && ignored.length === present) return "As configurações deste link não eram válidas; a página foi aberta com as configurações padrão."
+// Why a Turkish lira date before 2005 is not offered (task D1-4).
+export const PT_LIRA_DATA = "Os dados da lira turca cobrem o período posterior à troca de moeda de 1º de janeiro de 2005."
+export function ptSharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number, early: EarlyDates | null = null): string {
+  const before = early && early.fields.length ? ` ${early.lira ? PT_LIRA_DATA : `Os dados deste par começam em ${ptDateLong(early.firstDay)}.`} A data anterior do link não foi usada.` : ""
+  if (present > 0 && ignored.length + (early?.fields.length ?? 0) === present) return "As configurações deste link não eram válidas; a página foi aberta com as configurações padrão." + before
   const base =
     dates.from && dates.to
       ? "Aberto a partir de um link compartilhado: as duas datas são fixas; os dois valores são as taxas de referência do BCE desses dias e não mudam."
@@ -92,5 +95,5 @@ export function ptSharedLinkNote(dates: LinkDates, ignored: readonly string[], p
         : dates.to
           ? "Aberto a partir de um link compartilhado. O link não fixa a primeira data: ela é a padrão da página e muda com a data de hoje, então o primeiro valor pode ser diferente do que viu quem enviou o link."
           : "Aberto a partir de um link compartilhado sem datas: as duas datas são as padrão da página e mudam com a data de hoje, então os valores podem ser diferentes dos que viu quem enviou o link."
-  return ignored.length ? `${base} As partes inválidas do link foram ignoradas (${ignored.map((f) => SHARE_FIELD_PT[f] ?? f).join(", ")}).` : base
+  return (ignored.length ? `${base} As partes inválidas do link foram ignoradas (${ignored.map((f) => SHARE_FIELD_PT[f] ?? f).join(", ")}).` : base) + before
 }
