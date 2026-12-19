@@ -75,8 +75,8 @@ test("Turkish trail: Ana sayfa (/tr/) › the page, two real pages; BreadcrumbLi
 
 test("Turkish menu and logo stay inside the Turkish pages: Döviz, Altın, Yöntem", () => {
   assert.deepEqual(TR_NAV.map((n) => [n.label, n.href]), [["Döviz", "/tr/#doviz"], ["Altın", "/tr/#altin"], ["Yöntem", "/tr/yontem/"]])
-  assert.deepEqual(TR_HEADER, { nav: TR_NAV, home: "/tr/", navLabel: "Ana menü" })
-  assert.match(read("components", "Header.tsx"), /<Link href=\{home\} className/)
+  assert.deepEqual(TR_HEADER, { nav: TR_NAV, home: "/tr/", navLabel: "Ana menü", lang: "tr", languageLabel: "Dil", logoLabel: "CurrencyVersus ana sayfası" })
+  assert.match(read("components", "Header.tsx"), /<Link href=\{home\} aria-label=\{logoLabel\} className/)
   const list = read("components", "tr", "TrHomeList.tsx")
   for (const id of ["doviz", "altin"]) assert.ok(list.includes(`<section id="${id}"`), id)
 })

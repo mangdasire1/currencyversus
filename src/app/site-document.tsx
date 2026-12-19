@@ -2,6 +2,7 @@ import "./fonts/fonts.css";
 import "./globals.css";
 import { getWebApplicationSchema } from "@/lib/structured-data";
 import { CacheJanitor } from "@/components/CacheJanitor";
+import { LANGUAGE_MENU_SCRIPT } from "@/components/Header";
 import { spaceGrotesk, jetbrainsMono, dmSans } from "./site-fonts";
 
 // The <html> document every page is rendered in: the root layout's markup
@@ -36,6 +37,8 @@ export function SiteDocument({
       <body className="min-h-full antialiased">
         <CacheJanitor />
         {children}
+        {/* Escape and a click outside close the header's language button (task D2-1) */}
+        <script dangerouslySetInnerHTML={{ __html: LANGUAGE_MENU_SCRIPT }} />
       </body>
     </html>
   );

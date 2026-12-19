@@ -110,7 +110,7 @@ test("pages: six Portuguese pages paired with exact English equivalents, ASCII a
   assert.equal(PT_PAIRS.length, 6)
   assert.deepEqual(PT_HOME, { pt: "/pt/", en: "/" })
   assert.deepEqual(PT_NAV.map((n) => [n.label, n.href]), [["Moedas", "/pt/#moedas"], ["Ouro", "/pt/#ouro"], ["Método", "/pt/metodo/"]])
-  assert.deepEqual(PT_HEADER, { nav: PT_NAV, home: "/pt/", navLabel: "Menu principal" })
+  assert.deepEqual(PT_HEADER, { nav: PT_NAV, home: "/pt/", navLabel: "Menu principal", lang: "pt", languageLabel: "Idioma", logoLabel: "CurrencyVersus, página inicial" })
   assert.deepEqual(ptCrumbs("/pt/preco-do-ouro/"), [{ name: "Início", path: "/pt/" }, { name: "Preço do ouro", path: "/pt/preco-do-ouro/" }])
   assert.deepEqual(ptCrumbs("/pt/dolar-real/por-ano/"), [{ name: "Início", path: "/pt/" }, { name: "Dólar/real", path: "/pt/dolar-real/" }, { name: "Por ano", path: "/pt/dolar-real/por-ano/" }])
   assert.equal(ptSection("/pt/dolar-real/por-ano/"), "currencies")

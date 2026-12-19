@@ -171,7 +171,9 @@ differ", never "is the same" or "is required".
 | French | English | Where |
 |---|---|---|
 | Devises · Or · Méthode | Currencies · Gold · Method | Menu. Devises → `/fr/#devises`, Or → `/fr/#or` |
-| English · Türkçe · Español · Português | Links to the other versions, each named in its own language | End of the menu, only where an equivalent exists |
+| English · Türkçe · Español · Português | Links to the other versions, each named in its own language | In the language button at the end of the menu (task D2-1), only where an equivalent exists |
+| Langue FR | Language FR: the language button, last in the menu; the word shows from 640 px, the code always | Every page with a version in another language (task D2-1; written by Claude, not reviewed) |
+| CurrencyVersus, page d’accueil | CurrencyVersus, home page | Screen-reader name of the logo, which leads to `/fr/` (task D2-1; written by Claude, not reviewed) |
 | Français | Link to the French version | On the English, Turkish, Spanish and Portuguese pages that have one |
 | Menu principal | Main menu | Name of the menu for screen readers |
 | Fil d'Ariane | Breadcrumb | Name of the trail for screen readers |

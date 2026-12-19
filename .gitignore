@@ -42,3 +42,6 @@ next-env.d.ts
 
 # generated at build time by scripts/generate-sitemap.js (via next.config.ts)
 /public/sitemap.xml
+
+# before/after screenshots of task D2 (docs/d2-mobil-ve-yerlesim-task.md): local only
+/docs/review/screens/d2/

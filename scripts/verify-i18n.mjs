@@ -9,6 +9,11 @@
 //   pointing to a page in out/; no other page carries hreflang;
 // - the visible language links on every version: one to each other version,
 //   named in that language, in LOCALES order;
+// - (task D2-1) those links sit in the header's one language button, a
+//   <details> whose <summary> reads "Language EN" / "Dil TR" … (the word
+//   hidden below 640 px, the code always shown), and nowhere else in the
+//   header; the logo leads to the language's own home and is named in that
+//   language ("CurrencyVersus ana sayfası"), the names written out here;
 // Turkish pages (the home /tr/ and its five pages, src/lib/tr-pages.ts):
 // - breadcrumb trail: BreadcrumbList with the Turkish names, and the visible
 //   trail with the same links ("Ana sayfa" → /tr/); none on /tr/ itself;
@@ -88,6 +93,14 @@ const ok = (cond, page, what) => { checks++; if (!cond) fail(page, what) }
 // A language's name in that language: the text of a link to it (written out
 // here, not imported, so that a wrong LANGUAGE_NAME fails too).
 const NAME = { en: "English", tr: "Türkçe", es: "Español", pt: "Português", fr: "Français" }
+// the header of each language (task D2-1): logo target and name, the language button's word
+const HEADER = {
+  en: { home: "/", logo: "CurrencyVersus home", button: "Language" },
+  tr: { home: "/tr/", logo: "CurrencyVersus ana sayfası", button: "Dil" },
+  es: { home: "/es/", logo: "CurrencyVersus, página de inicio", button: "Idioma" },
+  pt: { home: "/pt/", logo: "CurrencyVersus, página inicial", button: "Idioma" },
+  fr: { home: "/fr/", logo: "CurrencyVersus, page d’accueil", button: "Langue" },
+}
 
 // ---------------------------------------------------------------------------
 // Every set of versions
@@ -114,6 +127,16 @@ for (const [en, members] of sets) {
     const links = [...header.matchAll(/<a href="([^"]+)" hrefLang="([^"]+)" lang="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map((m) => `${m[4]}→${m[1]} (${m[2]}/${m[3]})`).join(" ")
     const wanted = versions.filter(([l]) => l !== lang).map(([l, q]) => `${NAME[l]}→${q} (${l}/${l})`).join(" ")
     ok(links === wanted, p, `language links "${links}" ≠ "${wanted}"`)
+    // one language button holding all of them, labelled with this page's language
+    const menus = [...header.matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)]
+    ok(menus.length === 1, p, `${menus.length} language buttons in the header, not 1`)
+    const button = menus.map((m) => text(m[1]).trim()).join(" | ")
+    ok(button === `${HEADER[lang].button} ${lang.toUpperCase()}`, p, `language button reads "${button}", not "${HEADER[lang].button} ${lang.toUpperCase()}"`)
+    const inMenu = menus.map((m) => [...m[2].matchAll(/<a href="([^"]+)" hrefLang="([^"]+)" lang="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map((a) => `${a[4]}→${a[1]} (${a[2]}/${a[3]})`).join(" ")).join(" | ")
+    ok(inMenu === wanted, p, `links in the language button "${inMenu}" ≠ "${wanted}"`)
+    // the logo: this language's home, named in this language
+    const logo = header.match(/<a\b[^>]*>/)?.[0] ?? ""
+    ok(logo.includes(`href="${HEADER[lang].home}"`) && logo.includes(`aria-label="${HEADER[lang].logo}"`), p, `logo ${logo} does not lead to ${HEADER[lang].home} named "${HEADER[lang].logo}"`)
   }
 }
 

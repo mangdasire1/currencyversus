@@ -153,7 +153,9 @@ Each sentence must say "is not / may differ", never "is about the same".
 | Portuguese | English | Where |
 |---|---|---|
 | Moedas · Ouro · Método | Currencies · Gold · Method | Menu. Moedas → `/pt/#moedas`, Ouro → `/pt/#ouro` |
-| English · Türkçe · Español | Links to the other versions, each named in its own language | End of the menu, only where an equivalent exists |
+| English · Türkçe · Español | Links to the other versions, each named in its own language | In the language button at the end of the menu (task D2-1), only where an equivalent exists |
+| Idioma PT | Language PT: the language button, last in the menu; the word shows from 640 px, the code always | Every page with a version in another language (task D2-1; written by Claude, not reviewed) |
+| CurrencyVersus, página inicial | CurrencyVersus, home page | Screen-reader name of the logo, which leads to `/pt/` (task D2-1; written by Claude, not reviewed) |
 | Menu principal | Main menu | Name of the menu for screen readers |
 | Trilha de navegação | Breadcrumb | Name of the trail for screen readers |
 | Início › {página} | Home › {page} | Trail. By-year page: Início › Dólar/real › Por ano |

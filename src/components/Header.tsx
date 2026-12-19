@@ -1,22 +1,33 @@
 import Link from "next/link"
-import { TrendingUp } from "lucide-react"
+import { ChevronDown, TrendingUp } from "lucide-react"
 import { PV } from "./pilot/palette"
 import type { LanguageLink } from "@/lib/i18n-pages"
+import type { Locale } from "@/lib/i18n"
 
 // The site header, on every page: the logo (a link home) and the main menu —
 // Currencies, Metals, Method — as plain <a href> in the static HTML.
 //
 // - It sits in the same column as the page's content (`width`), so the logo
 //   lines up with the title and the menu with the content's right edge.
-// - On narrow screens the menu wraps to its own row under the logo; no menu
-//   script, every link at least 44 px tall.
+// - One row at every width, down to 320 px (task D2-1): below 640 px the
+//   logo shows its icon only (the name stays in the HTML for screen readers
+//   and search engines) and the menu links get less padding; every link and
+//   the language button stay at least 44 x 44 px.
 // - The section the page belongs to is marked with aria-current.
 // - Pages in another language hand in their menu, its name and their home
 //   (e.g. TR_HEADER, src/lib/tr-pages.ts): the logo leads to that home. The
 //   English menu is the default, so no other language's words are needed here.
-// - A page with versions in other languages shows a link to each, last in
-//   the menu row, named in that language and marked with its lang
-//   (languageLinksFor, src/lib/i18n-pages.ts, computed by the page on the server).
+// - A page with versions in other languages shows one language button last in
+//   the menu row (task D2-1): the page's language as a short name ("EN", "TR"),
+//   with the word for "language" beside it from 640 px. It is a
+//   details element with a summary, so it opens without script; the list under it is a
+//   real <a href> to each version, named in that language and marked with its
+//   lang and hreflang (languageLinksFor, src/lib/i18n-pages.ts, computed by
+//   the page on the server). A page with no other version shows no button.
+//   Escape and a click outside close it (LANGUAGE_MENU_SCRIPT, once per
+//   document in src/app/site-document.tsx).
+// - The logo's accessible name says where it leads, in the page's language
+//   (logoLabel); it starts with the visible name, CurrencyVersus.
 //
 // No source label here: the footers name the sources (ECB via Frankfurter,
 // gold-api.com for metals).
@@ -27,6 +38,13 @@ export const NAV = [
 ] as const
 
 export type NavKey = (typeof NAV)[number]["key"]
+
+// The language button closes on Escape (focus back on it) and on a click
+// outside it. Without script it still opens and closes with Enter, Space and
+// a click: this only adds the two ways out.
+export const LANGUAGE_MENU_SCRIPT =
+  'addEventListener("keydown",function(e){var d=document.querySelector("header details[open]");if(e.key==="Escape"&&d){d.open=false;d.querySelector("summary").focus()}});' +
+  'addEventListener("click",function(e){var d=document.querySelector("header details[open]");if(d&&!d.contains(e.target))d.open=false})'
 export interface NavItem {
   key: string
   href: string
@@ -42,6 +60,9 @@ export function Header({
   nav = NAV,
   home = "/",
   navLabel = "Main",
+  lang = "en",
+  languageLabel = "Language",
+  logoLabel = "CurrencyVersus home",
   languageLinks = [],
 }: {
   width?: HeaderWidth
@@ -49,46 +70,65 @@ export function Header({
   nav?: readonly NavItem[]
   home?: string
   navLabel?: string
+  lang?: Locale // the page's language, shown on the language button
+  languageLabel?: string // "Language" in the page's language
+  logoLabel?: string // the logo link's name: "CurrencyVersus home"
   languageLinks?: readonly LanguageLink[]
 }) {
   return (
-    <header className={`relative z-10 w-full ${width} mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-x-6`}>
-      <Link href={home} className="flex items-center gap-2 min-h-[44px]">
+    <header className={`relative z-10 w-full ${width} mx-auto px-4 py-3 flex flex-nowrap items-center justify-between gap-x-2 sm:gap-x-6`}>
+      <Link href={home} aria-label={logoLabel} className="flex shrink-0 items-center gap-2 min-h-[44px] min-w-[44px]">
         <span className="flex items-center justify-center w-8 h-8 rounded-lg" style={{ background: PV.raised, border: `1px solid ${PV.border}` }}>
           <TrendingUp className="w-4 h-4" style={{ color: PV.accentText }} aria-hidden="true" />
         </span>
-        <span className="text-lg font-bold tracking-tight" style={{ color: PV.text, fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+        <span className="sr-only sm:not-sr-only text-lg font-bold tracking-tight" style={{ color: PV.text, fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
           Currency<span style={{ color: PV.accentText }}>Versus</span>
         </span>
       </Link>
-      <nav aria-label={navLabel} className="w-full sm:w-auto -mx-3">
-        <ul className="flex flex-wrap items-center">
+      <nav aria-label={navLabel} className="-mr-1 sm:-mr-3">
+        <ul className="flex flex-nowrap items-center">
           {nav.map(({ key, href, label }) => (
             <li key={key}>
               <Link
                 href={href}
                 aria-current={current === key ? "page" : undefined}
-                className="inline-flex items-center min-h-[44px] min-w-[44px] px-3 text-sm underline-offset-4 hover:underline"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-1 sm:px-3 text-sm whitespace-nowrap underline-offset-4 hover:underline"
                 style={{ color: current === key ? PV.text : PV.dim, fontWeight: current === key ? 600 : 400 }}
               >
                 {label}
               </Link>
             </li>
           ))}
-          {languageLinks.map((link) => (
-            <li key={link.lang}>
-              {/* another root layout: a full page load either way, so a plain <a> */}
-              <a
-                href={link.href}
-                hrefLang={link.lang}
-                lang={link.lang}
-                className="inline-flex items-center min-h-[44px] min-w-[44px] px-3 text-sm underline underline-offset-4"
-                style={{ color: PV.dim }}
-              >
-                {link.label}
-              </a>
+          {languageLinks.length > 0 && (
+            <li>
+              <details className="relative">
+                <summary
+                  className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-1 sm:px-3 text-sm whitespace-nowrap cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{ color: PV.text, outlineColor: PV.accentText }}
+                >
+                  <span className="sr-only sm:not-sr-only" style={{ color: PV.dim }}>{languageLabel}</span>
+                  <span className="font-semibold">{lang.toUpperCase()}</span>
+                  <ChevronDown className="w-3.5 h-3.5" style={{ color: PV.dim }} aria-hidden="true" />
+                </summary>
+                <ul className="absolute right-0 top-full mt-1 min-w-[10rem] py-1 rounded-lg shadow-lg" style={{ background: PV.raised, border: `1px solid ${PV.border}` }}>
+                  {languageLinks.map((link) => (
+                    <li key={link.lang}>
+                      {/* another root layout: a full page load either way, so a plain <a> */}
+                      <a
+                        href={link.href}
+                        hrefLang={link.lang}
+                        lang={link.lang}
+                        className="flex items-center min-h-[44px] min-w-[44px] px-4 text-sm underline underline-offset-4"
+                        style={{ color: PV.text }}
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             </li>
-          ))}
+          )}
         </ul>
       </nav>
     </header>
