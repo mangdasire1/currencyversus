@@ -77,8 +77,9 @@ export const PT_TWO_DATES: TwoDatesText = {
   copied: "Copiado.",
   copyFailed: "Não foi possível copiar; você pode selecionar a frase e copiá-la.",
   share: "Compartilhar esta comparação",
-  linkCopiedToday: "Link copiado. Para a segunda data será usada a taxa do dia em que o link for aberto.",
+  linkCopiedToday: "Link copiado. Ele não leva datas: abrirá com as datas padrão da página, que mudam com a data de hoje.",
   linkCopiedFixed: "Link copiado. As duas datas ficam fixas no link.",
+  defaultDate: "Padrão (muda com a data de hoje)",
   shareFailed: "Não foi possível copiar; o link está na barra de endereço.",
   notAReturn: "Isto compara as taxas de câmbio de duas datas. Não é uma rentabilidade de investimento: não leva em conta a inflação, os juros nem qualquer custo.",
 }

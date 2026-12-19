@@ -14,6 +14,7 @@ import { pairSignificantDigits } from "./ecb.ts"
 import { signedPercent } from "./chart.ts"
 import type { ChartPeriod, ChartSampling } from "./history.ts"
 import type { TwoDatesPoint } from "./pilot-format.ts"
+import type { LinkDates } from "./share-state.ts"
 import { frNumber, frMoney, frPercent, frDateLong, frMonthYear } from "./format-fr.ts"
 
 // Saved values on screen because a check for newer data failed.
@@ -78,11 +79,15 @@ export function frRateLabel(base: string, target: string, rate: number): string 
 
 // Same cases as sharedLinkNote (share-state.ts).
 const SHARE_FIELD_FR: Record<string, string> = { amount: "montant", period: "période", from: "première date", to: "deuxième date" }
-export function frSharedLinkNote(to: string | null, ignored: readonly string[], present: number): string {
+export function frSharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number): string {
   if (present > 0 && ignored.length === present) return "Les réglages de ce lien n’étaient pas valides ; la page s’est ouverte avec les réglages par défaut."
   const base =
-    to === null
-      ? "Ouvert depuis un lien partagé. La deuxième valeur utilise le cours de référence de la BCE du jour ; elle peut donc différer de celle qu’a vue la personne qui a envoyé le lien."
-      : "Ouvert depuis un lien partagé : les deux dates sont fixées ; les deux valeurs sont les cours de référence de la BCE de ces jours-là et ne changent pas."
+    dates.from && dates.to
+      ? "Ouvert depuis un lien partagé : les deux dates sont fixées ; les deux valeurs sont les cours de référence de la BCE de ces jours-là et ne changent pas."
+      : dates.from
+        ? "Ouvert depuis un lien partagé. Le lien ne fixe pas la deuxième date : c’est celle de la page par défaut, le cours de référence de la BCE du jour ; la deuxième valeur peut donc différer de celle qu’a vue la personne qui a envoyé le lien."
+        : dates.to
+          ? "Ouvert depuis un lien partagé. Le lien ne fixe pas la première date : c’est celle de la page par défaut, qui change avec la date du jour ; la première valeur peut donc différer de celle qu’a vue la personne qui a envoyé le lien."
+          : "Ouvert depuis un lien partagé sans dates : les deux dates sont celles de la page par défaut et changent avec la date du jour ; les valeurs peuvent donc différer de celles qu’a vues la personne qui a envoyé le lien."
   return ignored.length ? `${base} Les parties non valides du lien ont été ignorées (${ignored.map((f) => SHARE_FIELD_FR[f] ?? f).join(", ")}).` : base
 }

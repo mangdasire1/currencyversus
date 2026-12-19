@@ -79,7 +79,7 @@ test("rate line, sentences and chart text", () => {
   assert.equal(PT_CHART.heading("USD", "BRL"), "Evolução da cotação USD/BRL")
   assert.equal(PT_CHART.direction, PT_DIRECTION)
   assert.deepEqual(PT_DIRECTION.kind, { up: "alta", down: "queda", unchanged: "sem variação" })
-  assert.match(ptSharedLinkNote(null, ["period"], 3), /^Aberto a partir de um link compartilhado\. .* As partes inválidas do link foram ignoradas \(período\)\.$/)
+  assert.match(ptSharedLinkNote({ from: true, to: false }, ["period"], 3), /^Aberto a partir de um link compartilhado\. .* As partes inválidas do link foram ignoradas \(período\)\.$/)
 })
 
 test("two dates, metal converter, history table: Portuguese words, singular and plural units", () => {

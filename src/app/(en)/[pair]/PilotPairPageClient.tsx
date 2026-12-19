@@ -19,6 +19,7 @@ import { pairTitle } from "@/lib/pilot-format"
 import { pairPath } from "@/lib/routes"
 import type { LanguageLink } from "@/lib/i18n-pages"
 import { readShareState, shareQuery, sharedLinkNote, shareFieldCount, SHARE_DEFAULT_AMOUNT } from "@/lib/share-state"
+import type { LinkDates } from "@/lib/share-state"
 import { pairRelatedLinks } from "@/lib/related"
 import { RelatedLinks, MethodFooterLink } from "@/components/RelatedLinks"
 import { ShareImageLink } from "@/components/ShareImageLink"
@@ -99,6 +100,7 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
   const shareDefaults = { period: DEFAULT_CHART_PERIOD, from: defaultThenDate, periods: (chart ?? []).map((p) => p.key) }
   const [addressRead, setAddressRead] = useState(false)
   const [sharedNote, setSharedNote] = useState<string | null>(null)
+  const [linkDates, setLinkDates] = useState<LinkDates | null>(null)
   useEffect(() => {
     const carried = takeCarriedView(pairPath(base, target))
     const shared = readShareState(window.location.search, { ...shareDefaults, today: new Date().toISOString().slice(0, 10) })
@@ -106,9 +108,11 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
       setTwoDatesAmount(shared.state.amount)
       twoField.settle(shared.state.amount, shared.state.amount) // the link says which reading
       setPeriod(shared.state.period)
-      setThenDate(shared.state.from)
-      setSecondDate(shared.state.to)
-      setSharedNote(sharedLinkNote(shared.state, shared.ignored, shareFieldCount(window.location.search)))
+      // only what the link fixed; an end it lacks stays the page's default
+      if (shared.dates.from) setThenDate(shared.state.from)
+      if (shared.dates.to) setSecondDate(shared.state.to)
+      setLinkDates(shared.dates)
+      setSharedNote(sharedLinkNote(shared.dates, shared.ignored, shareFieldCount(window.location.search)))
     } else if (carried) {
       if (chart?.some((p) => p.key === carried.period)) setPeriod(carried.period)
       if (/^\d{4}-\d{2}-\d{2}$/.test(carried.date)) setThenDate(carried.date)
@@ -118,8 +122,12 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
   }, [base, target, data])
 
   // The address follows the view (replaceState: no new history entries).
+  // "Today" travels as the publication day of the rate shown (task D1-3).
   const twoField = useAmountChoice(twoDatesAmount, enParseAmount(twoDatesAmount))
-  const query = shareQuery({ amount: twoField.parsed.ok ? twoField.parsed.canonical : twoDatesAmount, period, from: thenDate, to: secondDate }, shareDefaults)
+  const query = shareQuery(
+    { amount: twoField.parsed.ok ? twoField.parsed.canonical : twoDatesAmount, period, from: thenDate, to: secondDate },
+    { ...shareDefaults, latest: fxDate ?? builtAt.slice(0, 10) },
+  )
   useEffect(() => {
     if (!addressRead) return
     const next = pairPath(base, target) + query
@@ -195,6 +203,7 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
           amountField={twoField}
           sharePath={pairPath(base, target) + query}
           sharedNote={sharedNote}
+          linkDates={linkDates}
           currentRate={currentRate}
           currentDate={fxDate}
           builtAt={builtAt}

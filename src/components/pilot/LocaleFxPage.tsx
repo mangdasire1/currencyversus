@@ -7,6 +7,7 @@ import { usePairView } from "@/hooks/usePairView"
 import { formatMoney } from "@/lib/format"
 import { CURRENCY_MAP } from "@/lib/currencies"
 import { readShareState, shareQuery, shareFieldCount, SHARE_DEFAULT_AMOUNT } from "@/lib/share-state"
+import type { LinkDates } from "@/lib/share-state"
 import { groupedEnglish } from "@/lib/amount-input"
 import { DEFAULT_CHART_PERIOD } from "@/lib/history"
 import type { BuildPairData } from "@/lib/pair-view"
@@ -78,6 +79,7 @@ export function LocaleFxPage({
   const shareDefaults = { period: DEFAULT_CHART_PERIOD, from: defaultThenDate, periods: (chart ?? []).map((p) => p.key) }
   const [addressRead, setAddressRead] = useState(false)
   const [sharedNote, setSharedNote] = useState<string | null>(null)
+  const [linkDates, setLinkDates] = useState<LinkDates | null>(null)
   useEffect(() => {
     const shared = readShareState(window.location.search, { ...shareDefaults, today: new Date().toISOString().slice(0, 10) })
     if (shared.found) {
@@ -85,16 +87,22 @@ export function LocaleFxPage({
       setTwoDatesAmount(shown)
       twoField.settle(shown, shared.state.amount) // the link says which reading
       setPeriod(shared.state.period)
-      setThenDate(shared.state.from)
-      setSecondDate(shared.state.to)
-      setSharedNote(t.sharedLinkNote(shared.state.to, shared.ignored, shareFieldCount(window.location.search)))
+      // only what the link fixed; an end it lacks stays the page's default
+      if (shared.dates.from) setThenDate(shared.state.from)
+      if (shared.dates.to) setSecondDate(shared.state.to)
+      setLinkDates(shared.dates)
+      setSharedNote(t.sharedLinkNote(shared.dates, shared.ignored, shareFieldCount(window.location.search)))
     }
     setAddressRead(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read the address once per page
   }, [data])
   const twoField = useAmountChoice(twoDatesAmount, t.twoDates.parseAmount(twoDatesAmount))
   const twoParsed = twoField.parsed
-  const query = shareQuery({ amount: twoParsed.ok ? twoParsed.canonical : twoDatesAmount, period, from: thenDate, to: secondDate }, shareDefaults)
+  // "Today" travels as the publication day of the rate shown (task D1-3).
+  const query = shareQuery(
+    { amount: twoParsed.ok ? twoParsed.canonical : twoDatesAmount, period, from: thenDate, to: secondDate },
+    { ...shareDefaults, latest: fxDate ?? builtAt.slice(0, 10) },
+  )
   useEffect(() => {
     if (!addressRead) return
     const next = path + query
@@ -182,6 +190,7 @@ export function LocaleFxPage({
         amountField={twoField}
         sharePath={path + query}
         sharedNote={sharedNote}
+        linkDates={linkDates}
         currentRate={rate}
         currentDate={fxDate}
         builtAt={builtAt}

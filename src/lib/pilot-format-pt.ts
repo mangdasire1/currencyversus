@@ -13,6 +13,7 @@ import { pairSignificantDigits } from "./ecb.ts"
 import { signedPercent } from "./chart.ts"
 import type { ChartPeriod, ChartSampling } from "./history.ts"
 import type { TwoDatesPoint } from "./pilot-format.ts"
+import type { LinkDates } from "./share-state.ts"
 import { ptNumber, ptMoney, ptPercent, ptDateLong, ptMonthYear } from "./format-pt.ts"
 
 // Saved values on screen because a check for newer data failed.
@@ -81,11 +82,15 @@ export function ptRateLabel(base: string, target: string, rate: number): string 
 
 // Same cases as sharedLinkNote (share-state.ts).
 const SHARE_FIELD_PT: Record<string, string> = { amount: "valor", period: "período", from: "primeira data", to: "segunda data" }
-export function ptSharedLinkNote(to: string | null, ignored: readonly string[], present: number): string {
+export function ptSharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number): string {
   if (present > 0 && ignored.length === present) return "As configurações deste link não eram válidas; a página foi aberta com as configurações padrão."
   const base =
-    to === null
-      ? "Aberto a partir de um link compartilhado. O segundo valor usa a taxa de referência do BCE de hoje, então pode ser diferente do que viu quem enviou o link."
-      : "Aberto a partir de um link compartilhado: as duas datas são fixas; os dois valores são as taxas de referência do BCE desses dias e não mudam."
+    dates.from && dates.to
+      ? "Aberto a partir de um link compartilhado: as duas datas são fixas; os dois valores são as taxas de referência do BCE desses dias e não mudam."
+      : dates.from
+        ? "Aberto a partir de um link compartilhado. O link não fixa a segunda data: ela é a padrão da página, a taxa de referência do BCE de hoje, então o segundo valor pode ser diferente do que viu quem enviou o link."
+        : dates.to
+          ? "Aberto a partir de um link compartilhado. O link não fixa a primeira data: ela é a padrão da página e muda com a data de hoje, então o primeiro valor pode ser diferente do que viu quem enviou o link."
+          : "Aberto a partir de um link compartilhado sem datas: as duas datas são as padrão da página e mudam com a data de hoje, então os valores podem ser diferentes dos que viu quem enviou o link."
   return ignored.length ? `${base} As partes inválidas do link foram ignoradas (${ignored.map((f) => SHARE_FIELD_PT[f] ?? f).join(", ")}).` : base
 }

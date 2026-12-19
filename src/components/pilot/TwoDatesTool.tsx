@@ -5,6 +5,8 @@ import { fetchRateOn } from "@/lib/api"
 import { EN_AMOUNT_READ } from "@/lib/amount-en"
 import { formatMoney } from "@/lib/format"
 import { usedDayNote, twoDatesSentence } from "@/lib/pilot-format"
+import { shareFixesDates } from "@/lib/share-state"
+import type { LinkDates } from "@/lib/share-state"
 import { CURRENCY_MAP } from "@/lib/currencies"
 import type { HistoricalPoint } from "@/lib/types"
 import type { ParsedAmount, TwoDatesText } from "@/lib/ui-text"
@@ -34,6 +36,9 @@ interface TwoDatesToolProps {
   amountField: { parsed: ParsedAmount; ask: boolean; choose: (canonical: string) => void }
   sharePath: string // this view's address on the site ("/usd-vs-try/?amount=…")
   sharedNote: string | null // set when the page was opened from a shared link
+  // the dates that link fixed (null: not opened from a link); an end it did
+  // not fix is labelled as the page's default (task D1-3)
+  linkDates: LinkDates | null
   currentRate: number | null
   currentDate: string | null // ECB date of the current rate
   builtAt: string // ISO; server and first client render use it as "today"
@@ -91,6 +96,7 @@ export function TwoDatesTool({
   amountField,
   sharePath,
   sharedNote,
+  linkDates,
   currentRate,
   currentDate,
   builtAt,
@@ -161,6 +167,11 @@ export function TwoDatesTool({
     }
   }
 
+  // An end the opened link did not fix, still at the page's default.
+  const firstIsLinkDefault = linkDates !== null && !linkDates.from && date === defaultRequested
+  const secondIsLinkDefault = linkDates !== null && !linkDates.to && secondDate === null
+  const defaultLabel = t ? t.defaultDate : "Default (moves with today)"
+
   const inputStyle = { ...MONO, background: PV.raised, border: `1px solid ${PV.border}`, color: PV.text, colorScheme: "dark" as const }
 
   return (
@@ -215,14 +226,16 @@ export function TwoDatesTool({
             value={date}
             onChange={(e) => onDateChange(e.target.value)}
             aria-invalid={!dateValid}
-            aria-describedby={!dateValid ? `${id}-date-error` : undefined}
+            aria-describedby={!dateValid ? `${id}-date-error` : firstIsLinkDefault ? `${id}-date-default` : undefined}
             className="w-full min-w-0 rounded-xl px-4 py-3 min-h-[44px] focus:outline-none"
             style={inputStyle}
           />
-          {!dateValid && (
+          {!dateValid ? (
             <p id={`${id}-date-error`} role="alert" className="text-xs" style={{ color: PV.up }}>
               {t ? t.range(EARLIEST, today) : <>Choose a date between {EARLIEST} and {today}.</>}
             </p>
+          ) : firstIsLinkDefault && (
+            <p id={`${id}-date-default`} className="text-xs" style={{ color: PV.dim }}>{defaultLabel}</p>
           )}
         </div>
         <div className="flex flex-col gap-1.5">
@@ -247,6 +260,7 @@ export function TwoDatesTool({
             </p>
           ) : (
             <p id={`${id}-date2-hint`} className="text-xs" style={{ color: PV.dim }}>
+              {secondIsLinkDefault && <>{defaultLabel}. </>}
               {secondDate === null ? (t ? t.todayHint : "Today: the latest ECB reference rate.") : (
                 <button type="button" onClick={() => onSecondDateChange(null)} className="underline underline-offset-4 min-h-[44px]" style={{ color: PV.accentText }}>
                   {t ? t.backToToday : "Back to today"}
@@ -310,9 +324,9 @@ export function TwoDatesTool({
         </button>
         <span role="status" className="text-xs" style={{ color: PV.dim }}>
           {shareState === "copied"
-            ? secondDate === null
-              ? t ? t.linkCopiedToday : "Link copied. It opens with today's rate for the second date."
-              : t ? t.linkCopiedFixed : "Link copied. Both dates are fixed in it."
+            ? shareFixesDates(sharePath.slice(sharePath.indexOf("?") + 1 || sharePath.length))
+              ? t ? t.linkCopiedFixed : "Link copied. Both dates are fixed in it."
+              : t ? t.linkCopiedToday : "Link copied. It carries no dates: it opens with the page's default dates, which move with today."
             : shareState === "failed"
               ? t ? t.shareFailed : "Could not copy; the link is in the address bar."
               : ""}

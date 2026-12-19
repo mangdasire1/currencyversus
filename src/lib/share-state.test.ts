@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 import { readShareState, shareQuery, sharedLinkNote, shareFieldCount, SHARE_DEFAULT_AMOUNT } from "./share-state.ts"
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
-const D = { period: "10y", from: "2016-11-21", periods: ["1m", "3m", "6m", "1y", "3y", "5y", "10y"], today: "2026-11-21" }
+const D = { period: "10y", from: "2016-11-21", periods: ["1m", "3m", "6m", "1y", "3y", "5y", "10y"], today: "2026-11-21", latest: "2026-11-20" }
 
 test("share link: defaults are left out; a changed view round-trips through the address", () => {
   const base = { amount: SHARE_DEFAULT_AMOUNT, period: "10y", from: "2016-11-21", to: null }
@@ -15,31 +15,30 @@ test("share link: defaults are left out; a changed view round-trips through the 
   const view = { amount: "2500.5", period: "1y", from: "2016-10-23", to: "2024-03-16" }
   const q = shareQuery(view, D)
   assert.equal(q, "?amount=2500.5&period=1y&from=2016-10-23&to=2024-03-16")
-  assert.deepEqual(readShareState(q, D), { state: view, found: true, ignored: [] })
-  assert.equal(shareQuery({ ...base, to: null, amount: "50" }, D), "?amount=50") // second date today: no "to"
+  assert.deepEqual(readShareState(q, D), { state: view, found: true, ignored: [], dates: { from: true, to: true } })
+  assert.equal(shareQuery({ ...base, to: null, amount: "50" }, D), "?amount=50") // both dates at their defaults: no dates
 })
 
 test("share link: invalid fields are ignored, never guessed; a plain address carries nothing", () => {
-  assert.deepEqual(readShareState("", D), { state: { amount: "100", period: "10y", from: "2016-11-21", to: null }, found: false, ignored: [] })
+  assert.deepEqual(readShareState("", D), { state: { amount: "100", period: "10y", from: "2016-11-21", to: null }, found: false, ignored: [], dates: { from: false, to: false } })
   const bad = readShareState("?amount=-5&period=2w&from=1998-12-31&to=2030-01-01", D)
   assert.equal(bad.found, true)
   assert.deepEqual(bad.ignored, ["amount", "period", "from", "to"])
   assert.deepEqual(bad.state, { amount: "100", period: "10y", from: "2016-11-21", to: null })
   assert.deepEqual(readShareState("?from=2026-02-30", D).ignored, ["from"]) // not a real date
-  assert.equal(readShareState("?to=2026-11-21", D).state.to, null) // today is the default
+  assert.equal(readShareState("?to=2026-11-21", D).state.to, "2026-11-21") // a date the link fixed stays fixed, even today (task D1-3)
   assert.equal(readShareState("?amount=1e400", D).ignored[0], "amount") // same policy as every amount field
 })
 
 test("share link: the opened page says whether today's rate is recalculated or both dates are fixed — and claims only what it applied", () => {
-  const today = { amount: "100", period: "10y", from: "2016-11-21", to: null }
-  assert.match(sharedLinkNote(today, [], 2), /second value uses today's ECB reference rate, so it can differ/)
-  assert.match(sharedLinkNote({ ...today, to: "2024-03-15" }, [], 4), /both dates are fixed/)
+  assert.match(sharedLinkNote({ from: true, to: false }, [], 2), /today's ECB reference rate, so the second value can differ/)
+  assert.match(sharedLinkNote({ from: true, to: true }, [], 4), /both dates are fixed/)
   // every field invalid: nothing was applied, so nothing is called "as shared"
   const all = readShareState("?amount=-5&period=2w&from=2026-02-30&to=2099-01-01", D)
-  assert.equal(sharedLinkNote(all.state, all.ignored, shareFieldCount("?amount=-5&period=2w&from=2026-02-30&to=2099-01-01")), "This link's settings were not valid, so the page shows its defaults.")
+  assert.equal(sharedLinkNote(all.dates, all.ignored, shareFieldCount("?amount=-5&period=2w&from=2026-02-30&to=2099-01-01")), "This link's settings were not valid, so the page shows its defaults.")
   // some fields invalid: say which were ignored
   const some = readShareState("?amount=300&from=2026-02-30", D)
-  assert.match(sharedLinkNote(some.state, some.ignored, 2), /Parts of the link that were not valid were ignored \(from\)\./)
+  assert.match(sharedLinkNote(some.dates, some.ignored, 2), /Parts of the link that were not valid were ignored \(from\)\./)
 })
 
 test("share link: read after mount from window.location (static HTML unchanged), written with replaceState, nothing sent", () => {

@@ -93,8 +93,9 @@ function twoDatesText(n: EsNumbers): TwoDatesText {
     copied: "Copiado.",
     copyFailed: "No se pudo copiar; puede seleccionar la frase y copiarla.",
     share: "Compartir esta comparación",
-    linkCopiedToday: "Enlace copiado. Para la segunda fecha se usará el tipo del día en que se abra el enlace.",
+    linkCopiedToday: "Enlace copiado. No lleva fechas: se abrirá con las fechas predeterminadas de la página, que cambian con la fecha de hoy.",
     linkCopiedFixed: "Enlace copiado. Las dos fechas quedan fijas en el enlace.",
+    defaultDate: "Predeterminada (cambia con la fecha de hoy)",
     shareFailed: "No se pudo copiar; el enlace está en la barra de direcciones.",
     notAReturn: "Esto compara los tipos de cambio de dos fechas. No es una rentabilidad de inversión: no tiene en cuenta la inflación, los intereses ni ningún coste.",
   }

@@ -78,7 +78,7 @@ test("rate line, sentences and chart text", () => {
   assert.equal(ES_CHART.heading("USD", "MXN"), "Evolución del tipo USD/MXN")
   assert.equal(ES_CHART.direction, ES_DIRECTION)
   assert.deepEqual(ES_DIRECTION.kind, { up: "subida", down: "bajada", unchanged: "sin cambios" })
-  assert.match(esSharedLinkNote(null, ["period"], 3), /^Abierto desde un enlace compartido\. .* Se ignoraron las partes no válidas del enlace \(periodo\)\.$/)
+  assert.match(esSharedLinkNote({ from: true, to: false }, ["period"], 3), /^Abierto desde un enlace compartido\. .* Se ignoraron las partes no válidas del enlace \(periodo\)\.$/)
 })
 
 test("two dates, metal converter, history table: Spanish words, singular and plural units", () => {

@@ -9,6 +9,7 @@ import { pairSignificantDigits } from "./ecb.ts"
 import { signedPercent } from "./chart.ts"
 import type { ChartPeriod, ChartSampling } from "./history.ts"
 import type { TwoDatesPoint } from "./pilot-format.ts"
+import type { LinkDates } from "./share-state.ts"
 import { trNumber, trMoney, trPercent, trDateLong, trMonthYear } from "./format-tr.ts"
 
 // Saved values on screen because a check for newer data failed: the Turkish
@@ -78,11 +79,15 @@ export function trRateLabel(base: string, target: string, rate: number): string 
 
 // Same cases as sharedLinkNote (share-state.ts).
 const SHARE_FIELD_TR: Record<string, string> = { amount: "tutar", period: "dönem", from: "birinci tarih", to: "ikinci tarih" }
-export function trSharedLinkNote(to: string | null, ignored: readonly string[], present: number): string {
+export function trSharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number): string {
   if (present > 0 && ignored.length === present) return "Bu bağlantının ayarları geçerli değildi; sayfa varsayılan ayarlarıyla açıldı."
   const base =
-    to === null
-      ? "Paylaşılan bir bağlantıdan açıldı. İkinci değer bugünün ECB referans kurunu kullanır; bu yüzden gönderenin gördüğünden farklı olabilir."
-      : "Paylaşılan bir bağlantıdan açıldı: iki tarih de sabit; iki değer de o günlerin ECB referans kurlarıdır ve değişmez."
+    dates.from && dates.to
+      ? "Paylaşılan bir bağlantıdan açıldı: iki tarih de sabit; iki değer de o günlerin ECB referans kurlarıdır ve değişmez."
+      : dates.from
+        ? "Paylaşılan bir bağlantıdan açıldı. Bağlantı ikinci tarihi sabitlemiyor: ikinci tarih sayfanın varsayılanıdır, yani bugünün ECB referans kuru; bu yüzden ikinci değer gönderenin gördüğünden farklı olabilir."
+        : dates.to
+          ? "Paylaşılan bir bağlantıdan açıldı. Bağlantı birinci tarihi sabitlemiyor: birinci tarih sayfanın varsayılanıdır ve bugüne göre değişir; bu yüzden birinci değer gönderenin gördüğünden farklı olabilir."
+          : "Paylaşılan bir bağlantıdan açıldı; bağlantıda tarih yok: iki tarih de sayfanın varsayılanıdır ve bugüne göre değişir; bu yüzden değerler gönderenin gördüğünden farklı olabilir."
   return ignored.length ? `${base} Bağlantının geçerli olmayan kısımları yok sayıldı (${ignored.map((f) => SHARE_FIELD_TR[f] ?? f).join(", ")}).` : base
 }

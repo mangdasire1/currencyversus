@@ -89,7 +89,7 @@ test("rate line, sentences and chart text", () => {
   assert.equal(FR_CHART.heading("EUR", "USD"), "Évolution du cours EUR/USD")
   assert.equal(FR_CHART.direction, FR_DIRECTION)
   assert.deepEqual(FR_DIRECTION.kind, { up: "hausse", down: "baisse", unchanged: "inchangé" })
-  assert.match(frSharedLinkNote(null, ["period"], 3), /^Ouvert depuis un lien partagé\. .* Les parties non valides du lien ont été ignorées \(.+\)\.$/)
+  assert.match(frSharedLinkNote({ from: true, to: false }, ["period"], 3), /^Ouvert depuis un lien partagé\. .* Les parties non valides du lien ont été ignorées \(.+\)\.$/)
 })
 
 test("two dates, metal converter, history table: French words, singular below 2, € after the value", () => {
@@ -106,7 +106,7 @@ test("two dates, metal converter, history table: French words, singular below 2,
   assert.equal(h.change, FR_DIRECTION)
   // every French sentence of the modules: no plain or narrow space before ; : ? !
   const strings = [FR_SAVED_DATA, FR_TWO_DATES.notAReturn, FR_TWO_DATES.copyFailed, FR_TWO_DATES.todayHint, FR_METAL_CONVERTER.troyNote, FR_FX.aboutHeading, FR_FX.swap("USD", "EUR"), FR_FX.rateDate("04/12/2026"),
-    frSharedLinkNote("2026-12-04", [], 2), frSharedLinkNote(null, [], 2), h.now("x", "2026-12-04"), frChartAriaLabel("EUR", "USD", p0())]
+    frSharedLinkNote({ from: true, to: true }, [], 2), frSharedLinkNote({ from: true, to: false }, [], 2), frSharedLinkNote({ from: false, to: true }, [], 2), frSharedLinkNote({ from: false, to: false }, [], 2), FR_TWO_DATES.defaultDate, FR_TWO_DATES.linkCopiedToday, h.now("x", "2026-12-04"), frChartAriaLabel("EUR", "USD", p0())]
   assert.deepEqual(strings.flatMap(typographyProblems), [])
 })
 const p0 = () => ({ points: [{ date: "2016-12-01", rate: 1.1 }, { date: "2026-12-04", rate: 1.1 }], changePct: 0, start: null, end: null })

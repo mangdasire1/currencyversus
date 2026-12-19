@@ -5,8 +5,14 @@
 //   amount  the two-dates tool's amount          (default 100)
 //   period  the chart period                     (default 10y)
 //   from    the two-dates tool's first date      (default: ten years ago)
-//   to      its second date                      (default: today — absent)
-// Defaults are left out, so an unchanged page keeps its plain address.
+//   to      its second date                      (default: today)
+// Amount and period are left out at their defaults, so an unchanged page
+// keeps its plain address. The dates travel together (task D1-3): once
+// either date was changed, the link carries both — a default first date
+// moves with every build, so a link without it would not be the view its
+// sender saw. "Today" is then written as the publication day of the rate
+// the sender saw. A link that carries one date only (older links) promises
+// nothing for the other end: it is the page's default and moves with today.
 //
 // - The static HTML never depends on it: the page renders its defaults and
 //   applies the address after hydration. The canonical stays the plain page
@@ -39,6 +45,13 @@ export interface ShareDefaults {
   today: string // YYYY-MM-DD
 }
 
+// Which dates a link fixed (valid and present). Both, or the opened page
+// says which end is its default.
+export interface LinkDates {
+  from: boolean
+  to: boolean
+}
+
 // A real calendar day: JavaScript would silently turn 2026-02-30 into 2026-03-02.
 const isCalendarDay = (d: string) => {
   const t = Date.parse(`${d}T00:00:00Z`)
@@ -49,10 +62,11 @@ const validDate = (d: string, today: string) => ISO.test(d) && isCalendarDay(d) 
 // Reads what the address asks for. Returns only the valid fields; `found`
 // says whether the address carried any share field at all, `ignored` which
 // of them were not valid.
-export function readShareState(search: string, d: ShareDefaults): { state: ShareState; found: boolean; ignored: string[] } {
+export function readShareState(search: string, d: ShareDefaults): { state: ShareState; found: boolean; ignored: string[]; dates: LinkDates } {
   const q = new URLSearchParams(search)
   const state: ShareState = { amount: SHARE_DEFAULT_AMOUNT, period: d.period, from: d.from, to: null }
   const ignored: string[] = []
+  const dates: LinkDates = { from: false, to: false }
   let found = false
   const amount = q.get("amount")
   if (amount !== null) {
@@ -73,38 +87,58 @@ export function readShareState(search: string, d: ShareDefaults): { state: Share
   const from = q.get("from")
   if (from !== null) {
     found = true
-    if (validDate(from, d.today)) state.from = from
-    else ignored.push("from")
+    if (validDate(from, d.today)) {
+      state.from = from
+      dates.from = true
+    } else ignored.push("from")
   }
   const to = q.get("to")
   if (to !== null) {
     found = true
-    if (validDate(to, d.today)) state.to = to === d.today ? null : to
-    else ignored.push("to")
+    // kept as the date it is, even when it is today: the link fixed it
+    if (validDate(to, d.today)) {
+      state.to = to
+      dates.to = true
+    } else ignored.push("to")
   }
-  return { state, found, ignored }
+  return { state, found, ignored, dates }
 }
 
 // The query string for a state ("" when everything is at its default).
-export function shareQuery(s: ShareState, d: Pick<ShareDefaults, "period" | "from">): string {
+// `latest` is the publication day of the rate "today" stands for on the
+// sender's page: written as the second date when only the first one changed.
+export function shareQuery(s: ShareState, d: Pick<ShareDefaults, "period" | "from"> & { latest: string }): string {
   const q = new URLSearchParams()
   if (s.amount !== SHARE_DEFAULT_AMOUNT) q.set("amount", s.amount)
   if (s.period !== d.period) q.set("period", s.period)
-  if (s.from !== d.from) q.set("from", s.from)
-  if (s.to !== null) q.set("to", s.to)
+  if (s.from !== d.from || s.to !== null) {
+    q.set("from", s.from)
+    q.set("to", s.to ?? d.latest)
+  }
   const text = q.toString()
   return text ? `?${text}` : ""
 }
 
-// What a page opened from a shared link says about its numbers: whether the
-// second value is recalculated with today's rate or both dates are fixed, and
-// whether any part of the link was ignored. Only what was applied is claimed.
-export function sharedLinkNote(s: ShareState, ignored: readonly string[], present: number): string {
+// Whether a share query fixes both dates (what "Link copied" may promise).
+export const shareFixesDates = (query: string) => {
+  const q = new URLSearchParams(query)
+  return q.has("from") && q.has("to")
+}
+
+// What a page opened from a shared link says about its numbers: "fixed" only
+// when the link fixed both dates; otherwise which end is the page's default,
+// and whether any part of the link was ignored. Only what was applied is
+// claimed.
+export function sharedLinkNote(dates: LinkDates, ignored: readonly string[], present: number): string {
   if (present > 0 && ignored.length === present) return "This link's settings were not valid, so the page shows its defaults."
   const base =
-    s.to === null
-      ? "Opened from a shared link. The second value uses today's ECB reference rate, so it can differ from what the sender saw."
-      : "Opened from a shared link: both dates are fixed, so both values are the ECB reference rates of those days and do not change."
+    dates.from && dates.to
+      ? "Opened from a shared link: both dates are fixed, so both values are the ECB reference rates of those days and do not change."
+      : dates.from
+        ? "Opened from a shared link. The link does not fix the second date: it is the page's default, today's ECB reference rate, so the second value can differ from what the sender saw."
+        : dates.to
+          ? "Opened from a shared link. The link does not fix the first date: it is the page's default, which moves with today, so the first value can differ from what the sender saw."
+          : "Opened from a shared link without dates: both dates are the page's defaults, which move with today, so the values can differ from what the sender saw."
   return ignored.length ? `${base} Parts of the link that were not valid were ignored (${ignored.join(", ")}).` : base
 }
 

@@ -58,9 +58,9 @@ test("sentences: two dates, used day, observations, rate line, chart label, shar
     trChartAriaLabel("USD", "TRY", { points: [{ date: "2016-11-21", rate: 3.3635 }, { date: "2026-11-20", rate: 50.572 }], changePct: 1403.5677, start: null, end: null }),
     "dolar/TL, Kasım 2016 ile Kasım 2026 arasında 3,3635 değerinden 50,572 değerine yükseldi; değişim +%1.403,57",
   )
-  assert.match(trSharedLinkNote(null, [], 1), /^Paylaşılan bir bağlantıdan açıldı\. İkinci değer bugünün/)
-  assert.match(trSharedLinkNote("2020-01-02", ["amount"], 3), /iki tarih de sabit.*yok sayıldı \(tutar\)\.$/)
-  assert.equal(trSharedLinkNote(null, ["amount", "period"], 2), "Bu bağlantının ayarları geçerli değildi; sayfa varsayılan ayarlarıyla açıldı.")
+  assert.match(trSharedLinkNote({ from: true, to: false }, [], 1), /^Paylaşılan bir bağlantıdan açıldı\. Bağlantı ikinci tarihi sabitlemiyor/)
+  assert.match(trSharedLinkNote({ from: true, to: true }, ["amount"], 3), /iki tarih de sabit.*yok sayıldı \(tutar\)\.$/)
+  assert.equal(trSharedLinkNote({ from: false, to: false }, ["amount", "period"], 2), "Bu bağlantının ayarları geçerli değildi; sayfa varsayılan ayarlarıyla açıldı.")
   // every chart period has a Turkish tab label
   for (const p of CHART_PERIODS) assert.ok(TR_PERIOD_SHORT[p.key], p.key)
 })

@@ -11,6 +11,7 @@
 
 import type { ChartPeriod } from "./history.ts"
 import type { TwoDatesPoint } from "./pilot-format.ts"
+import type { LinkDates } from "./share-state.ts"
 import type { WeightUnit } from "./metal-units.ts"
 
 export type ChangeKind = "up" | "down" | "unchanged"
@@ -81,6 +82,8 @@ export interface TwoDatesText {
   share: string
   linkCopiedToday: string
   linkCopiedFixed: string
+  // under a date a shared link did not fix (task D1-3)
+  defaultDate: string
   shareFailed: string
   notAReturn: string
 }
@@ -131,7 +134,7 @@ export interface FxPageText {
   aboutHeading: string
   rateDate: (day: string) => string // "Kur tarihi: 21.11.2026"
   day: (iso: string | null) => string | null
-  sharedLinkNote: (to: string | null, ignored: readonly string[], present: number) => string
+  sharedLinkNote: (dates: LinkDates, ignored: readonly string[], present: number) => string
   saved: string
   chart: ChartText
   twoDates: TwoDatesText
