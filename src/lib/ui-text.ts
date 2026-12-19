@@ -109,6 +109,10 @@ export interface HistoryTableText {
 
 export interface MetalConverterText {
   parseAmount: (raw: string) => ParsedAmount
+  // under the field typed in (task D1b-2): the value side as money, the
+  // weight side with its unit ("= 1.000 gram"); the same question for "1,000"
+  amountRead: AmountReadText
+  weightAmount: (canonical: string, unit: WeightUnit) => string // "1.000 gram", no "="
   number: (en: string) => string
   currency: (code: string) => string
   heading: (metal: string, quoteLabel: string) => string

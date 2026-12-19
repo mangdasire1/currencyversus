@@ -93,6 +93,8 @@ const UNIT_MANY: Record<WeightUnit, string> = { ozt: "onças troy", g: "gramas",
 
 export const PT_METAL_CONVERTER: MetalConverterText = {
   parseAmount: parse,
+  amountRead: AMOUNT_READ,
+  weightAmount: (c, unit) => `${ptNumber(groupedEnglish(c))} ${Number(c) === 1 ? UNIT_ONE[unit] : UNIT_MANY[unit]}`,
   number: ptNumber,
   currency: PT_FORMAT.currency,
   heading: (metal, quote) => `Valor do ${metal.toLowerCase()} pelo peso (${quote})`,

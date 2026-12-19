@@ -3,15 +3,16 @@
 import { useEffect, useId, useState } from "react"
 import {
   WEIGHT_UNITS, DEFAULT_WEIGHT_UNIT, GRAMS_PER_TROY_OUNCE, GRAMS_PER_AVOIRDUPOIS_OUNCE,
-  unitInfo, solveConverter, formatSignificant,
+  unitInfo, formatSignificant,
 } from "@/lib/metal-units"
 import type { ConverterSide, WeightUnit } from "@/lib/metal-units"
 import { PV, MONO, SANS } from "@/components/pilot/palette"
+import { AmountReadout, useAmountChoice } from "@/components/pilot/AmountRead"
+import { parseMetalAmount, solveMetalAmount, metalReadText } from "@/lib/metal-amount"
+import type { ConverterQuote } from "@/lib/metal-amount"
 import type { MetalConverterText } from "@/lib/ui-text"
 
-// The right-hand side: money in a currency (metal pages), or a weight of the
-// other metal of equal value (gold/silver page; same unit on both sides).
-export type ConverterQuote = { kind: "money"; code: string } | { kind: "weight"; code: string; name: string }
+export type { ConverterQuote }
 
 interface MetalUnitConverterProps {
   metalName: string // "Silver"
@@ -43,12 +44,18 @@ export function MetalUnitConverter({ metalName, quote, pricePerTroyOunce, signif
 
   // Weight of the other metal: same unit on both sides, so the ratio applies
   // as is (no conversion through troy ounces).
-  // Input in another language ("1.000,5") is read by that language's amount
-  // policy and handed over in English form: same arithmetic, its own message.
-  const local = t ? t.parseAmount(text) : null
-  const solved = solveConverter(local && local.ok ? local.canonical : text, side, quote.kind === "weight" ? "ozt" : unit, pricePerTroyOunce)
-  const sol = local && !local.ok ? { weight: null, value: null, error: local.error } : solved
+  // The typed text is read in the page's number format (amount-input.ts, as
+  // on the currency pages: task D1b-2) and handed over in English form: same
+  // arithmetic, the page's own message. "1,000" and "1.000" are read the
+  // page's way, and the page asks which was meant; the choice holds for that
+  // text in that field.
+  const read = useAmountChoice(`${side}:${text}`, parseMetalAmount(t, text))
+  const parsed = read.parsed
+  const sol = solveMetalAmount(parsed, side, unit, quote, pricePerTroyOunce)
   const u = unitInfo(unit)
+  // what was read, under the field typed in (metal-amount.ts)
+  const readText = metalReadText(t, side, unit, quote)
+  const readId = `${id}-read`
   const quoteLabel = quote.kind === "money" ? (t ? t.currency(quote.code) : quote.code) : `${u.label} ${quote.name.toLowerCase()}`
   const fmt = (n: number | null) => (n === null ? "" : t ? t.number(formatSignificant(n, significant)) : formatSignificant(n, significant))
   const weightText = side === "weight" ? text : fmt(sol.weight)
@@ -88,7 +95,7 @@ export function MetalUnitConverter({ metalName, quote, pricePerTroyOunce, signif
           setText(e.target.value)
         }}
         aria-invalid={side === which && sol.error !== null}
-        aria-describedby={side === which && sol.error ? `${id}-error` : undefined}
+        aria-describedby={side !== which ? undefined : sol.error ? `${id}-error` : parsed.ok ? readId : undefined}
         className="w-full min-w-0 rounded-xl px-4 py-3 min-h-[44px] text-lg focus:outline-none"
         style={{ ...MONO, background: PV.raised, border: `1px solid ${PV.border}`, color: PV.text }}
       />
@@ -139,6 +146,15 @@ export function MetalUnitConverter({ metalName, quote, pricePerTroyOunce, signif
           {field("weight", t ? t.weightLabel(unit) : `Weight (${u.label})`, weightText)}
           {field("value", t ? t.valueLabel(quoteLabel) : `Value (${quoteLabel})`, valueText)}
         </div>
+        <AmountReadout
+          id={readId}
+          raw={text}
+          parsed={parsed}
+          ask={read.ask}
+          onChoose={read.choose}
+          code={quote.kind === "money" ? quote.code : ""}
+          text={readText}
+        />
         {sol.error && (
           <p id={`${id}-error`} role="alert" className="text-xs" style={{ color: PV.up }}>
             {sol.error}

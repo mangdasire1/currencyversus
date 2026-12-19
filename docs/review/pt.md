@@ -179,6 +179,7 @@ Each sentence must say "is not / may differ", never "is about the same".
 | = {US$ 1.000} | = {US$ 1,000}: the amount as the page read it | Under the amount field (task D1-2; written by Claude, not reviewed) |
 | Qual valor você quis digitar? · {US$ 1} · {US$ 1.000} | Which amount did you mean? and the two choices | When "1,000" or "1.000" is typed (task D1-2; not reviewed) |
 | Nesta página, escreva assim: {1.234,56} | On this page, write it like this: … | Input error when a number is written in another format, e.g. "1,234.56" (task D1-2; not reviewed) |
+| = {1.000} gramas · = {1} grama · = {R$ 1.000} · Qual valor você quis digitar? · {1} grama · {1.000} gramas | = 1,000 grams …: the weight or value as the page read it, and the same question | Gold page converter `/pt/preco-do-ouro/`, under the field typed in (task D1b-2; written by Claude, not reviewed) |
 
 ### Chart (both currency pages)
 

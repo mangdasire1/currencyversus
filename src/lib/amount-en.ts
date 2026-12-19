@@ -6,6 +6,8 @@
 import { amountErrorMessage } from "./amount.ts"
 import { readAmount, groupedEnglish } from "./amount-input.ts"
 import type { AmountReadText, ParsedAmount } from "./ui-text.ts"
+import { unitInfo } from "./metal-units.ts"
+import type { WeightUnit } from "./metal-units.ts"
 
 export function enParseAmount(raw: string): ParsedAmount {
   const p = readAmount(raw, "dot", (en) => en)
@@ -16,4 +18,10 @@ export const EN_AMOUNT_READ: AmountReadText = {
   read: (canonical, code) => `= ${groupedEnglish(canonical)} ${code}`,
   which: "Which amount did you mean?",
   option: (canonical, code) => `${groupedEnglish(canonical)} ${code}`,
+}
+
+// A typed weight on the English metal converters (task D1b-2): "1,000 grams", "1 troy ounce".
+export function enWeightAmount(canonical: string, unit: WeightUnit): string {
+  const u = unitInfo(unit)
+  return `${groupedEnglish(canonical)} ${Number(canonical) === 1 ? u.one : u.name}`
 }

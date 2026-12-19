@@ -159,6 +159,7 @@ used for every country.
 | ¿Qué cantidad quiso escribir? · {1} {USD} · {1.000} {USD} | Which amount did you mean? and the two choices | Under the amount field, when "1,000" or "1.000" is typed (task D1-2; not reviewed) |
 | En esta página, escríbalo así: {1.234,56} | On this page, write it like this: … | Input error when a number is written in another format, e.g. "1,234.56" (task D1-2; not reviewed) |
 | Use el punto (.) para los decimales, p. ej. 1.5 · Introduzca un número, p. ej. 100 o 1.5 | Use the point for decimals, e.g. 1.5 · Enter a number, e.g. 100 or 1.5 | Input errors on `/es/dolar-peso-mexicano/` only, which writes 1,234.56 (task D1-2; not reviewed) |
+| = {1.000} gramos · = {1} gramo · = {1.000 EUR} · ¿Qué cantidad quiso escribir? · {1} gramo · {1.000} gramos | = 1,000 grams …: the weight or value as the page read it, and the same question | Gold page converter `/es/precio-del-oro/`, under the field typed in; unit names as in the converter (task D1b-2; written by Claude, not reviewed) |
 
 ### Chart (both currency pages)
 

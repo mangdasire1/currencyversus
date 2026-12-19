@@ -198,6 +198,7 @@ differ", never "is the same" or "is required".
 | = {1 000 €} | = {€1,000}: the amount as the page read it | Under the amount field (task D1-2; written by Claude, not reviewed) |
 | Quel montant vouliez-vous saisir ? · {1 €} · {1 000 €} | Which amount did you mean? and the two choices | When "1,000" or "1.000" is typed (task D1-2; not reviewed) |
 | Sur cette page, écrivez-le ainsi : {1 000,5} | On this page, write it like this: … | Input error when a number is written in another format, e.g. Swiss "1'000.50" or "1,234.56" (task D1-2; not reviewed) |
+| = {1 000} grammes · = {1} gramme · = {1,5} once troy · = {1 000 €} · Quel montant vouliez-vous saisir ? · {1} gramme · {1 000} grammes | = 1,000 grams …: the weight or value as the page read it, and the same question; singular below 2 as in the converter sentence | Gold page converter `/fr/cours-de-l-or/`, under the field typed in (task D1b-2; written by Claude, not reviewed) |
 
 ### Chart (both currency pages)
 

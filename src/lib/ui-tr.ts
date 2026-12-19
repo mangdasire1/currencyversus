@@ -90,6 +90,8 @@ const UNIT_NAME: Record<WeightUnit, string> = { ozt: "troy ons", g: "gram", kg: 
 
 export const TR_METAL_CONVERTER: MetalConverterText = {
   parseAmount: parse,
+  amountRead: AMOUNT_READ,
+  weightAmount: (c, unit) => `${trNumber(groupedEnglish(c))} ${UNIT_NAME[unit]}`,
   number: trNumber,
   currency: trCurrency,
   heading: (metal, quote) => `Ağırlığa göre ${metal.toLocaleLowerCase("tr")} değeri (${quote})`,
