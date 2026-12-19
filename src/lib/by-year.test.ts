@@ -212,10 +212,10 @@ test("by-year: both method pages explain the yearly figures, and the pages link 
   for (const h of ['methodHref: "/method/#by-year"', 'methodHref: "/tr/yontem/#yillara-gore"', 'methodHref: "/es/metodo/#por-ano"']) assert.ok(view.includes(h), h)
 })
 
-test("by-year: table newest first in the static HTML, scrolling inside its own box; chart drawn by chartGeometry", () => {
+test("by-year: table newest first in the static HTML, scrolling inside its own box from 640 px; chart drawn by chartGeometry", () => {
   const view = read("components", "yearly", "YearlyView.tsx")
   assert.doesNotMatch(view, /"use client"/)
-  assert.match(view, /<div className="relative overflow-x-auto rounded-xl"[^>]*>\s*<table className="w-full min-w-\[640px\]/)
+  assert.match(view, /<div className="relative hidden sm:block overflow-x-auto rounded-xl"[^>]*>\s*<table className="w-full min-w-\[640px\]/)
   assert.match(view, /\{newestFirst\(rows\)\.map\(\(r\) => \{\s*const c = yearCells\(r\)/)
   assert.match(view, /const g = chartGeometry\(points, BOX\)/)
   assert.match(view, /<Direction value=\{c\.changePct\} text=\{L\.direction\} \/>/)
@@ -229,4 +229,39 @@ test("by-year: table newest first in the static HTML, scrolling inside its own b
   // the CSV link: the same file from both languages
   assert.match(view, /<a href=\{yearlyCsvPath\(base, target\)\} download/)
   assert.deepEqual(newestFirst(rows).map((r) => r.year).slice(0, 3), [2026, 2025, 2024])
+})
+
+test("D2-3: below 640 px a list of years instead of the table: year, year-end and change in each summary, the rest when opened", () => {
+  const view = read("components", "yearly", "YearlyView.tsx")
+  const list = view.slice(view.indexOf("<div data-yearly-list"), view.indexOf("</ul>"))
+  assert.match(list, /^<div data-yearly-list="" className="sm:hidden @container rounded-xl"/) // the table's twin: hidden from 640 px
+  assert.match(list, /\{newestFirst\(rows\)\.map\(\(r\) => \{\s*const c = yearCells\(r\)/) // the same rows and cells as the table
+  assert.doesNotMatch(view, /"use client"|useState|onClick/) // opens without script
+  const summary = list.match(/<summary[\s\S]*?<\/summary>/)?.[0] ?? ""
+  assert.match(summary, /min-h-\[44px\]/)
+  // columns while the list is 16rem wide or more, the same as the column names; below that (enlarged text) the row wraps
+  const grid = "@3xs:grid @3xs:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto_1rem] items-center gap-x-3"
+  assert.ok(summary.includes(`className="flex flex-wrap ${grid} gap-y-1 min-h-[44px]`), "summary")
+  assert.ok(list.includes(`<div aria-hidden="true" className="hidden ${grid} px-3`), "column names")
+  assert.match(list, /<dl className="grid grid-cols-1 @3xs:grid-cols-\[auto_1fr\]/)
+  // in the summary: year with its partial-year label, year-end with its date, change; each figure named for screen readers
+  assert.match(summary, /\{r\.year\}\s*\{c\.coverage !== "full" && \(\s*<span className="block text-xs" style=\{\{ \.\.\.SANS, color: PV\.up \}\}>\{L\.yearLabel\(r\)/)
+  assert.match(summary, /<span className="sr-only">\{t\.columns\[1\]\}: <\/span>\s*\{num\(c\.end\)\}\s*<span className="block text-xs" style=\{\{ color: PV\.dim \}\}>\{day\(c\.endDate\)\}/)
+  assert.match(summary, /<span className="sr-only">\{t\.columns\[5\]\}: <\/span>\s*<Direction value=\{c\.changePct\} text=\{L\.direction\} \/>/)
+  assert.doesNotMatch(summary, /c\.average|c\.low|c\.high/)
+  // opened: average, low and high with their dates, named by the table's own column names
+  const opened = list.slice(list.indexOf("</summary>"), list.indexOf("</details>"))
+  assert.match(opened, /<dt[^>]*>\{t\.columns\[2\]\}<\/dt>\s*<dd data-cell="average"[^>]*>\{num\(c\.average\)\}<\/dd>/)
+  assert.match(opened, /<dt[^>]*>\{t\.columns\[3\]\}<\/dt>\s*<dd data-cell="low"[^>]*>\s*\{num\(c\.low\)\}\s*<span className="block text-xs"[^>]*>\{day\(c\.lowDate\)\}/)
+  assert.match(opened, /<dt[^>]*>\{t\.columns\[4\]\}<\/dt>\s*<dd data-cell="high"[^>]*>\s*\{num\(c\.high\)\}\s*<span className="block text-xs"[^>]*>\{day\(c\.highDate\)\}/)
+  assert.doesNotMatch(list, /PV\.faint/) // dim at least, as in the table
+  // the mono face and text colour once, on the list; not on every cell (it doubled the page)
+  assert.match(list, /<ul aria-labelledby="yearly-table-heading" style=\{\{ \.\.\.MONO, color: PV\.text \}\}>/)
+  assert.equal(list.match(/\.\.\.MONO/g)?.length, 1)
+  assert.equal(list.match(/<dt className="font-sans" style=\{\{ color: PV\.dim \}\}>/g)?.length, 3) // names in the body face
+  // checked after every build: the list says what the table says, row for row
+  const root = path.join(here, "..", "..")
+  const build = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).scripts
+  assert.match(build.build, /npm run verify:by-year && npm run verify:yearly-list &&/)
+  assert.equal(build["verify:yearly-list"], "node scripts/verify-yearly-list.mjs")
 })

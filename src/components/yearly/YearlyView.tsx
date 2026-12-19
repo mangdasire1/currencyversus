@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { ChevronDown } from "lucide-react"
 import { chartGeometry } from "@/lib/chart"
 import type { ChartBox } from "@/lib/chart"
 import { trNumber, trDateShort, trDateLong } from "@/lib/format-tr"
@@ -43,6 +44,20 @@ const LOCALE: Record<YearlyLang, YearlyLocale> = {
 // Content of a by-year page, every language (tasks C2, C7-1, C7-2, C7-3). Server-rendered: the
 // chart, the table and every note are in the static HTML; nothing waits for
 // JavaScript and nothing is fetched in the browser.
+//
+// Narrow screens (below 640 px, task D2-3): the six-column table would show
+// two or three columns and scroll sideways, so it is hidden there and the same
+// figures are shown as a list, one <details> per year: the year (with its
+// partial-year label), the year-end rate and the change in the summary; the
+// average, low and high with their dates when it is opened. Both are in the
+// static HTML, built from the same cells (yearCells); no script. From 640 px
+// the table is shown as before and the list is hidden.
+// The list's columns (year, year-end, change, the open/close arrow) line up
+// while the list is at least 16rem wide (a container query, in rem): with
+// enlarged text (200 %) a row no longer fits, so it wraps instead of making
+// the page scroll sideways, and the column names above are hidden.
+// (scripts/verify-yearly-list.mjs checks after every build that the list
+// carries the table's figures, row for row.)
 export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearRow[]; lang: YearlyLang }) {
   const { base, target } = pair
   const L = LOCALE[lang]
@@ -89,11 +104,11 @@ export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearR
         <p className="text-sm" style={{ color: PV.dim }}>{t.chartNote(L.long(latest.end.date))}</p>
       </section>
 
-      {/* Table: newest year first; scrolls sideways inside its own box on narrow screens */}
+      {/* Table: newest year first; below 640 px the same figures as a list of years (above) */}
       <section aria-labelledby="yearly-table-heading" className="flex flex-col gap-3">
         <h2 id="yearly-table-heading" className="text-lg font-semibold" style={{ ...SANS, color: PV.text }}>{t.tableHeading}</h2>
         <p className="text-sm" style={{ color: PV.dim }}>{t.unit}</p>
-        <div className="relative overflow-x-auto rounded-xl" style={{ border: `1px solid ${PV.border}` }} tabIndex={0} role="region" aria-labelledby="yearly-table-heading">
+        <div className="relative hidden sm:block overflow-x-auto rounded-xl" style={{ border: `1px solid ${PV.border}` }} tabIndex={0} role="region" aria-labelledby="yearly-table-heading">
           <table className="w-full min-w-[640px] text-sm" style={{ background: PV.surface }}>
             <thead>
               <tr className="text-xs uppercase tracking-wider" style={{ color: PV.dim, borderBottom: `1px solid ${PV.border}` }}>
@@ -134,6 +149,60 @@ export function YearlyView({ pair, rows, lang }: { pair: YearlyPair; rows: YearR
               })}
             </tbody>
           </table>
+        </div>
+        <div data-yearly-list="" className="sm:hidden @container rounded-xl" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
+          {/* the column names, for the eye; each summary names its own figures for screen readers */}
+          <div aria-hidden="true" className="hidden @3xs:grid @3xs:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto_1rem] items-center gap-x-3 px-3 py-3 text-xs uppercase tracking-wider" style={{ color: PV.dim, borderBottom: `1px solid ${PV.border}` }}>
+            <span>{t.columns[0]}</span>
+            <span className="text-right">{t.columns[1]}</span>
+            <span className="text-right">{t.columns[5]}</span>
+            <span />
+          </div>
+          {/* figures in the mono face and the text colour, set once here and inherited: written on
+              every cell they doubled the page's size (each style is also in the page's RSC data) */}
+          <ul aria-labelledby="yearly-table-heading" style={{ ...MONO, color: PV.text }}>
+            {newestFirst(rows).map((r) => {
+              const c = yearCells(r)
+              return (
+                <li key={r.year} className="border-b last:border-b-0" style={{ borderColor: PV.border }}>
+                  <details className="group">
+                    <summary className="flex flex-wrap @3xs:grid @3xs:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto_1rem] items-center gap-x-3 gap-y-1 min-h-[44px] px-3 py-3 text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                      <span data-cell="year" className="flex-1">
+                        {r.year}
+                        {c.coverage !== "full" && (
+                          <span className="block text-xs" style={{ ...SANS, color: PV.up }}>{L.yearLabel(r).replace(/^\d{4} \((.*)\)$/, "$1")}</span>
+                        )}
+                      </span>
+                      <span data-cell="end" className="text-right">
+                        <span className="sr-only">{t.columns[1]}: </span>
+                        {num(c.end)}
+                        <span className="block text-xs" style={{ color: PV.dim }}>{day(c.endDate)}</span>
+                      </span>
+                      <span data-cell="change" className="text-right">
+                        <span className="sr-only">{t.columns[5]}: </span>
+                        <Direction value={c.changePct} text={L.direction} />
+                      </span>
+                      <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" style={{ color: PV.dim }} aria-hidden="true" />
+                    </summary>
+                    <dl className="grid grid-cols-1 @3xs:grid-cols-[auto_1fr] gap-x-4 gap-y-1 @3xs:gap-y-2 px-3 pb-3 text-sm">
+                      <dt className="font-sans" style={{ color: PV.dim }}>{t.columns[2]}</dt>
+                      <dd data-cell="average" className="@3xs:text-right">{num(c.average)}</dd>
+                      <dt className="font-sans" style={{ color: PV.dim }}>{t.columns[3]}</dt>
+                      <dd data-cell="low" className="@3xs:text-right">
+                        {num(c.low)}
+                        <span className="block text-xs" style={{ color: PV.dim }}>{day(c.lowDate)}</span>
+                      </dd>
+                      <dt className="font-sans" style={{ color: PV.dim }}>{t.columns[4]}</dt>
+                      <dd data-cell="high" className="@3xs:text-right">
+                        {num(c.high)}
+                        <span className="block text-xs" style={{ color: PV.dim }}>{day(c.highDate)}</span>
+                      </dd>
+                    </dl>
+                  </details>
+                </li>
+              )
+            })}
+          </ul>
         </div>
         <p className="text-sm">
           <a href={yearlyCsvPath(base, target)} download className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>
