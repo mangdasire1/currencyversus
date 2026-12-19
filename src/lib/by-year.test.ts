@@ -26,7 +26,7 @@ for (let y = 2005; y <= 2026; y++) {
   euro[`${y}-01-03`] = { USD: 1.2, TRY: 1.6 + (y - 2005) * 2 }
   euro[`${y}-12-30`] = { USD: 1.1, TRY: 2 + (y - 2005) * 2.5 }
 }
-const rows: YearRow[] = yearlyRows(euro, "USD", "TRY", new Date("2026-11-25T12:00:00Z"))
+const rows: YearRow[] = yearlyRows(euro, "USD", "TRY")
 
 test("by-year: eight pairs in English, two of them in Turkish, at the agreed addresses", () => {
   assert.deepEqual(YEARLY_PAIRS.map((p) => yearlyPath(p.base, p.target)), [
@@ -82,7 +82,7 @@ test("by-year: figures rounded only for display, to the ECB's significant digits
   assert.equal(rateText(5.95006, 5), "5.9501")
   assert.equal(rateText(1398.5913, 6), "1398.59") // no "1,398.59"
   // each figure with its own day's precision: 2022, EUR/USD below 1 for part of the year
-  const y2022 = yearlyRows({ "2022-01-03": { USD: 1.1355, TRY: 15.0767 }, "2022-09-27": { USD: 0.9632, TRY: 17.7802 }, "2022-12-30": { USD: 1.0666, TRY: 19.9649 } }, "USD", "TRY", new Date("2026-11-25T00:00:00Z"))[0]
+  const y2022 = yearlyRows({ "2022-01-03": { USD: 1.1355, TRY: 15.0767 }, "2022-09-27": { USD: 0.9632, TRY: 17.7802 }, "2022-12-30": { USD: 1.0666, TRY: 19.9649 } }, "USD", "TRY")[0]
   const c = yearCells(y2022)
   assert.equal(c.end, "18.718") // 5 digits: both legs of 30 Dec carry 5 or more
   assert.equal(c.high, "18.718")

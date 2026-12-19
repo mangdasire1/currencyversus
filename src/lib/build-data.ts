@@ -226,7 +226,7 @@ export async function getBuildTimeFirstDay(base: string, target: string): Promis
 }
 
 export async function getBuildTimeYearly(base: string, target: string): Promise<YearRow[]> {
-  const rows = yearlyRows(await fullEuroSeries(), base, target, new Date())
+  const rows = yearlyRows(await fullEuroSeries(), base, target)
   if (rows.length === 0) throw new Error(`[build-data] yearly: no ECB rates for ${base}/${target}`)
   return rows
 }

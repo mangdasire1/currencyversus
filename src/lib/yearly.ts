@@ -116,7 +116,7 @@ export interface YearRow {
   high: DatedRate
   days: number
   changePct: number | null // end vs previous year's end; null in the first year
-  current: boolean // the year is not over: figures run from 1 January to `end.date`
+  current: boolean // the newest year with data: figures run from 1 January to `end.date`
   partialStart: boolean // the pair's data begins after the year's first ECB publication day
   // significant digits of the average: the fewest of the year's days (a mean is
   // no more precise than its least precise term); a dated rate carries its own day's
@@ -131,8 +131,15 @@ function legSignificant(code: string, eurRate: number): number {
 }
 
 // One row per calendar year in which both currencies have ECB rates, oldest first.
-export function yearlyRows(euro: DailyEuroRates, base: string, target: string, today: Date): YearRow[] {
+//
+// The newest year in the series is the current one (year to date). A year is
+// final only once the ECB has published in a later year — its first January
+// publication (task D1-6), not midnight on 1 January: until then the last
+// year is still "to its last publication day", and nothing claims it complete
+// should that day be missing. The build's clock plays no part.
+export function yearlyRows(euro: DailyEuroRates, base: string, target: string): YearRow[] {
   const dates = Object.keys(euro).sort()
+  const latestYear = dates.length ? Number(dates[dates.length - 1].slice(0, 4)) : 0
   // the ECB's first publication day of each year, any currency
   const yearFirst = new Map<number, string>()
   for (const d of dates) {
@@ -152,7 +159,6 @@ export function yearlyRows(euro: DailyEuroRates, base: string, target: string, t
     if (!list) byYear.set(y, (list = []))
     list.push({ date, rate, sig: Number.isFinite(sig) ? sig : 5 })
   }
-  const thisYear = today.getUTCFullYear()
   const rows: YearRow[] = []
   let firstSeen = false
   for (const year of [...byYear.keys()].sort((a, b) => a - b)) {
@@ -178,7 +184,7 @@ export function yearlyRows(euro: DailyEuroRates, base: string, target: string, t
       high: { date: high.date, rate: high.rate, sig: high.sig },
       days: days.length,
       changePct: prev && prev.year === year - 1 ? (last.rate / prev.end.rate - 1) * 100 : null,
-      current: year >= thisYear,
+      current: year >= latestYear,
       partialStart: !firstSeen && days[0].date > (yearFirst.get(year) ?? days[0].date),
       sig,
     })

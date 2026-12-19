@@ -39,8 +39,8 @@ test("D1-4: a pair's first day comes from its data — TRY pairs 2005-01-03, BRL
   assert.equal(pairFirstDay(euro, "USD", "XYZ"), null) // no common day: the build stops (build-data.ts)
   // the same rule as the by-year pages: their first row starts on the same day
   assert.equal(pairFloor("USD", "TRY"), "2005-01-03")
-  assert.equal(yearlyRows(euro, "USD", "TRY", new Date("2026-12-19T00:00:00Z"))[0].first, pairFirstDay(euro, "USD", "TRY"))
-  assert.equal(yearlyRows(euro, "USD", "BRL", new Date("2026-12-19T00:00:00Z"))[0].first, "2000-01-13")
+  assert.equal(yearlyRows(euro, "USD", "TRY")[0].first, pairFirstDay(euro, "USD", "TRY"))
+  assert.equal(yearlyRows(euro, "USD", "BRL")[0].first, "2000-01-13")
 })
 
 const TRY_PAGE = { period: "10y", from: "2016-12-19", periods: ["10y"], today: "2026-12-19", earliest: "2005-01-03" }

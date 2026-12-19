@@ -27,7 +27,7 @@ test("yearly: USD/TRY 2019 against an independent computation on the raw ECB ser
     if (r < lo) { lo = r; loDate = d }
     if (r > hi) { hi = r; hiDate = d }
   }
-  const row = yearlyRows(real.rates, "USD", "TRY", new Date("2026-11-25T12:00:00Z")).find((r) => r.year === 2019)!
+  const row = yearlyRows(real.rates, "USD", "TRY").find((r) => r.year === 2019)!
   // year end: 31 Dec 2019 was published; TRY 6.6843 and USD 1.1234 per euro
   assert.deepEqual(row.end.date, "2019-12-31")
   close(row.end.rate, 6.6843 / 1.1234, "year end")
@@ -40,7 +40,7 @@ test("yearly: USD/TRY 2019 against an independent computation on the raw ECB ser
   assert.ok(real.rates["2018-12-31"])
   close(row.changePct!, ((6.6843 / 1.1234) / (real.rates["2018-12-31"].TRY / real.rates["2018-12-31"].USD) - 1) * 100, "change")
   // the inverse pair uses the same raw numbers
-  const inv = yearlyRows(real.rates, "TRY", "USD", new Date("2026-11-25T12:00:00Z")).find((r) => r.year === 2019)!
+  const inv = yearlyRows(real.rates, "TRY", "USD").find((r) => r.year === 2019)!
   close(inv.end.rate, 1.1234 / 6.6843, "inverse year end")
   assert.equal(inv.low.date, hiDate)
   // as shown: 5 significant digits (USD 1.1234 and TRY 6.6843 carry 5 each)
@@ -55,7 +55,7 @@ test("yearly: the year end is the year's last publication day, also when 31 Dece
     "2020-12-29": day(1.2, 9.1), "2020-12-30": day(1.2, 9.2), // 31 Dec 2020: no publication
     "2021-12-30": day(1.1, 15), "2021-12-31": day(1.1, 15.5),
   }
-  const rows = yearlyRows(euro, "USD", "TRY", new Date("2026-01-10T00:00:00Z"))
+  const rows = yearlyRows(euro, "USD", "TRY")
   assert.equal(rows[0].end.date, "2020-12-30")
   assert.equal(rows[0].end.rate, 9.2 / 1.2)
   assert.equal(rows[1].end.date, "2021-12-31")
@@ -65,14 +65,14 @@ test("yearly: the year end is the year's last publication day, also when 31 Dece
 
 test("yearly: the average is the mean of the daily cross rates, not a ratio of averages", () => {
   const euro: DailyEuroRates = { "2021-03-01": day(1, 2), "2021-03-02": day(2, 2) }
-  const [row] = yearlyRows(euro, "USD", "TRY", new Date("2026-01-10T00:00:00Z"))
+  const [row] = yearlyRows(euro, "USD", "TRY")
   assert.equal(row.average, 1.5) // (2/1 + 2/2) / 2
   assert.notEqual(row.average, (2 + 2) / 2 / ((1 + 2) / 2)) // 1.333…: ratio of the averages
 })
 
 test("yearly: the current year is labelled and runs to the last publication day", () => {
   const euro: DailyEuroRates = { "2025-12-31": day(1.1, 48), "2026-01-02": day(1.1, 48.5), "2026-11-20": day(1.16, 55.5) }
-  const rows = yearlyRows(euro, "USD", "TRY", new Date("2026-11-25T09:00:00Z"))
+  const rows = yearlyRows(euro, "USD", "TRY")
   const now = rows.at(-1)!
   assert.equal(now.current, true)
   assert.equal(rows[0].current, false)
@@ -92,13 +92,13 @@ test("yearly: a first year that starts after the year's first ECB publication is
     // a later year whose first day lacks a leg: not a first year, not labelled
     "2007-01-02": { USD: 1.33 }, "2007-01-03": day(1.32, 1.87),
   }
-  const rows = yearlyRows(euro, "USD", "TRY", new Date("2026-11-25T00:00:00Z"))
+  const rows = yearlyRows(euro, "USD", "TRY")
   assert.deepEqual(rows.map((r) => [r.year, r.partialStart, r.days]), [[2005, true, 2], [2006, false, 2], [2007, false, 1]])
   assert.equal(yearLabelTr(rows[0]), "2005 (01.07.2005'ten itibaren)")
   assert.equal(yearLabelEn(rows[0]), "2005 (from 1 Jul 2005)")
   assert.equal(yearLabelEn(rows[1]), "2006")
   // a pair whose data starts on the year's first publication day: a full year
-  const full = yearlyRows(euro, "EUR", "USD", new Date("2026-11-25T00:00:00Z"))
+  const full = yearlyRows(euro, "EUR", "USD")
   assert.equal(full[0].partialStart, false)
   assert.equal(full[0].first, "2005-01-03")
 })
@@ -109,24 +109,23 @@ test("yearly: TRY starts with the ECB's own TRY rate (3 January 2005), not the p
     "1999-01-04": { USD: 1.1789, TRY: 0.372274, GBP: 0.7111 }, "2004-12-31": { USD: 1.3621, TRY: 1.8362, GBP: 0.70505 },
     "2005-01-03": { USD: 1.3507, TRY: 1.815, GBP: 0.70725 }, "2005-12-30": { USD: 1.1797, TRY: 1.5925, GBP: 0.6853 },
   }
-  const at = new Date("2026-11-25T00:00:00Z")
   for (const [b, t] of [["USD", "TRY"], ["TRY", "USD"], ["EUR", "TRY"]]) {
-    const rows = yearlyRows(euro, b, t, at)
+    const rows = yearlyRows(euro, b, t)
     assert.deepEqual(rows.map((r) => [r.year, r.first, r.partialStart, r.changePct]), [[2005, "2005-01-03", false, null]], `${b}/${t}`)
   }
   // other pairs keep 1999
-  assert.equal(yearlyRows(euro, "USD", "GBP", at)[0].year, 1999)
+  assert.equal(yearlyRows(euro, "USD", "GBP")[0].year, 1999)
 })
 
 test("yearly: significant digits follow that year's euro legs", () => {
   // TRY per euro: 1.6771 (5 significant digits) in 2005, 35.879 (6) in 2024
   const euro: DailyEuroRates = { "2005-06-01": { TRY: 1.6771 }, "2024-06-03": { TRY: 35.879 } }
-  const rows = yearlyRows(euro, "EUR", "TRY", new Date("2026-11-25T00:00:00Z"))
+  const rows = yearlyRows(euro, "EUR", "TRY")
   assert.deepEqual(rows.map((r) => r.sig), [5, 6])
   // JPY 2 decimals: 129.6 → 5; GBP 5 decimals: 0.8379 → 5; the fewer of two legs wins
-  const two = yearlyRows({ "2010-01-04": { JPY: 129.6, GBP: 0.8379, CHF: 1.4787 } }, "GBP", "JPY", new Date("2026-11-25T00:00:00Z"))
+  const two = yearlyRows({ "2010-01-04": { JPY: 129.6, GBP: 0.8379, CHF: 1.4787 } }, "GBP", "JPY")
   assert.equal(two[0].sig, 5)
-  assert.equal(yearlyRows({ "2010-01-04": { CHF: 0.9247 } }, "EUR", "CHF", new Date("2026-11-25T00:00:00Z"))[0].sig, 4)
+  assert.equal(yearlyRows({ "2010-01-04": { CHF: 0.9247 } }, "EUR", "CHF")[0].sig, 4)
 })
 
 test("yearly: a dated rate keeps its own day's precision; the average the fewest of the year", () => {
@@ -134,7 +133,7 @@ test("yearly: a dated rate keeps its own day's precision; the average the fewest
   const euro: DailyEuroRates = {
     "2022-01-03": day(1.1355, 13.2), "2022-09-27": day(0.9632, 18.5), "2022-12-30": day(1.0666, 19.9649),
   }
-  const [row] = yearlyRows(euro, "USD", "TRY", new Date("2026-11-25T00:00:00Z"))
+  const [row] = yearlyRows(euro, "USD", "TRY")
   assert.equal(row.end.sig, 5)
   assert.equal(row.low.sig, 5) // 2022-01-03
   assert.equal(row.high.date, "2022-09-27")
@@ -201,7 +200,7 @@ test("build data: the yearly rows come from every span, with the build's retry, 
   const part = src.slice(src.indexOf("let fullSeriesMemo"), src.indexOf("// New-layout pages"))
   assert.match(part, /loadFullEuroSeries\(new Date\(\), async \(range\) => \{/)
   assert.match(part, /fetchWithRetry\(`\$\{BASE_URL\}\/\$\{range\.start\}\.\.\$\{range\.end\}\?symbols=\$\{EUR_SYMBOLS\}`\)/)
-  assert.match(part, /const rows = yearlyRows\(await fullEuroSeries\(\), base, target, new Date\(\)\)/)
+  assert.match(part, /const rows = yearlyRows\(await fullEuroSeries\(\), base, target\)/)
   assert.match(part, /if \(rows\.length === 0\) throw new Error/)
   assert.match(part, /\.catch\(\(err\) => \{\s*fullSeriesMemo = null\s*throw err\s*\}\)/)
   assert.doesNotMatch(part, /return null/)

@@ -93,10 +93,14 @@ function csvRows(file) {
 }
 
 // --- independent figures for the last complete year -----------------------
+// The years come from the ECB series requested here, not from the clock: a
+// year turns at the ECB's first January publication (task D1-6). Between
+// 1 January and that day the newest row is still last year's, year to date.
 const thisYear = new Date().getUTCFullYear()
-const Y = thisYear - 1
 async function euroRates() {
-  const url = `https://api.frankfurter.dev/v1/${Y - 1}-12-01..${Y}-12-31?symbols=USD,TRY,GBP,CHF,JPY,BRL`
+  // open-ended: up to the latest publication; from far enough back to hold the
+  // year before the last complete one whichever year is the newest
+  const url = `https://api.frankfurter.dev/v1/${thisYear - 3}-12-01..?symbols=USD,TRY,GBP,CHF,JPY,BRL`
   let last
   for (let i = 0; i < 3; i++) {
     try {
@@ -128,7 +132,10 @@ function sameToShownDigits(shown, value) {
 }
 
 let rates = null
-try { rates = await euroRates() } catch (e) { problems.push(`ECB series for ${Y}: ${e.message} — the independent check could not run`) }
+try { rates = await euroRates() } catch (e) { problems.push(`ECB series: ${e.message} — the independent check could not run`) }
+// the newest year with a publication is the current row; the one before, the last complete year
+const latestYear = rates ? Math.max(...Object.keys(rates).map((d) => Number(d.slice(0, 4)))) : thisYear
+const Y = latestYear - 1
 
 const checkedYears = []
 for (const p of PAGES) {
@@ -144,13 +151,13 @@ for (const p of PAGES) {
 
     // every year, newest first, the current one labelled
     const years = rows.map((r) => r.year)
-    const want = Array.from({ length: thisYear - p.first + 1 }, (_, i) => thisYear - i)
-    ok(JSON.stringify(years) === JSON.stringify(want), page, `years ${years[0]}…${years.at(-1)} (${years.length}), expected ${thisYear}…${p.first}`)
+    const want = Array.from({ length: latestYear - p.first + 1 }, (_, i) => latestYear - i)
+    ok(JSON.stringify(years) === JSON.stringify(want), page, `years ${years[0]}…${years.at(-1)} (${years.length}), expected ${latestYear}…${p.first}`)
     const CURRENT = { en: /^year to \d{1,2} [A-Z][a-z]{2} \d{4}$/, tr: /^yıl başından \d{2}\.\d{2}\.\d{4}'(y?[ae])$/, es: /^hasta el \d{2}\/\d{2}\/\d{4}$/, pt: /^até \d{2}\/\d{2}\/\d{4}$/, fr: /^jusqu’au \d{2}\/\d{2}\/\d{4}$/ }
     ok(CURRENT[lang].test(rows[0].label), page, `current year label "${rows[0].label}"`)
     ok(rows[rows.length - 1].change === "", page, "first year has a change")
     // title states the years
-    ok(decode(h.match(/<title>([^<]*)<\/title>/)?.[1] ?? "").includes(`${p.first}–${thisYear}`), page, `title without ${p.first}–${thisYear}`)
+    ok(decode(h.match(/<title>([^<]*)<\/title>/)?.[1] ?? "").includes(`${p.first}–${latestYear}`), page, `title without ${p.first}–${latestYear}`)
 
     // chart line: one point per year
     const line = h.match(/<section aria-labelledby="yearly-chart-heading"[\s\S]*?<path d="(M[^"]+)"/)?.[1]
