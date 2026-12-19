@@ -6,6 +6,11 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { formatBadgeDate, usedDayNote, directionNote, currencyNoun, pairTitle } from "./pilot-format.ts"
 import { directionOf } from "./chart.ts"
+import { CHART_PERIODS } from "./history.ts"
+import { TR_PERIOD_SHORT } from "./pilot-format-tr.ts"
+import { ES_PERIOD_SHORT } from "./pilot-format-es.ts"
+import { PT_PERIOD_SHORT } from "./pilot-format-pt.ts"
+import { FR_PERIOD_SHORT } from "./pilot-format-fr.ts"
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
 const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), "utf8")
@@ -137,6 +142,41 @@ test("selected period tab: white on #4F46E5 meets WCAG AA (white on #6366F1 did 
   assert.ok(now >= 4.5)
 })
 
+test("D2-2: the seven period tabs in view without scrolling: a grid of at most four equal columns below 640 px, one row from 640 px", () => {
+  const chart = read(`${PILOT_DIR}/PairChart.tsx`)
+  const list = chart.match(/<div\s+className="([^"]*)"\s+style=\{\{ gridTemplateColumns: PERIOD_GRID \}\}\s+role="tablist"/)
+  assert.ok(list, "the tablist is not the grid")
+  assert.deepEqual(list![1].split(" "), ["grid", "gap-1", "sm:gap-1.5", "text-sm", "sm:flex", "sm:w-max"])
+  assert.doesNotMatch(chart, /overflow-x-(auto|scroll)/)
+  // the column rule: a quarter of the row (less three 0.25rem gaps: gap-1), never under 4em
+  const grid = chart.match(/const PERIOD_GRID = "([^"]+)"/)?.[1]
+  assert.equal(grid, "repeat(auto-fit, minmax(max(4em, calc((100% - 3 * 0.25rem) / 4)), 1fr))")
+  // the same rule worked through: columns for a row width, a text size (px per em) and a gap
+  const columns = (row: number, em: number, gap = 4) => {
+    const min = Math.max(4 * em, (row - 3 * gap) / 4)
+    return Math.max(1, Math.min(7, Math.floor((row + gap) / (min + gap))))
+  }
+  for (const viewport of [320, 360, 390, 414, 430]) assert.equal(columns(viewport - 32, 14), 4, `${viewport}px: 4 + 3`)
+  assert.ok(columns(288, 28) < 4) // text at 200 %: fewer, wider columns
+  assert.equal(columns(239, 14), 4) // the home chart, inside its card, at 320 px
+  // the longest label in any language (7 monospace characters, 0.6em each) fits a 320 px column on one line
+  const labels = [CHART_PERIODS.map((p) => p.short), ...[TR_PERIOD_SHORT, ES_PERIOD_SHORT, PT_PERIOD_SHORT, FR_PERIOD_SHORT].map((m) => CHART_PERIODS.map((p) => m[p.key]))]
+  for (const l of labels) assert.equal(l.filter(Boolean).length, 7)
+  const longest = Math.max(...labels.flat().map((s) => [...s].length))
+  assert.equal(longest, 7)
+  const column = (288 - 3 * 4) / 4
+  assert.ok(longest * 0.6 * 14 <= column - 2 * 2 - 2, `${longest * 0.6 * 14}px label in a ${column}px column`) // px-0.5 and the 1px border
+  assert.match(chart, /className="min-w-\[44px\] min-h-\[44px\] px-0\.5 sm:px-3 py-1 rounded-lg text-sm leading-tight text-center"/)
+})
+
+test("D2-2: the selected period is marked by more than colour (an underline), and announced as selected", () => {
+  const chart = read(`${PILOT_DIR}/PairChart.tsx`)
+  assert.match(chart, /const SELECTED_MARK = \{ textDecorationLine: "underline", textDecorationThickness: "2px", textUnderlineOffset: "4px" \} as const/)
+  assert.match(chart, /\.\.\.\(p\.key === period\.key \? SELECTED_MARK : null\),/)
+  assert.match(chart, /aria-selected=\{p\.key === period\.key\}/)
+  assert.doesNotMatch(chart, /aria-pressed/)
+})
+
 // Regional-indicator pairs (🇺🇸 …) — what a flag emoji is made of.
 const FLAG_EMOJI = /\p{Regional_Indicator}{2}/u
 
@@ -204,7 +244,7 @@ test("layout contract: one converter, accessible swap, 44px targets, details in 
   assert.match(converter, /min-w-\[44px\] min-h-\[44px\]/)
   const chart = read(`${PILOT_DIR}/PairChart.tsx`)
   assert.match(chart, /min-w-\[44px\] min-h-\[44px\]/)
-  assert.match(chart, /overflow-x-auto/)
+  assert.doesNotMatch(chart, /overflow-x-auto/) // the period tabs no longer scroll sideways (task D2-2)
   assert.match(chart, /height: BOX\.height/) // fixed plot height (no layout shift)
   const badge = read(`${PILOT_DIR}/ProvenanceBadge.tsx`)
   assert.match(badge, /<details\b/) // native details: text is in the DOM, not injected

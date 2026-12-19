@@ -26,6 +26,13 @@ interface PairChartProps {
   text?: ChartText // a page in another language hands in its text (ui-text.ts); English by default
 }
 
+// The period tabs below 640 px: equal columns, at most four (a column is at
+// least a quarter of the row) and none narrower than 4em of the tabs' text
+// (text-sm on the list, so the em grows with the reader's text size).
+const PERIOD_GRID = "repeat(auto-fit, minmax(max(4em, calc((100% - 3 * 0.25rem) / 4)), 1fr))"
+// The selected tab's mark besides its fill: an underline under its label.
+const SELECTED_MARK = { textDecorationLine: "underline", textDecorationThickness: "2px", textUnderlineOffset: "4px" } as const
+
 // One chart, seven period tabs. The default period is rendered on the server
 // (the SVG path is computed from embedded data, no client measuring), and the
 // plot area has a fixed height so hydration does not shift the page.
@@ -33,6 +40,13 @@ interface PairChartProps {
 // The periods are one single-choice group: WAI-ARIA tabs (tablist / tab /
 // aria-selected, one tabpanel). Only the selected tab is in the Tab order;
 // arrow keys, Home and End move the selection and the focus together.
+//
+// All seven tabs are in view without scrolling (task D2-2): below 640 px an
+// equal-width grid of at most four columns (4 + 3); a column is never
+// narrower than 4em, so with enlarged text the grid takes fewer columns and
+// a label may wrap, but no tab overlaps another. From 640 px, one row. The
+// selected tab is marked by its fill and also by an underline, so colour is
+// not the only sign.
 export function PairChart({ base, target, periods, selected, onSelect, lag, text: t }: PairChartProps) {
   const id = useId()
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -69,35 +83,38 @@ export function PairChart({ base, target, periods, selected, onSelect, lag, text
         </h2>
       </div>
 
-      {/* Tabs scroll sideways on narrow screens instead of wrapping or shrinking */}
-      <div className="relative -mx-1 overflow-x-auto">
-        <div className="flex gap-1.5 px-1 w-max" role="tablist" aria-label={t ? t.periodsLabel : "Chart period"}>
-          {periods.map((p, i) => (
-            <button
-              key={p.key}
-              ref={(el) => {
-                tabRefs.current[i] = el
-              }}
-              type="button"
-              role="tab"
-              id={tabId(p.key)}
-              aria-selected={p.key === period.key}
-              aria-controls={panelId}
-              tabIndex={p.key === period.key ? 0 : -1}
-              onClick={() => onSelect(p.key)}
-              onKeyDown={(e) => onTabKeyDown(e, i)}
-              className="min-w-[44px] min-h-[44px] px-3 rounded-lg text-sm"
-              style={{
-                ...MONO,
-                background: p.key === period.key ? PV.selectedFill : PV.raised,
-                color: p.key === period.key ? "#FFFFFF" : PV.dim,
-                border: `1px solid ${p.key === period.key ? PV.selectedFill : PV.border}`,
-              }}
-            >
-              {t ? t.period(p.key) : p.short}
-            </button>
-          ))}
-        </div>
+      <div
+        className="grid gap-1 sm:gap-1.5 text-sm sm:flex sm:w-max"
+        style={{ gridTemplateColumns: PERIOD_GRID }}
+        role="tablist"
+        aria-label={t ? t.periodsLabel : "Chart period"}
+      >
+        {periods.map((p, i) => (
+          <button
+            key={p.key}
+            ref={(el) => {
+              tabRefs.current[i] = el
+            }}
+            type="button"
+            role="tab"
+            id={tabId(p.key)}
+            aria-selected={p.key === period.key}
+            aria-controls={panelId}
+            tabIndex={p.key === period.key ? 0 : -1}
+            onClick={() => onSelect(p.key)}
+            onKeyDown={(e) => onTabKeyDown(e, i)}
+            className="min-w-[44px] min-h-[44px] px-0.5 sm:px-3 py-1 rounded-lg text-sm leading-tight text-center"
+            style={{
+              ...MONO,
+              background: p.key === period.key ? PV.selectedFill : PV.raised,
+              color: p.key === period.key ? "#FFFFFF" : PV.dim,
+              border: `1px solid ${p.key === period.key ? PV.selectedFill : PV.border}`,
+              ...(p.key === period.key ? SELECTED_MARK : null),
+            }}
+          >
+            {t ? t.period(p.key) : p.short}
+          </button>
+        ))}
       </div>
 
       <div
