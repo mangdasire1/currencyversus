@@ -12,7 +12,9 @@ import type { Locale } from "@/lib/i18n"
 // - One row at every width, down to 320 px (task D2-1): below 640 px the
 //   logo shows its icon only (the name stays in the HTML for screen readers
 //   and search engines) and the menu links get less padding; every link and
-//   the language button stay at least 44 x 44 px.
+//   the language button stay at least 44 x 44 px. With enlarged text (200 %)
+//   that row no longer fits, so the header and the menu may still wrap: one
+//   row as long as it fits, never a page that scrolls sideways.
 // - The section the page belongs to is marked with aria-current.
 // - Pages in another language hand in their menu, its name and their home
 //   (e.g. TR_HEADER, src/lib/tr-pages.ts): the logo leads to that home. The
@@ -76,7 +78,7 @@ export function Header({
   languageLinks?: readonly LanguageLink[]
 }) {
   return (
-    <header className={`relative z-10 w-full ${width} mx-auto px-4 py-3 flex flex-nowrap items-center justify-between gap-x-2 sm:gap-x-6`}>
+    <header className={`relative z-10 w-full ${width} mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-x-2 sm:gap-x-6`}>
       <Link href={home} aria-label={logoLabel} className="flex shrink-0 items-center gap-2 min-h-[44px] min-w-[44px]">
         <span className="flex items-center justify-center w-8 h-8 rounded-lg" style={{ background: PV.raised, border: `1px solid ${PV.border}` }}>
           <TrendingUp className="w-4 h-4" style={{ color: PV.accentText }} aria-hidden="true" />
@@ -86,7 +88,7 @@ export function Header({
         </span>
       </Link>
       <nav aria-label={navLabel} className="-mr-1 sm:-mr-3">
-        <ul className="flex flex-nowrap items-center">
+        <ul className="flex flex-wrap items-center">
           {nav.map(({ key, href, label }) => (
             <li key={key}>
               <Link
@@ -101,7 +103,9 @@ export function Header({
           ))}
           {languageLinks.length > 0 && (
             <li>
-              <details className="relative">
+              {/* not positioned: the list is placed against the header (relative), so
+                  it stays on screen even when enlarged text wraps the button to the left */}
+              <details>
                 <summary
                   className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-1 sm:px-3 text-sm whitespace-nowrap cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
                   style={{ color: PV.text, outlineColor: PV.accentText }}
@@ -110,7 +114,7 @@ export function Header({
                   <span className="font-semibold">{lang.toUpperCase()}</span>
                   <ChevronDown className="w-3.5 h-3.5" style={{ color: PV.dim }} aria-hidden="true" />
                 </summary>
-                <ul className="absolute right-0 top-full mt-1 min-w-[10rem] py-1 rounded-lg shadow-lg" style={{ background: PV.raised, border: `1px solid ${PV.border}` }}>
+                <ul className="absolute right-4 top-full -mt-1 w-max max-w-[calc(100%-2rem)] py-1 rounded-lg shadow-lg" style={{ background: PV.raised, border: `1px solid ${PV.border}` }}>
                   {languageLinks.map((link) => (
                     <li key={link.lang}>
                       {/* another root layout: a full page load either way, so a plain <a> */}

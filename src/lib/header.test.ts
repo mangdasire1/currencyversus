@@ -71,7 +71,7 @@ test("D2-1: the script is a few hundred bytes and runs once per document", () =>
 
 test("D2-1: one language button: <details>/<summary> with the page's language code, the links inside it, no button without other versions", () => {
   const code = header.replace(/\/\/.*$/gm, "")
-  assert.match(code, /\{languageLinks\.length > 0 && \(\s*<li>\s*<details className="relative">\s*<summary/)
+  assert.match(code, /\{languageLinks\.length > 0 && \(\s*<li>\s*(\{\/\*[\s\S]*?\*\/\}\s*)?<details>\s*<summary/)
   const summary = code.match(/<summary[\s\S]*?<\/summary>/)?.[0] ?? ""
   assert.match(summary, /min-h-\[44px\] min-w-\[44px\]/)
   assert.match(summary, /focus-visible:outline-2/)
@@ -81,13 +81,20 @@ test("D2-1: one language button: <details>/<summary> with the page's language co
   // the links: after the summary, inside the details, real <a href> with hreflang and lang
   const list = code.match(/<\/summary>([\s\S]*?)<\/details>/)?.[1] ?? ""
   assert.match(list, /<a\s+href=\{link\.href\}\s+hrefLang=\{link\.lang\}\s+lang=\{link\.lang\}/)
-  assert.match(list, /className="absolute right-0 top-full/) // opens under the button, toward the page
+  assert.match(list, /className="absolute right-4 top-full/) // under the header, at its right content edge
   assert.equal((code.match(/languageLinks\.map/g) ?? []).length, 1) // and nowhere else
 })
 
-test("D2-1: one row at 320 px: no wrap, the logo's name hidden below 640 px (still in the HTML), narrow padding", () => {
-  assert.match(header, /<header className=\{`[^`]*flex flex-nowrap items-center justify-between/)
-  assert.match(header, /<nav aria-label=\{navLabel\} className="-mr-1 sm:-mr-3">\s*<ul className="flex flex-nowrap items-center">/)
+test("D2-1: one row at 320 px (logo's name hidden below 640 px, still in the HTML; narrow padding), yet free to wrap with enlarged text", () => {
+  // flex-wrap, not flex-nowrap: at 200 % text a no-wrap row made the page scroll sideways
+  assert.match(header, /<header className=\{`[^`]*flex flex-wrap items-center justify-between/)
+  assert.match(header, /<nav aria-label=\{navLabel\} className="-mr-1 sm:-mr-3">\s*<ul className="flex flex-wrap items-center">/)
+  assert.doesNotMatch(header, /flex-nowrap/)
+  // the open list is placed against the header, not the button (which may wrap to the left), and never wider than it
+  assert.match(header, /<header className=\{`relative /)
+  assert.match(header, /<details>/)
+  assert.doesNotMatch(header, /<details className/)
+  assert.match(header, /<ul className="absolute right-4 top-full -mt-1 w-max max-w-\[calc\(100%-2rem\)\]/)
   assert.match(header, /<span className="sr-only sm:not-sr-only text-lg font-bold tracking-tight"[^>]*>\s*Currency<span[^>]*>Versus<\/span>/)
   assert.match(header, /className="inline-flex items-center justify-center min-h-\[44px\] min-w-\[44px\] px-1 sm:px-3 text-sm whitespace-nowrap/)
 })
