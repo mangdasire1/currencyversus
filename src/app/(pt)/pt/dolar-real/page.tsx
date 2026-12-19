@@ -21,12 +21,15 @@ export default async function Page() {
   const data = await getBuildTimePairData("USD", "BRL")
   if (data.rate === null) console.warn("[pt/dolar-real] No build-time rate — rendering without initial data")
   return (
-    <PtPageShell path={PATH} title="Dólar / real: taxa de referência">
-      <p className="text-[15px] leading-relaxed -mt-4" style={{ color: PV.dim }}>
-        Quantos reais vale 1 dólar americano, calculado a partir das taxas de referência diárias do Banco Central Europeu.
-      </p>
+    <PtPageShell path={PATH} title={null} width="max-w-3xl lg:max-w-6xl">
       <PtFxPage
         path={PATH}
+        title="Dólar / real: taxa de referência"
+        intro={
+          <>
+          Quantos reais vale 1 dólar americano, calculado a partir das taxas de referência diárias do Banco Central Europeu.
+          </>
+        }
         base="USD"
         target="BRL"
         data={data}
@@ -34,11 +37,10 @@ export default async function Page() {
         yearly={{ href: "/pt/dolar-real/por-ano/", label: "O dólar/real por ano: taxa de fechamento de cada ano, média, mínima e máxima" }}
         note={
           <p>
-            <strong style={{ color: PV.text }}>Não é a PTAX do Banco Central do Brasil.</strong> Esta taxa é calculada a partir das
-            taxas de referência do BCE (o dólar e o real em relação ao euro) e pode ser diferente da PTAX. Se você precisa da taxa
-            oficial no Brasil, consulte a que o Banco Central do Brasil publica; esta página não a mostra.
+            <strong style={{ color: PV.text }}>Não é a PTAX do Banco Central do Brasil.</strong>
           </p>
         }
+        noteMore={<p>Esta taxa é calculada a partir das taxas de referência do BCE (o dólar e o real em relação ao euro) e pode ser diferente da PTAX. Se você precisa da taxa oficial no Brasil, consulte a que o Banco Central do Brasil publica; esta página não a mostra.</p>}
       />
     </PtPageShell>
   )

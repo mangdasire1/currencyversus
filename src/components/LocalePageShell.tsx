@@ -96,7 +96,7 @@ export function LocalePageShell({
 }: {
   lang: Exclude<Locale, "en">
   path: string // "/tr/", "/es/euro-dolar/"
-  title: React.ReactNode
+  title: React.ReactNode // null: the page puts its H1 itself (a currency pair page, in its first column: task D2-4)
   width?: HeaderWidth
   children?: React.ReactNode
 }) {
@@ -109,7 +109,7 @@ export function LocalePageShell({
       <main className={`flex-1 w-full ${width} mx-auto px-4 pb-12 flex flex-col gap-8`}>
         <div className={page ? "flex flex-col gap-2" : "flex flex-col gap-2 pt-2"}>
           {page && <Breadcrumbs crumbs={s.crumbs(path)} label={s.crumbsLabel} />}
-          <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{title}</h1>
+          {title !== null && <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{title}</h1>}
         </div>
         {children}
 

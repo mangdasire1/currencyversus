@@ -119,7 +119,7 @@ test("wiring: lang=\"tr\" root layout; every Turkish page uses its own alternate
   assert.match(read("app", "(en)", "method", "page.tsx"), /alternates: alternatesFor\("\/method\/"\)[\s\S]*languageLinks=\{languageLinksFor\("\/method\/"\)\}/)
   assert.match(pairPage, /languageLinks=\{languageLinksFor\(pairPath\(base, target\)\)\}/)
   assert.match(pairPage, /languageLinks=\{languageLinksFor\(pairPath\(metal, target\)\)\}/)
-  assert.match(read("app", "(en)", "[pair]", "PilotPairPageClient.tsx"), /<Header width="max-w-3xl" current="currencies" languageLinks=\{languageLinks\} \/>/)
+  assert.match(read("app", "(en)", "[pair]", "PilotPairPageClient.tsx"), /<Header width="max-w-3xl lg:max-w-6xl" current="currencies" languageLinks=\{languageLinks\} \/>/)
   assert.match(read("app", "(en)", "[pair]", "MetalPageClient.tsx"), /languageLinks=\{languageLinks\} \/>/)
 })
 

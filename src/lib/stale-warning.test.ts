@@ -40,8 +40,10 @@ test("Turkish pages: one saved-data note, under the result on the four detail pa
 
 test("English pair, metal and ratio pages: the warning they show for saved data", () => {
   assert.match(read("app", "(en)", "[pair]", "PilotPairPageClient.tsx"), /stale=\{forThisPair && conv\.status === "stale"\}/)
-  // in the summary, so it is visible while the details are closed
-  assert.match(read("components", "pilot", "ProvenanceBadge.tsx"), /<summary\b[\s\S]*\{stale && <SavedDataNote ageMs=\{staleAgeMs\} \/>\}[\s\S]*<\/summary>/)
+  // on the source line, outside the details, so it is always visible
+  const badge = read("components", "pilot", "ProvenanceBadge.tsx")
+  assert.match(badge, /<p data-source-line[^>]*>(?:(?!<\/p>)[\s\S])*\{stale && <SavedDataNote ageMs=\{staleAgeMs\} \/>\}(?:(?!<\/p>)[\s\S])*<\/p>/)
+  assert.ok(badge.indexOf("<SavedDataNote ageMs") < badge.indexOf("<details className"), "the saved-data note comes before the details")
   assert.match(read("app", "(en)", "[pair]", "MetalPageClient.tsx"), /\{perOz\.status === "stale" && \(\s*<DataFreshness /)
   assert.match(read("components", "DataFreshness.tsx"), /\{conv\.status === "stale" && \([\s\S]{0,120}Showing cached data/)
   const ratio = read("app", "(en)", "[pair]", "MetalRatioPageClient.tsx")

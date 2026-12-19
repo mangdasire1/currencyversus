@@ -44,6 +44,7 @@ export const PT_CHART: ChartText = {
   day,
   heading: (base, target) => `Evolução da cotação ${base}/${target}`,
   periodsLabel: "Período do gráfico",
+  tabsOneRow: "sm:@min-[37rem]:flex sm:@min-[37rem]:w-max sm:@min-[37rem]:gap-1.5", // the row: 579 px
   period: (key) => PT_PERIOD_SHORT[key],
   ariaLabel: ptChartAriaLabel,
   change: "Variação",
@@ -122,6 +123,8 @@ export const PT_FX: FxPageText = {
   rateLabel: ptRateLabel,
   aboutHeading: "O que é esta cotação?",
   rateDate: (d) => `Data da cotação: ${d}`,
+  sourceLine: (iso) => `Referência diária do BCE · ${iso ? ptDateLong(iso) : "—"}`,
+  compareLink: "Comparar duas datas",
   day: ptDateShort,
   sharedLinkNote: ptSharedLinkNote,
   saved: PT_SAVED_DATA,

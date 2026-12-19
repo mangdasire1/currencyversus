@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useId, useState } from "react"
-import { ArrowLeftRight } from "lucide-react"
+import { ArrowLeftRight, ChevronDown } from "lucide-react"
 import { useConversion } from "@/hooks/useConversion"
 import { usePairView } from "@/hooks/usePairView"
 import { formatMoney } from "@/lib/format"
@@ -21,6 +21,8 @@ import { PV, MONO } from "./palette"
 
 export interface LocaleFxPageProps {
   path: string // "/tr/dolar-tl/"
+  title: string // the page's H1, first in its left column (task D2-4)
+  intro?: React.ReactNode // the sentence under the H1
   base: string
   target: string
   data: PairPageData // build-time series view, rate and first day (build-data.ts getBuildTimePairData)
@@ -35,11 +37,20 @@ export interface LocaleFxPageProps {
 // component (TrFxPage, EsFxPage), so a language's words reach only its pages.
 // No currency selectors: the page is about one pair; the converter works in
 // both directions in place.
-// `about`: what the rate is (paragraphs, before the rate date); `after`: what
-// follows the history table (the pair's by-year page).
+// `warning`: what the rate is not, short (not a bank's rate; the country's
+// own official rate: FIX, PTAX, Switzerland), always shown; `about`: the
+// longer explanation, folded under "Bu kur nedir?" with the rate date;
+// `after`: what follows the two-dates tool (the pair's by-year page).
+//
+// First screen (task D2-4): H1, intro, converter and result, then one line of
+// source and date, the warning, the folded explanation and a link down to the
+// two-dates tool; on a 390 x 844 phone all of it fits without scrolling. From
+// 1024 px that is the left column and the chart the right one; the two-dates
+// tool, the by-year link and the history table follow, full width. The HTML
+// keeps the reading order: H1 and result first, the chart after them.
 export function LocaleFxPage({
-  path, base, target, data, builtAt, text: t, about, after,
-}: LocaleFxPageProps & { text: FxPageText; about: React.ReactNode; after?: React.ReactNode }) {
+  path, title, intro, base, target, data, builtAt, text: t, warning, about, after,
+}: LocaleFxPageProps & { text: FxPageText; warning: React.ReactNode; about: React.ReactNode; after?: React.ReactNode }) {
   const id = useId()
   const serverRate: ExchangeRate | null = data.rate ? { base, date: data.rate.date, rates: { [target]: data.rate.rate } } : null
 
@@ -112,93 +123,120 @@ export function LocaleFxPage({
 
   return (
     <>
-      <section aria-label={t.converter} className="flex flex-col gap-4">
-        <div className="rounded-2xl p-4 sm:p-5 flex flex-col gap-3" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
-          <label htmlFor={`${id}-amount`} className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>
-            {t.amountLabel(from)}
-          </label>
-          <div className="flex gap-2">
-            <input
-              id={`${id}-amount`}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              aria-invalid={amountError !== null}
-              aria-describedby={amountError !== null ? `${id}-amount-error` : `${id}-amount-read`}
-              className="w-full min-w-0 rounded-xl px-4 py-3 text-lg focus:outline-none"
-              style={{ ...MONO, background: PV.raised, border: `1px solid ${PV.border}`, color: PV.text }}
-            />
-            <button
-              type="button"
-              onClick={() => setReversed((r) => !r)}
-              aria-label={t.swap(to, from)}
-              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl"
-              style={{ background: PV.raised, border: `1px solid ${PV.border}`, color: PV.accentText }}
-            >
-              <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-10 lg:items-start">
+        <div className="flex flex-col gap-6 min-w-0">
+          <div className="flex flex-col gap-2">
+            <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{title}</h1>
+            {intro && <p className="text-[15px] leading-relaxed" style={{ color: PV.dim }}>{intro}</p>}
           </div>
-          {amountError && (
-            <p id={`${id}-amount-error`} role="alert" className="text-xs" style={{ color: PV.up }}>{amountError}</p>
-          )}
-          <AmountReadout id={`${id}-amount-read`} raw={amount} parsed={parsed} ask={field.ask} onChoose={field.choose} code={from} text={t.amountRead} />
-        </div>
-        <div className="flex flex-col gap-1 min-w-0" aria-live="polite">
-          <p className="text-sm" style={{ ...MONO, color: PV.dim }}>
-            {/* what the page read, in its format, not the raw text (task D1-2) */}
-            {parsed.ok ? t.chart.number(groupedEnglish(parsed.canonical)) : "—"} {t.name(from)} =
-          </p>
-          <p className="text-[38px] sm:text-[52px] leading-tight font-semibold break-words" style={{ ...MONO, color: PV.text }}>
-            {resultText}
-          </p>
-          {rate !== null && (
-            <p className="text-sm" style={{ ...MONO, color: PV.dim }}>
-              {t.rateLabel(base, target, rate)} · {t.rateLabel(target, base, 1 / rate)}
+          <section aria-label={t.converter} className="flex flex-col gap-4">
+            <div className="rounded-2xl p-4 sm:p-5 flex flex-col gap-3" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
+              <label htmlFor={`${id}-amount`} className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>
+                {t.amountLabel(from)}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id={`${id}-amount`}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  aria-invalid={amountError !== null}
+                  aria-describedby={amountError !== null ? `${id}-amount-error` : `${id}-amount-read`}
+                  className="w-full min-w-0 rounded-xl px-4 py-3 text-lg focus:outline-none"
+                  style={{ ...MONO, background: PV.raised, border: `1px solid ${PV.border}`, color: PV.text }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setReversed((r) => !r)}
+                  aria-label={t.swap(to, from)}
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl"
+                  style={{ background: PV.raised, border: `1px solid ${PV.border}`, color: PV.accentText }}
+                >
+                  <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+              {amountError && (
+                <p id={`${id}-amount-error`} role="alert" className="text-xs" style={{ color: PV.up }}>{amountError}</p>
+              )}
+              <AmountReadout id={`${id}-amount-read`} raw={amount} parsed={parsed} ask={field.ask} onChoose={field.choose} code={from} text={t.amountRead} />
+            </div>
+            <div className="flex flex-col gap-1 min-w-0" aria-live="polite">
+              <p className="text-sm" style={{ ...MONO, color: PV.dim }}>
+                {/* what the page read, in its format, not the raw text (task D1-2) */}
+                {parsed.ok ? t.chart.number(groupedEnglish(parsed.canonical)) : "—"} {t.name(from)} =
+              </p>
+              <p className="text-[38px] sm:text-[52px] leading-tight font-semibold break-words" style={{ ...MONO, color: PV.text }}>
+                {resultText}
+              </p>
+              {rate !== null && (
+                <p className="text-sm" style={{ ...MONO, color: PV.dim }}>
+                  {t.rateLabel(base, target, rate)} · {t.rateLabel(target, base, 1 / rate)}
+                </p>
+              )}
+            </div>
+            {stale && (
+              <p role="status" className="text-sm" style={{ color: PV.up }}>
+                {t.saved}
+              </p>
+            )}
+          </section>
+
+          {/* Where the figure comes from, in one line; what it is not, always shown (the reader will
+              compare it with the bank's rate); the way down to the two-dates tool (in the first
+              screen at 390 x 844); the longer explanation folded */}
+          <div className="flex flex-col gap-3 text-sm leading-relaxed" style={{ color: PV.dim }}>
+            <p data-source-line="">{t.sourceLine(fxDate)}</p>
+            <div data-warning="" className="flex flex-col gap-2">{warning}</div>
+            <p>
+              <a href="#two-dates" className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>
+                {t.compareLink}
+              </a>
             </p>
-          )}
+            <details className="group rounded-xl" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
+              <summary className="flex items-center justify-between gap-3 min-h-[44px] px-4 py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <h2 className="text-sm font-semibold" style={{ color: PV.text }}>{t.aboutHeading}</h2>
+                <ChevronDown className="w-4 h-4 shrink-0 transition-transform group-open:rotate-180" style={{ color: PV.dim }} aria-hidden="true" />
+              </summary>
+              <div className="flex flex-col gap-2 px-4 pb-4">
+                {about}
+                <p style={MONO}>{t.rateDate(t.day(fxDate) ?? "—")}</p>
+              </div>
+            </details>
+          </div>
         </div>
-        {stale && (
-          <p role="status" className="text-sm" style={{ color: PV.up }}>
-            {t.saved}
-          </p>
-        )}
-      </section>
 
-      {/* What the figure is, short and visible: the reader will compare it with the bank's rate */}
-      <section aria-labelledby={`${id}-source`} className="rounded-xl p-4 flex flex-col gap-2 text-sm leading-relaxed" style={{ background: PV.surface, border: `1px solid ${PV.border}`, color: PV.dim }}>
-        <h2 id={`${id}-source`} className="text-sm font-semibold" style={{ color: PV.text }}>
-          {t.aboutHeading}
-        </h2>
-        {about}
-        <p style={MONO}>{t.rateDate(t.day(fxDate) ?? "—")}</p>
-      </section>
+        <div className="min-w-0">
+          {chart && <PairChart base={base} target={target} periods={chart} selected={period} onSelect={setPeriod} lag={view.lag} text={t.chart} />}
+        </div>
+      </div>
 
-      {chart && <PairChart base={base} target={target} periods={chart} selected={period} onSelect={setPeriod} lag={view.lag} text={t.chart} />}
-
-      <TwoDatesTool
-        base={base}
-        target={target}
-        defaultRequested={defaultThenDate}
-        defaultUsed={tenYear?.start ?? null}
-        date={thenDate}
-        onDateChange={setThenDate}
-        secondDate={secondDate}
-        onSecondDateChange={setSecondDate}
-        amount={twoDatesAmount}
-        onAmountChange={setTwoDatesAmount}
-        amountField={twoField}
-        shareLink={shareLink}
-        sharedNote={sharedNote}
-        linkDates={linkDates}
-        earliest={data.firstDay}
-        earliestNote={lira ? t.twoDates.liraData : null}
-        currentRate={rate}
-        currentDate={fxDate}
-        builtAt={builtAt}
-        text={t.twoDates}
-      />
+      <div id="two-dates" className="scroll-mt-4">
+        <TwoDatesTool
+          base={base}
+          target={target}
+          defaultRequested={defaultThenDate}
+          defaultUsed={tenYear?.start ?? null}
+          date={thenDate}
+          onDateChange={setThenDate}
+          secondDate={secondDate}
+          onSecondDateChange={setSecondDate}
+          amount={twoDatesAmount}
+          onAmountChange={setTwoDatesAmount}
+          amountField={twoField}
+          shareLink={shareLink}
+          sharedNote={sharedNote}
+          linkDates={linkDates}
+          earliest={data.firstDay}
+          earliestNote={lira ? t.twoDates.liraData : null}
+          currentRate={rate}
+          currentDate={fxDate}
+          builtAt={builtAt}
+          text={t.twoDates}
+        />
+      </div>
+      {after}
 
       <PilotHistoryTable
         base={base}
@@ -210,7 +248,6 @@ export function LocaleFxPage({
         staleAgeMs={view.staleAgeMs}
         text={t.history(base, target)}
       />
-      {after}
     </>
   )
 }

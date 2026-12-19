@@ -142,11 +142,29 @@ test("selected period tab: white on #4F46E5 meets WCAG AA (white on #6366F1 did 
   assert.ok(now >= 4.5)
 })
 
-test("D2-2: the seven period tabs in view without scrolling: a grid of at most four equal columns below 640 px, one row from 640 px", () => {
+test("D2-2: the seven period tabs in view without scrolling: a grid of at most four equal columns below 640 px and wherever the chart is too narrow for the labels (the pair page's right column, D2-4), one row from there", async () => {
   const chart = read(`${PILOT_DIR}/PairChart.tsx`)
-  const list = chart.match(/<div\s+className="([^"]*)"\s+style=\{\{ gridTemplateColumns: PERIOD_GRID \}\}\s+role="tablist"/)
+  const list = chart.match(/<div\s+className=\{`([^`]*)`\}\s+style=\{\{ gridTemplateColumns: PERIOD_GRID \}\}\s+role="tablist"/)
   assert.ok(list, "the tablist is not the grid")
-  assert.deepEqual(list![1].split(" "), ["grid", "gap-1", "sm:gap-1.5", "text-sm", "sm:flex", "sm:w-max"])
+  assert.equal(list![1], "grid gap-1 text-sm ${t ? t.tabsOneRow : EN_TABS_ONE_ROW}")
+  // the chart's own width decides (its section is the container), not the window's alone
+  assert.match(chart, /<section aria-labelledby="chart-heading" className="@container flex flex-col gap-4">/)
+  // one row from 640 px once the chart holds the language's row; the row's width measured at
+  // 640 px (task D2-4), at the default text size: 16 px a rem
+  const { TR_CHART } = await import("./ui-tr.ts")
+  const { ES_CHART, ES_MX_FX } = await import("./ui-es.ts")
+  const { PT_CHART } = await import("./ui-pt.ts")
+  const { FR_CHART } = await import("./ui-fr.ts")
+  const en = chart.match(/const EN_TABS_ONE_ROW = "([^"]+)"/)?.[1]
+  const rows: Array<[string, string | undefined, number, number]> = [
+    ["en", en, 351, 23], ["tr", TR_CHART.tabsOneRow, 495, 32], ["es", ES_CHART.tabsOneRow, 579, 37],
+    ["es-MX", ES_MX_FX.chart.tabsOneRow, 579, 37], ["pt", PT_CHART.tabsOneRow, 579, 37], ["fr", FR_CHART.tabsOneRow, 537, 35],
+  ]
+  for (const [lang, classes, row, rem] of rows) {
+    assert.equal(classes, `sm:@min-[${rem}rem]:flex sm:@min-[${rem}rem]:w-max sm:@min-[${rem}rem]:gap-1.5`, lang)
+    assert.ok(rem * 16 >= row + 12, `${lang}: ${rem}rem is too narrow for its row of ${row} px`)
+    assert.ok(rem * 16 <= row + 40, `${lang}: ${rem}rem keeps four and three where one row fits`)
+  }
   assert.doesNotMatch(chart, /overflow-x-(auto|scroll)/)
   // the column rule: a quarter of the row (less three 0.25rem gaps: gap-1), never under 4em
   const grid = chart.match(/const PERIOD_GRID = "([^"]+)"/)?.[1]

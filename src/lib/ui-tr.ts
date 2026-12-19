@@ -42,6 +42,7 @@ export const TR_CHART: ChartText = {
   day,
   heading: (base, target) => `${cap(trCurrencyName(base))}/${trCurrencyName(target)} kurunun seyri`,
   periodsLabel: "Grafik dönemi",
+  tabsOneRow: "sm:@min-[32rem]:flex sm:@min-[32rem]:w-max sm:@min-[32rem]:gap-1.5", // the row: 495 px
   period: (key) => TR_PERIOD_SHORT[key],
   ariaLabel: trChartAriaLabel,
   change: "Değişim",
@@ -118,6 +119,8 @@ export const TR_FX: FxPageText = {
   rateLabel: trRateLabel,
   aboutHeading: "Bu kur nedir?",
   rateDate: (d) => `Kur tarihi: ${d}`,
+  sourceLine: (iso) => `ECB günlük referans kuru · ${iso ? trDateLong(iso) : "—"}`,
+  compareLink: "İki tarihi karşılaştır",
   day: trDateShort,
   sharedLinkNote: trSharedLinkNote,
   saved: TR_SAVED_DATA,

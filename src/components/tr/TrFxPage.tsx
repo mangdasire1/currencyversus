@@ -16,12 +16,17 @@ export function TrFxPage(props: LocaleFxPageProps & { base: "USD" | "EUR"; targe
     <LocaleFxPage
       {...props}
       text={TR_FX}
+      warning={
+        <p>
+          <strong style={{ color: PV.text }}>Canlı piyasa kuru değildir; bir bankanın ya da döviz bürosunun alış/satış kuru da
+          değildir.</strong>
+        </p>
+      }
       about={
         <>
           <p>
             Avrupa Merkez Bankası&apos;nın (ECB) günlük referans kurudur (Frankfurter API üzerinden). ECB bu kurları iş günlerinde
-            yaklaşık 16:00 CET&apos;te bir kez yayımlar. <strong style={{ color: PV.text }}>Canlı piyasa kuru değildir; bir bankanın ya
-            da döviz bürosunun alış/satış kuru da değildir.</strong>
+            yaklaşık 16:00 CET&apos;te bir kez yayımlar.
           </p>
           <p>
             Bankada ya da büroda göreceğiniz kur bundan farklı olur ve bu doğaldır: onlar kendi alış/satış marjlarını ekler ve
@@ -30,7 +35,7 @@ export function TrFxPage(props: LocaleFxPageProps & { base: "USD" | "EUR"; targe
         </>
       }
       after={
-        /* the pair's by-year page (task C2) */
+        /* the pair's by-year page (task C2), under the two-dates tool */
         yearly && (
           <p className="text-[15px] -mt-4">
             <Link href={`${props.path}yillara-gore/`} className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>

@@ -9,28 +9,36 @@ import { PV } from "@/components/pilot/palette"
 // Spanish pilot currency page (task C7-1): Euro/dólar, Dólar/peso mexicano.
 // The shared one-pair page (LocaleFxPage) with the Spanish text (ui-es.ts),
 // which only the Spanish pages load.
-// `note`: a paragraph of the page's own after what the rate is (the
-// Banco de México FIX note on the peso page); `yearly`: its by-year page.
+// `note`: the page's own warning, always shown after what the rate is (the
+// Banco de México FIX note on the peso page); `noteMore`: its explanation,
+// folded with the rest (task D2-4); `yearly`: its by-year page.
 // `numberLocale`: the page's number format, not the language's (task D1-2):
 // "es-MX" writes and reads 1,234.56; every other Spanish page 1.234,56.
-export function EsFxPage({ note, yearly, numberLocale = "es-ES", ...props }: LocaleFxPageProps & { note?: React.ReactNode; yearly?: { href: string; label: string } | null; numberLocale?: "es-ES" | "es-MX" }) {
+export function EsFxPage({ note, noteMore, yearly, numberLocale = "es-ES", ...props }: LocaleFxPageProps & { note?: React.ReactNode; noteMore?: React.ReactNode; yearly?: { href: string; label: string } | null; numberLocale?: "es-ES" | "es-MX" }) {
   return (
     <LocaleFxPage
       {...props}
       text={numberLocale === "es-MX" ? ES_MX_FX : ES_FX}
-      about={
+      warning={
         <>
           <p>
-            Es el tipo de cambio de referencia diario del Banco Central Europeo (BCE), obtenido a través de Frankfurter API. El
-            BCE lo publica una vez cada día hábil, hacia las 16:00 CET.{" "}
             <strong style={{ color: PV.text }}>No es un tipo de mercado en tiempo real ni el tipo de compra o venta de un banco o
             una casa de cambio.</strong>
+          </p>
+          {note}
+        </>
+      }
+      about={
+        <>
+          {noteMore}
+          <p>
+            Es el tipo de cambio de referencia diario del Banco Central Europeo (BCE), obtenido a través de Frankfurter API. El
+            BCE lo publica una vez cada día hábil, hacia las 16:00 CET.
           </p>
           <p>
             El tipo que verá en un banco o una casa de cambio será distinto, y es normal: añaden su propio margen de compra y venta
             y actualizan sus tipos durante el día. Esta página muestra el valor de referencia que se publica una vez al día.
           </p>
-          {note}
         </>
       }
       after={

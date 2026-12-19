@@ -203,7 +203,9 @@ test("wiring: lang=\"fr\" root layout; every French page uses its metadata, shel
   assert.match(read("components", "fr", "FrPageShell.tsx"), /return <LocalePageShell lang="fr" \{\.\.\.props\} \/>/)
   assert.match(read("components", "fr", "FrFxPage.tsx"), /text=\{FR_FX\}/)
   const chf = read("app", "(fr)", "fr", "euro-franc-suisse", "page.tsx").replace(/\s+/g, " ")
-  assert.ok(chf.includes("C’est le cours de référence de la BCE.</strong> En Suisse, un autre cours peut s’appliquer aux opérations officielles et différer de celui-ci"))
+  // the Swiss note always shown, the rest folded (task D2-4)
+  assert.ok(chf.includes("<strong style={{ color: PV.text }}>En Suisse, un autre cours peut s’appliquer aux opérations officielles et différer de celui-ci"))
+  assert.ok(chf.includes("noteMore={<p>C’est le cours de référence de la BCE.</p>}"))
   assert.doesNotMatch(chf, /BNS|Banque nationale suisse|ordonnance|loi |obligatoire/) // no institution or rule named
   const method = read("app", "(fr)", "fr", "methode", "page.tsx")
   assert.match(method, /<p id="franc-suisse">/)

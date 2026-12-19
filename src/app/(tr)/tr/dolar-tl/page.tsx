@@ -3,7 +3,6 @@ import { TrPageShell } from "@/components/tr/TrPageShell"
 import { TrFxPage } from "@/components/tr/TrFxPage"
 import { trPageMetadata } from "@/lib/tr-metadata"
 import { getBuildTimePairData } from "@/lib/build-data"
-import { PV } from "@/components/pilot/palette"
 
 // Turkish pilot page (task C3): Dolar/TL. Same data as /usd-vs-try/ — the
 // build-time ECB rate, the 7-period chart and the history table are in the static HTML.
@@ -20,12 +19,15 @@ export default async function Page() {
   const data = await getBuildTimePairData("USD", "TRY")
   if (data.rate === null) console.warn("[tr/dolar-tl] No build-time rate — rendering without initial data")
   return (
-    <TrPageShell path={PATH} title="Dolar / TL referans kuru">
-      <p className="text-[15px] leading-relaxed -mt-4" style={{ color: PV.dim }}>
-        1 doların kaç TL ettiği, Avrupa Merkez Bankası&apos;nın günlük referans kuruyla.
-      </p>
+    <TrPageShell path={PATH} title={null} width="max-w-3xl lg:max-w-6xl">
       <TrFxPage
         path={PATH}
+        title="Dolar / TL referans kuru"
+        intro={
+          <>
+          1 doların kaç TL ettiği, Avrupa Merkez Bankası&apos;nın günlük referans kuruyla.
+          </>
+        }
         base="USD"
         target="TRY"
         data={data}

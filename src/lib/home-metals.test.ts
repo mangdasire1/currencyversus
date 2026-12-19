@@ -77,7 +77,7 @@ test("site header on every page: one component, the menu to three real pages, al
   // every page renders it, at its <main>'s width, and has no header of its own
   const pages: Array<[string, string, string | null]> = [
     ["app/(en)/HomeClient.tsx", "max-w-6xl", null],
-    ["app/(en)/[pair]/PilotPairPageClient.tsx", "max-w-3xl", "currencies"],
+    ["app/(en)/[pair]/PilotPairPageClient.tsx", "max-w-3xl lg:max-w-6xl", "currencies"],
     ["app/(en)/[pair]/MetalPageClient.tsx", "max-w-6xl", "metals"],
     ["app/(en)/[pair]/MetalRatioPageClient.tsx", "max-w-4xl", "metals"],
     ["app/(en)/currencies/page.tsx", "max-w-3xl", "currencies"],

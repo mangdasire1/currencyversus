@@ -3,7 +3,6 @@ import { EsPageShell } from "@/components/es/EsPageShell"
 import { EsFxPage } from "@/components/es/EsFxPage"
 import { esPageMetadata } from "@/lib/es-metadata"
 import { getBuildTimePairData } from "@/lib/build-data"
-import { PV } from "@/components/pilot/palette"
 
 // Spanish pilot page (task C7-1): Euro/dólar. Same data as /eur-vs-usd/ — the
 // build-time ECB rate, the 7-period chart and the history table are in the static HTML.
@@ -20,12 +19,15 @@ export default async function Page() {
   const data = await getBuildTimePairData("EUR", "USD")
   if (data.rate === null) console.warn("[es/euro-dolar] No build-time rate — rendering without initial data")
   return (
-    <EsPageShell path={PATH} title="Euro / dólar: tipo de referencia">
-      <p className="text-[15px] leading-relaxed -mt-4" style={{ color: PV.dim }}>
-        Cuántos dólares estadounidenses vale 1 euro, según el tipo de referencia diario del Banco Central Europeo.
-      </p>
+    <EsPageShell path={PATH} title={null} width="max-w-3xl lg:max-w-6xl">
       <EsFxPage
         path={PATH}
+        title="Euro / dólar: tipo de referencia"
+        intro={
+          <>
+          Cuántos dólares estadounidenses vale 1 euro, según el tipo de referencia diario del Banco Central Europeo.
+          </>
+        }
         base="EUR"
         target="USD"
         data={data}

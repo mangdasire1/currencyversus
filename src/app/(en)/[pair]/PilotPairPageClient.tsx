@@ -47,6 +47,11 @@ interface PilotPairPageClientProps {
 
 // Pilot layout (Phase 7) for the fixed set in src/lib/pilot.ts. Answer first:
 // title, the single converter and the result fill the first screen on mobile.
+// First screen (task D2-4), as on the pages in other languages (LocaleFxPage):
+// under the result one line of source and date, what the rate is not (always
+// shown), the folded details and a link down to the two-dates tool. From
+// 1024 px that is the left column and the chart the right one; the two-dates
+// tool, the by-year link, the history table and the related pairs follow.
 export function PilotPairPageClient({ base, target, data, builtAt, shareImage, languageLinks, yearlyHref }: PilotPairPageClientProps) {
   const serverRate: ExchangeRate | null = data.rate ? { base, date: data.rate.date, rates: { [target]: data.rate.rate } } : null
 
@@ -140,76 +145,98 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: PV.bg, color: PV.text, ...SANS }}>
-      <Header width="max-w-3xl" current="currencies" languageLinks={languageLinks} />
+      <Header width="max-w-3xl lg:max-w-6xl" current="currencies" languageLinks={languageLinks} />
 
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 pb-10 flex flex-col gap-8">
-        {/* 1. Title, under the breadcrumb trail */}
-        <div className="flex flex-col gap-1">
-          <Breadcrumbs crumbs={pairCrumbs(base, target)} />
-          <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>Exchange rate</p>
-          <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{pairTitle(base, target)}</h1>
-          <p className="text-sm" style={{ ...MONO, color: PV.dim }}>
-            {/* codes only: flag emoji render as two letters on Windows ("US") */}
-            {base} / {target}
-          </p>
-          <p role="status" className="text-sm" style={{ color: PV.up }}>{swapNotice}</p>
+      <main className="flex-1 w-full max-w-3xl lg:max-w-6xl mx-auto px-4 pb-10 flex flex-col gap-8">
+        <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-10 lg:items-start">
+          <div className="flex flex-col gap-6 min-w-0">
+            {/* 1. Title, under the breadcrumb trail */}
+            <div className="flex flex-col gap-1">
+              <Breadcrumbs crumbs={pairCrumbs(base, target)} />
+              <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>Exchange rate</p>
+              <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{pairTitle(base, target)}</h1>
+              <p className="text-sm" style={{ ...MONO, color: PV.dim }}>
+                {/* codes only: flag emoji render as two letters on Windows ("US") */}
+                {base} / {target}
+              </p>
+              <p role="status" className="text-sm" style={{ color: PV.up }}>{swapNotice}</p>
+            </div>
+
+            {/* 2–3. Single converter + result */}
+            <PilotConverter
+              base={base}
+              target={target}
+              amount={amount}
+              onAmountChange={setAmount}
+              amountField={field}
+              conv={conv}
+              onBaseChange={handleBaseChange}
+              onTargetChange={handleTargetChange}
+              onSwap={handleSwapNav}
+            />
+
+            {/* 4. Source line, what the rate is not, the link down to the two-dates tool, details (in the DOM) */}
+            <ProvenanceBadge
+              fxDate={fxDate}
+              fetchedAt={forThisPair ? conv.fetchedAt : null}
+              builtAt={builtAt}
+              stale={forThisPair && conv.status === "stale"}
+              staleAgeMs={forThisPair ? conv.staleAgeMs : null}
+              onRefresh={conv.refresh}
+              refreshing={conv.refreshing}
+            >
+              <p>
+                <a href="#two-dates" className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>
+                  Compare two dates
+                </a>
+              </p>
+            </ProvenanceBadge>
+          </div>
+
+          {/* 5. Chart, the right column from 1024 px */}
+          <div className="flex flex-col gap-4 min-w-0">
+            {chart && <PairChart base={base} target={target} periods={chart} selected={period} onSelect={setPeriod} lag={view.lag} />}
+            {/* The page's share image (10-year line), as a file */}
+            {chart && <ShareImageLink image={shareImage} kind="chart" />}
+          </div>
         </div>
-
-        {/* 2–3. Single converter + result */}
-        <PilotConverter
-          base={base}
-          target={target}
-          amount={amount}
-          onAmountChange={setAmount}
-          amountField={field}
-          conv={conv}
-          onBaseChange={handleBaseChange}
-          onTargetChange={handleTargetChange}
-          onSwap={handleSwapNav}
-        />
-
-        {/* 4. Source badge (details in the DOM) */}
-        <ProvenanceBadge
-          fxDate={fxDate}
-          fetchedAt={forThisPair ? conv.fetchedAt : null}
-          builtAt={builtAt}
-          stale={forThisPair && conv.status === "stale"}
-          staleAgeMs={forThisPair ? conv.staleAgeMs : null}
-          onRefresh={conv.refresh}
-          refreshing={conv.refreshing}
-        />
-
-        {/* 5. Chart */}
-        {chart && <PairChart base={base} target={target} periods={chart} selected={period} onSelect={setPeriod} lag={view.lag} />}
-        {/* The page's share image (10-year line), as a file */}
-        {chart && <ShareImageLink image={shareImage} kind="chart" />}
 
         {/* AD SLOT (reserved, intentionally empty): a full-width block can be
             placed here, between the chart and the two-dates tool. No ad code
             until traffic justifies it (Phase 7 brief). */}
 
         {/* 6. Same amount, two dates */}
-        <TwoDatesTool
-          base={base}
-          target={target}
-          defaultRequested={defaultThenDate}
-          defaultUsed={tenYear?.start ?? null}
-          date={thenDate}
-          onDateChange={setThenDate}
-          secondDate={secondDate}
-          onSecondDateChange={setSecondDate}
-          amount={twoDatesAmount}
-          onAmountChange={setTwoDatesAmount}
-          amountField={twoField}
-          shareLink={shareLink}
-          sharedNote={sharedNote}
-          linkDates={linkDates}
-          earliest={data.firstDay}
-          earliestNote={lira ? EN_LIRA_DATA : null}
-          currentRate={currentRate}
-          currentDate={fxDate}
-          builtAt={builtAt}
-        />
+        <div id="two-dates" className="scroll-mt-4">
+          <TwoDatesTool
+            base={base}
+            target={target}
+            defaultRequested={defaultThenDate}
+            defaultUsed={tenYear?.start ?? null}
+            date={thenDate}
+            onDateChange={setThenDate}
+            secondDate={secondDate}
+            onSecondDateChange={setSecondDate}
+            amount={twoDatesAmount}
+            onAmountChange={setTwoDatesAmount}
+            amountField={twoField}
+            shareLink={shareLink}
+            sharedNote={sharedNote}
+            linkDates={linkDates}
+            earliest={data.firstDay}
+            earliestNote={lira ? EN_LIRA_DATA : null}
+            currentRate={currentRate}
+            currentDate={fxDate}
+            builtAt={builtAt}
+          />
+        </div>
+        {/* the pair's by-year page, where there is one (task C2) */}
+        {yearlyHref && (
+          <p className="text-[15px] -mt-4">
+            <Link href={yearlyHref} className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>
+              {base}/{target} by year: year-end rate, average, low and high for every year
+            </Link>
+          </p>
+        )}
 
         {/* 7. Full historical table */}
         <PilotHistoryTable
@@ -221,14 +248,11 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
           stale={view.stale}
           staleAgeMs={view.staleAgeMs}
         />
-        {/* the pair's by-year page, where there is one (task C2) */}
-        {yearlyHref && (
-          <p className="text-[15px] -mt-4">
-            <Link href={yearlyHref} className="inline-flex items-center min-h-[44px] underline underline-offset-4" style={{ color: PV.accentText }}>
-              {base}/{target} by year: year-end rate, average, low and high for every year
-            </Link>
-          </p>
-        )}
+
+        {/* Related links on every new-layout page (the reverse-pairs-only rule
+            ended with the 20 November measurement window), right after the
+            history table (task D2-4) */}
+        <RelatedLinks links={pairRelatedLinks(base, target)} />
 
         {/* 8. About the pair */}
         {baseInfo && targetInfo && (
@@ -259,10 +283,6 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
             )}
           </section>
         )}
-
-        {/* Related links on every new-layout page (the reverse-pairs-only rule
-            ended with the 20 November measurement window) */}
-        <RelatedLinks links={pairRelatedLinks(base, target)} />
 
         {/* FAQ — same items as the FAQPage JSON-LD */}
         <section aria-labelledby="faq-heading" className="flex flex-col gap-4">

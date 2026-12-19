@@ -21,23 +21,25 @@ export default async function Page() {
   const data = await getBuildTimePairData("EUR", "BRL")
   if (data.rate === null) console.warn("[pt/euro-real] No build-time rate — rendering without initial data")
   return (
-    <PtPageShell path={PATH} title="Euro / real: taxa de referência">
-      <p className="text-[15px] leading-relaxed -mt-4" style={{ color: PV.dim }}>
-        Quantos reais vale 1 euro, segundo a taxa de referência diária do Banco Central Europeu.
-      </p>
+    <PtPageShell path={PATH} title={null} width="max-w-3xl lg:max-w-6xl">
       <PtFxPage
         path={PATH}
+        title="Euro / real: taxa de referência"
+        intro={
+          <>
+          Quantos reais vale 1 euro, segundo a taxa de referência diária do Banco Central Europeu.
+          </>
+        }
         base="EUR"
         target="BRL"
         data={data}
         builtAt={new Date().toISOString()}
         note={
           <p>
-            <strong style={{ color: PV.text }}>Não é a PTAX do Banco Central do Brasil.</strong> Esta é a taxa de referência que o
-            BCE publica para o real (reais por euro) e pode ser diferente da PTAX. Se você precisa da taxa oficial no Brasil,
-            consulte a que o Banco Central do Brasil publica; esta página não a mostra.
+            <strong style={{ color: PV.text }}>Não é a PTAX do Banco Central do Brasil.</strong>
           </p>
         }
+        noteMore={<p>Esta é a taxa de referência que o BCE publica para o real (reais por euro) e pode ser diferente da PTAX. Se você precisa da taxa oficial no Brasil, consulte a que o Banco Central do Brasil publica; esta página não a mostra.</p>}
       />
     </PtPageShell>
   )

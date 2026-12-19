@@ -3,7 +3,6 @@ import { FrPageShell } from "@/components/fr/FrPageShell"
 import { FrFxPage } from "@/components/fr/FrFxPage"
 import { frPageMetadata } from "@/lib/fr-metadata"
 import { getBuildTimePairData } from "@/lib/build-data"
-import { PV } from "@/components/pilot/palette"
 
 // French pilot page (task C7-3): Euro/dollar. Same data as /eur-vs-usd/ — the
 // build-time ECB rate, the 7-period chart and the history table are in the
@@ -21,12 +20,15 @@ export default async function Page() {
   const data = await getBuildTimePairData("EUR", "USD")
   if (data.rate === null) console.warn("[fr/euro-dollar] No build-time rate — rendering without initial data")
   return (
-    <FrPageShell path={PATH} title={"Euro / dollar : cours de référence"}>
-      <p className="text-[15px] leading-relaxed -mt-4" style={{ color: PV.dim }}>
-        Combien de dollars américains vaut 1 euro, selon le cours de référence quotidien de la Banque centrale européenne.
-      </p>
+    <FrPageShell path={PATH} title={null} width="max-w-3xl lg:max-w-6xl">
       <FrFxPage
         path={PATH}
+        title={"Euro / dollar : cours de référence"}
+        intro={
+          <>
+          Combien de dollars américains vaut 1 euro, selon le cours de référence quotidien de la Banque centrale européenne.
+          </>
+        }
         base="EUR"
         target="USD"
         data={data}

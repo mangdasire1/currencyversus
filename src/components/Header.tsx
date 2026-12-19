@@ -53,8 +53,9 @@ export interface NavItem {
   label: string
 }
 
-// The content column each page uses (its <main> max width).
-export type HeaderWidth = "max-w-6xl" | "max-w-4xl" | "max-w-3xl"
+// The content column each page uses (its <main> max width). The currency
+// pair pages are one column up to 1024 px and two from it (task D2-4).
+export type HeaderWidth = "max-w-6xl" | "max-w-4xl" | "max-w-3xl" | "max-w-3xl lg:max-w-6xl"
 
 export function Header({
   width = "max-w-6xl",

@@ -46,6 +46,7 @@ export const FR_CHART: ChartText = {
   day,
   heading: (base, target) => `Évolution du cours ${base}/${target}`,
   periodsLabel: "Période du graphique",
+  tabsOneRow: "sm:@min-[35rem]:flex sm:@min-[35rem]:w-max sm:@min-[35rem]:gap-1.5", // the row: 537 px
   period: (key) => FR_PERIOD_SHORT[key],
   ariaLabel: frChartAriaLabel,
   change: "Variation",
@@ -125,6 +126,8 @@ export const FR_FX: FxPageText = {
   rateLabel: frRateLabel,
   aboutHeading: "Qu’est-ce que ce cours ?",
   rateDate: (d) => `Date du cours : ${d}`,
+  sourceLine: (iso) => `Cours de référence de la BCE · ${iso ? frDateLong(iso) : "—"}`,
+  compareLink: "Comparer deux dates",
   day: frDateShort,
   sharedLinkNote: frSharedLinkNote,
   saved: FR_SAVED_DATA,

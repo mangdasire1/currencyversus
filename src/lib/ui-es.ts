@@ -58,6 +58,7 @@ function chartText(n: EsNumbers): ChartText {
     day,
     heading: (base, target) => `Evolución del tipo ${base}/${target}`,
     periodsLabel: "Periodo del gráfico",
+    tabsOneRow: "sm:@min-[37rem]:flex sm:@min-[37rem]:w-max sm:@min-[37rem]:gap-1.5", // the row: 579 px
     period: (key) => ES_PERIOD_SHORT[key],
     ariaLabel: pilot.chartAriaLabel,
     change: "Variación",
@@ -142,6 +143,8 @@ function fxText(n: EsNumbers): FxPageText {
     rateLabel: esPilotText(n.f).rateLabel,
     aboutHeading: "¿Qué es este tipo de cambio?",
     rateDate: (d) => `Fecha del tipo: ${d}`,
+    sourceLine: (iso) => `Referencia diaria del BCE · ${iso ? esDateLong(iso) : "—"}`,
+    compareLink: "Comparar dos fechas",
     day: esDateShort,
     sharedLinkNote: esSharedLinkNote,
     saved: ES_SAVED_DATA,

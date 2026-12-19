@@ -32,6 +32,10 @@ export interface FigureText {
 export interface ChartText extends FigureText {
   heading: (base: string, target: string) => string
   periodsLabel: string // the tab list's name
+  // classes (written out for Tailwind): the seven tabs in one row from 640 px,
+  // once the chart is wide enough for this language's labels; else four and
+  // three (task D2-4: the chart is narrower in the pair page's right column)
+  tabsOneRow: string
   period: (key: string) => string // tab text: "1 ay"
   ariaLabel: (base: string, target: string, p: Pick<ChartPeriod, "points" | "changePct" | "start" | "end">) => string
   change: string
@@ -141,6 +145,9 @@ export interface FxPageText {
   rateLabel: (base: string, target: string, rate: number) => string
   aboutHeading: string
   rateDate: (day: string) => string // "Kur tarihi: 21.11.2026"
+  // the one-line source under the result (task D2-4): "ECB günlük referans kuru · 18 Aralık 2026"
+  sourceLine: (iso: string | null) => string
+  compareLink: string // the link down to the two-dates tool: "İki tarihi karşılaştır"
   day: (iso: string | null) => string | null
   sharedLinkNote: (dates: LinkDates, ignored: readonly string[], present: number, early?: EarlyDates | null) => string
   saved: string

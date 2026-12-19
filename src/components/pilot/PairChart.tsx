@@ -26,10 +26,16 @@ interface PairChartProps {
   text?: ChartText // a page in another language hands in its text (ui-text.ts); English by default
 }
 
-// The period tabs below 640 px: equal columns, at most four (a column is at
-// least a quarter of the row) and none narrower than 4em of the tabs' text
-// (text-sm on the list, so the em grows with the reader's text size).
+// The period tabs below 640 px, and wherever the chart is too narrow for the
+// seven labels in one row (the right column of a pair page from 1024 px:
+// task D2-4): equal columns, at most four (a column is at least a quarter of
+// the row) and none narrower than 4em of the tabs' text (text-sm on the list,
+// so the em grows with the reader's text size). From 640 px one row once the
+// chart (its section, the container) is wide enough for the language's labels:
+// ChartText.tabsOneRow; English here (the row: 351 px). In rem, so the width
+// grows with the reader's text size as the labels do.
 const PERIOD_GRID = "repeat(auto-fit, minmax(max(4em, calc((100% - 3 * 0.25rem) / 4)), 1fr))"
+const EN_TABS_ONE_ROW = "sm:@min-[23rem]:flex sm:@min-[23rem]:w-max sm:@min-[23rem]:gap-1.5"
 // The selected tab's mark besides its fill: an underline under its label.
 const SELECTED_MARK = { textDecorationLine: "underline", textDecorationThickness: "2px", textUnderlineOffset: "4px" } as const
 
@@ -76,7 +82,7 @@ export function PairChart({ base, target, periods, selected, onSelect, lag, text
   const shiftNote = period.start ? (t ? t.usedDay : usedDayNote)(period.requestedStart, period.start.date) : null
 
   return (
-    <section aria-labelledby="chart-heading" className="flex flex-col gap-4">
+    <section aria-labelledby="chart-heading" className="@container flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="chart-heading" className="text-lg font-semibold" style={{ ...SANS, color: PV.text }}>
           {t ? t.heading(base, target) : <>{base} to {target} over time</>}
@@ -84,7 +90,7 @@ export function PairChart({ base, target, periods, selected, onSelect, lag, text
       </div>
 
       <div
-        className="grid gap-1 sm:gap-1.5 text-sm sm:flex sm:w-max"
+        className={`grid gap-1 text-sm ${t ? t.tabsOneRow : EN_TABS_ONE_ROW}`}
         style={{ gridTemplateColumns: PERIOD_GRID }}
         role="tablist"
         aria-label={t ? t.periodsLabel : "Chart period"}
