@@ -82,6 +82,7 @@ export const FR_TWO_DATES: TwoDatesText = {
   linkCopiedToday: "Lien copié. Il ne contient pas de dates : il s’ouvrira avec les dates par défaut de la page, qui changent avec la date du jour.",
   linkCopiedFixed: "Lien copié. Les deux dates sont fixées dans le lien.",
   defaultDate: "Par défaut (change avec la date du jour)",
+  includeAmount: "Inclure le montant",
   liraData: FR_LIRA_DATA,
   shareFailed: "Impossible de copier ; le lien figure dans la barre d’adresse.",
   notAReturn: "Cette comparaison porte sur les cours de change de deux dates. Ce n’est pas un rendement d’investissement : elle ne tient compte ni de l’inflation, ni des intérêts, ni d’aucun frais.",

@@ -79,7 +79,6 @@ export function LocaleFxPage({
   const shareDefaults = { period: DEFAULT_CHART_PERIOD, from: defaultThenDate, periods: (chart ?? []).map((p) => p.key), earliest: data.firstDay }
   // a TRY pair has no date before the new lira (task D1-4)
   const lira = base === "TRY" || target === "TRY"
-  const [addressRead, setAddressRead] = useState(false)
   const [sharedNote, setSharedNote] = useState<string | null>(null)
   const [linkDates, setLinkDates] = useState<LinkDates | null>(null)
   useEffect(() => {
@@ -95,21 +94,21 @@ export function LocaleFxPage({
       setLinkDates(shared.dates)
       setSharedNote(t.sharedLinkNote(shared.dates, shared.ignored, shareFieldCount(window.location.search), shared.early.length ? { fields: shared.early, firstDay: data.firstDay, lira } : null))
     }
-    setAddressRead(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read the address once per page
   }, [data])
   const twoField = useAmountChoice(twoDatesAmount, t.twoDates.parseAmount(twoDatesAmount))
   const twoParsed = twoField.parsed
-  // "Today" travels as the publication day of the rate shown (task D1-3).
-  const query = shareQuery(
-    { amount: twoParsed.ok ? twoParsed.canonical : twoDatesAmount, period, from: thenDate, to: secondDate },
-    { ...shareDefaults, latest: fxDate ?? builtAt.slice(0, 10) },
-  )
-  useEffect(() => {
-    if (!addressRead) return
-    const next = path + query
-    if (window.location.pathname + window.location.search !== next) window.history.replaceState(window.history.state, "", next)
-  }, [addressRead, path, query])
+  // The link to this view, built only when asked for (task D1-5): the view
+  // stays in memory while it is edited, the address bar is written only when
+  // "Share" is pressed (TwoDatesTool), and the amount goes in only when the
+  // person ticks the amount box and it is a valid amount — never the raw
+  // text. "Today" travels as the publication day of the rate shown (task D1-3).
+  const shareLink = (withAmount: boolean) =>
+    path +
+    shareQuery(
+      { amount: withAmount && twoParsed.ok ? twoParsed.canonical : SHARE_DEFAULT_AMOUNT, period, from: thenDate, to: secondDate },
+      { ...shareDefaults, latest: fxDate ?? builtAt.slice(0, 10) },
+    )
 
   return (
     <>
@@ -190,7 +189,7 @@ export function LocaleFxPage({
         amount={twoDatesAmount}
         onAmountChange={setTwoDatesAmount}
         amountField={twoField}
-        sharePath={path + query}
+        shareLink={shareLink}
         sharedNote={sharedNote}
         linkDates={linkDates}
         earliest={data.firstDay}

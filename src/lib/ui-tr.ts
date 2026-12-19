@@ -78,6 +78,7 @@ export const TR_TWO_DATES: TwoDatesText = {
   linkCopiedToday: "Bağlantı kopyalandı. Bağlantı tarih taşımıyor: sayfanın varsayılan tarihleriyle açılır; bunlar bugüne göre değişir.",
   linkCopiedFixed: "Bağlantı kopyalandı. İki tarih de bağlantıda sabit.",
   defaultDate: "Varsayılan (bugüne göre değişir)",
+  includeAmount: "Tutarı dahil et",
   liraData: TR_LIRA_DATA,
   shareFailed: "Kopyalanamadı; bağlantı adres çubuğunda.",
   notAReturn: "Bu, iki tarihteki döviz kurlarını karşılaştırır. Bir yatırım getirisi değildir: enflasyonu, kazanılan faizi ve hiçbir masrafı hesaba katmaz.",

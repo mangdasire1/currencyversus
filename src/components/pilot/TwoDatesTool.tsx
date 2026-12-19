@@ -33,7 +33,9 @@ interface TwoDatesToolProps {
   amount: string
   onAmountChange: (amount: string) => void
   amountField: { parsed: ParsedAmount; ask: boolean; choose: (canonical: string) => void }
-  sharePath: string // this view's address on the site ("/usd-vs-try/?amount=…")
+  // this view's address on the site ("/usd-vs-try/?from=…"), with the amount
+  // only when asked (task D1-5); built when the link is shown or copied
+  shareLink: (withAmount: boolean) => string
   sharedNote: string | null // set when the page was opened from a shared link
   // the dates that link fixed (null: not opened from a link); an end it did
   // not fix is labelled as the page's default (task D1-3)
@@ -97,7 +99,7 @@ export function TwoDatesTool({
   amount,
   onAmountChange,
   amountField,
-  sharePath,
+  shareLink,
   sharedNote,
   linkDates,
   earliest,
@@ -110,6 +112,8 @@ export function TwoDatesTool({
   const id = useId()
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle")
   const [shareState, setShareState] = useState<"idle" | "copied" | "failed">("idle")
+  // "Include the amount": off unless ticked, every time the page opens (task D1-5)
+  const [includeAmount, setIncludeAmount] = useState(false)
 
   // Same value on server and first client render (no hydration mismatch on
   // the inputs' max); the real date is set after mount.
@@ -149,10 +153,15 @@ export function TwoDatesTool({
 
   // A new result invalidates "Copied".
   useEffect(() => setCopyState("idle"), [sentence])
+  // The link: the amount only when ticked and valid (never the raw text).
+  const sharePath = shareLink(includeAmount && parsed.ok)
   useEffect(() => setShareState("idle"), [sharePath])
 
-  // The link to this exact view. Copied, never sent anywhere.
+  // The link to this exact view. Copied, never sent anywhere. The address bar
+  // is written here and only here: while the view is edited it stays in
+  // memory (replaceState: no new history entry).
   async function share() {
+    window.history.replaceState(window.history.state, "", sharePath)
     const url = `${window.location.origin}${sharePath}`
     try {
       await navigator.clipboard.writeText(url)
@@ -321,6 +330,17 @@ export function TwoDatesTool({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
+        <label className="inline-flex items-center gap-2 min-h-[44px] pr-2 text-sm cursor-pointer" style={{ color: parsed.ok ? PV.text : PV.dim }}>
+          <input
+            type="checkbox"
+            checked={includeAmount && parsed.ok}
+            disabled={!parsed.ok}
+            onChange={(e) => setIncludeAmount(e.target.checked)}
+            className="w-5 h-5"
+            style={{ accentColor: PV.selectedFill }}
+          />
+          {t ? t.includeAmount : "Include the amount"}
+        </label>
         <button
           type="button"
           onClick={share}

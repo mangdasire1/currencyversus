@@ -100,7 +100,6 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
   const shareDefaults = { period: DEFAULT_CHART_PERIOD, from: defaultThenDate, periods: (chart ?? []).map((p) => p.key), earliest: data.firstDay }
   // a TRY pair has no date before the new lira (task D1-4)
   const lira = base === "TRY" || target === "TRY"
-  const [addressRead, setAddressRead] = useState(false)
   const [sharedNote, setSharedNote] = useState<string | null>(null)
   const [linkDates, setLinkDates] = useState<LinkDates | null>(null)
   useEffect(() => {
@@ -119,22 +118,21 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
       if (chart?.some((p) => p.key === carried.period)) setPeriod(carried.period)
       if (/^\d{4}-\d{2}-\d{2}$/.test(carried.date)) setThenDate(carried.date)
     }
-    setAddressRead(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read the address once per page
   }, [base, target, data])
 
-  // The address follows the view (replaceState: no new history entries).
-  // "Today" travels as the publication day of the rate shown (task D1-3).
+  // The link to this view, built only when asked for (task D1-5): the view
+  // stays in memory while it is edited, the address bar is written only when
+  // "Share" is pressed (TwoDatesTool), and the amount goes in only when the
+  // person ticks "Include the amount" and it is a valid amount — never the
+  // raw text. "Today" travels as the publication day of the rate shown (task D1-3).
   const twoField = useAmountChoice(twoDatesAmount, enParseAmount(twoDatesAmount))
-  const query = shareQuery(
-    { amount: twoField.parsed.ok ? twoField.parsed.canonical : twoDatesAmount, period, from: thenDate, to: secondDate },
-    { ...shareDefaults, latest: fxDate ?? builtAt.slice(0, 10) },
-  )
-  useEffect(() => {
-    if (!addressRead) return
-    const next = pairPath(base, target) + query
-    if (window.location.pathname + window.location.search !== next) window.history.replaceState(window.history.state, "", next)
-  }, [addressRead, base, target, query])
+  const shareLink = (withAmount: boolean) =>
+    pairPath(base, target) +
+    shareQuery(
+      { amount: withAmount && twoField.parsed.ok ? twoField.parsed.canonical : SHARE_DEFAULT_AMOUNT, period, from: thenDate, to: secondDate },
+      { ...shareDefaults, latest: fxDate ?? builtAt.slice(0, 10) },
+    )
 
   const baseInfo = CURRENCY_INFO[base]
   const targetInfo = CURRENCY_INFO[target]
@@ -203,7 +201,7 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
           amount={twoDatesAmount}
           onAmountChange={setTwoDatesAmount}
           amountField={twoField}
-          sharePath={pairPath(base, target) + query}
+          shareLink={shareLink}
           sharedNote={sharedNote}
           linkDates={linkDates}
           earliest={data.firstDay}

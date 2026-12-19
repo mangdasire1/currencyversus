@@ -96,6 +96,7 @@ function twoDatesText(n: EsNumbers): TwoDatesText {
     linkCopiedToday: "Enlace copiado. No lleva fechas: se abrirá con las fechas predeterminadas de la página, que cambian con la fecha de hoy.",
     linkCopiedFixed: "Enlace copiado. Las dos fechas quedan fijas en el enlace.",
     defaultDate: "Predeterminada (cambia con la fecha de hoy)",
+    includeAmount: "Incluir la cantidad",
     liraData: ES_LIRA_DATA,
     shareFailed: "No se pudo copiar; el enlace está en la barra de direcciones.",
     notAReturn: "Esto compara los tipos de cambio de dos fechas. No es una rentabilidad de inversión: no tiene en cuenta la inflación, los intereses ni ningún coste.",

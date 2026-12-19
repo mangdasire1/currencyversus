@@ -29,7 +29,7 @@ test("currency pages: 7-period chart, two-dates tool with its share link, and a 
   // the shared one-pair page (task C7-1) with the Turkish pack
   const shared = read("components", "pilot", "LocaleFxPage.tsx")
   assert.match(shared, /<PairChart [^>]*lag=\{view\.lag\} text=\{t\.chart\} \/>/)
-  assert.match(shared, /<TwoDatesTool[\s\S]*sharePath=\{path \+ query\}[\s\S]*text=\{t\.twoDates\}/)
+  assert.match(shared, /<TwoDatesTool[\s\S]*shareLink=\{shareLink\}[\s\S]*text=\{t\.twoDates\}/)
   assert.match(shared, /readShareState\(window\.location\.search/) // the English page's share link rules
   const ui = read("lib", "ui-tr.ts")
   assert.match(ui, /  chart: TR_CHART,\n  twoDates: TR_TWO_DATES,/)

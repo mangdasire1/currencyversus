@@ -84,6 +84,8 @@ export interface TwoDatesText {
   linkCopiedFixed: string
   // under a date a shared link did not fix (task D1-3)
   defaultDate: string
+  // share card checkbox, off by default (task D1-5)
+  includeAmount: string
   // under the first date when a TRY pair's date is before 2005 (task D1-4)
   liraData: string
   shareFailed: string

@@ -80,6 +80,7 @@ export const PT_TWO_DATES: TwoDatesText = {
   linkCopiedToday: "Link copiado. Ele não leva datas: abrirá com as datas padrão da página, que mudam com a data de hoje.",
   linkCopiedFixed: "Link copiado. As duas datas ficam fixas no link.",
   defaultDate: "Padrão (muda com a data de hoje)",
+  includeAmount: "Incluir o valor",
   liraData: PT_LIRA_DATA,
   shareFailed: "Não foi possível copiar; o link está na barra de endereço.",
   notAReturn: "Isto compara as taxas de câmbio de duas datas. Não é uma rentabilidade de investimento: não leva em conta a inflação, os juros nem qualquer custo.",

@@ -46,9 +46,9 @@ test("share link: read after mount from window.location (static HTML unchanged),
   const page = fs.readFileSync(path.join(SRC, "app", "(en)", "[pair]", "PilotPairPageClient.tsx"), "utf8")
   assert.match(page, /readShareState\(window\.location\.search,/) // in an effect: server and first render use the defaults
   assert.doesNotMatch(page, /useSearchParams/) // would opt the page out of prerendering
-  assert.match(page, /window\.history\.replaceState\(/)
-  assert.doesNotMatch(page, /pushState/)
+  assert.doesNotMatch(page, /replaceState|pushState/) // the page never writes the address (task D1-5)
   const tool = fs.readFileSync(path.join(SRC, "components", "pilot", "TwoDatesTool.tsx"), "utf8")
+  assert.match(tool, /window\.history\.replaceState\(/) // only the share button does
   assert.match(tool, /navigator\.clipboard\.writeText\(url\)/)
   assert.match(tool, /Share this comparison/)
   // the amount goes to the clipboard and the address bar only: no request carries it
