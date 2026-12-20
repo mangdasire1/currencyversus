@@ -86,3 +86,11 @@ test("C1: the build checks the test pages and the control group (scripts/verify-
   assert.match(scripts.build, /&& npm run verify:title-test &&/)
   assert.match(scripts["verify:title-test"], /scripts\/verify-title-test\.mjs$/)
 })
+
+test("C1 ek-2: the six titles have no \" | CurrencyVersus\" after them", () => {
+  const y = { first: 1999, last: 2026, firstDay: "1999-01-04" }
+  for (const [p, t] of Object.entries(TITLE_TEST_PAGES)) assert.doesNotMatch(t.title(y), /CurrencyVersus/, p)
+  assert.equal(TITLE_TEST_PAGES["/usd-vs-eur/"].title(y), "USD to EUR by Date: Converter and Historical Chart")
+  // og:title and twitter:title are the same words (the pages pass one title to all three)
+  assert.match(read("app", "(en)", "[pair]", "page.tsx"), /openGraph: \{ title, description,/)
+})

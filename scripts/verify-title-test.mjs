@@ -47,24 +47,24 @@ const S = " | CurrencyVersus"
 const TEST = {
   "/usd-vs-eur/": (h) => {
     const first = firstDayYear(h)
-    return { title: `USD to EUR by Date: Converter and Historical Chart${S}`, description: `Convert US dollars to euros at today's ECB reference rate or on any date since ${first}. Compare two dates and see charts from 1 month to 10 years.`, h1: "US Dollar to Euro by Date" }
+    return { title: `USD to EUR by Date: Converter and Historical Chart`, description: `Convert US dollars to euros at today's ECB reference rate or on any date since ${first}. Compare two dates and see charts from 1 month to 10 years.`, h1: "US Dollar to Euro by Date" }
   },
   "/usd-vs-eur/by-year/": (h) => {
     const { first, last } = tableYears(h)
-    return { title: `USD to EUR by Year (${first}–${last}): Yearly Average and Year-End Rates${S}`, description: `Yearly average and year-end US dollar to euro rates for every year from ${first} to ${last}, with each year's low and high, from the European Central Bank's daily reference rates. Also as a CSV file.`, h1: "US Dollar to Euro by Year" }
+    return { title: `USD to EUR by Year (${first}–${last}): Yearly Average and Year-End Rates`, description: `Yearly average and year-end US dollar to euro rates for every year from ${first} to ${last}, with each year's low and high, from the European Central Bank's daily reference rates. Also as a CSV file.`, h1: "US Dollar to Euro by Year" }
   },
   "/usd-vs-inr/": (h) => {
     const first = firstDayYear(h)
-    return { title: `USD to INR Converter and Historical Rates by Date${S}`, description: `Convert US dollars to Indian rupees at today's ECB reference rate or on any date since ${first}, and compare the rate on two dates.`, h1: "US Dollar to Indian Rupee" }
+    return { title: `USD to INR Converter and Historical Rates by Date`, description: `Convert US dollars to Indian rupees at today's ECB reference rate or on any date since ${first}, and compare the rate on two dates.`, h1: "US Dollar to Indian Rupee" }
   },
-  "/metals/": () => ({ title: `Precious Metal Prices Today: Gold, Silver, Platinum, Palladium${S}`, description: "Gold, silver, platinum and palladium prices per troy ounce and per gram. Spot prices from gold-api.com, shown with the provider's update time.", h1: "Precious metal prices: gold, silver, platinum and palladium" }),
+  "/metals/": () => ({ title: `Precious Metal Prices Today: Gold, Silver, Platinum, Palladium`, description: "Gold, silver, platinum and palladium prices per troy ounce and per gram. Spot prices from gold-api.com, shown with the provider's update time.", h1: "Precious metal prices: gold, silver, platinum and palladium" }),
   "/tr/dolar-tl/yillara-gore/": (h) => {
     const { first, last } = tableYears(h)
-    return { title: `Yıllara göre dolar kuru (${first}–${last}): yıl sonu ve ortalama${S}`, description: `${first}'ten bu yana her yılın yıl sonu, ortalama, en düşük ve en yüksek dolar/TL kuru, Avrupa Merkez Bankası'nın (ECB) günlük referans kurlarından. CSV dosyası olarak da indirilebilir. TCMB kuru değildir.`, h1: "Yıllara göre dolar kuru" }
+    return { title: `Yıllara göre dolar kuru (${first}–${last}): yıl sonu ve ortalama`, description: `${first}'ten bu yana her yılın yıl sonu, ortalama, en düşük ve en yüksek dolar/TL kuru, Avrupa Merkez Bankası'nın (ECB) günlük referans kurlarından. CSV dosyası olarak da indirilebilir. TCMB kuru değildir.`, h1: "Yıllara göre dolar kuru" }
   },
   "/tr/euro-tl/yillara-gore/": (h) => {
     const { first, last } = tableYears(h)
-    return { title: `Yıllara göre euro kuru (${first}–${last}): yıl sonu ve ortalama${S}`, description: `${first}'ten bu yana her yılın yıl sonu, ortalama, en düşük ve en yüksek euro/TL kuru, Avrupa Merkez Bankası'nın (ECB) günlük referans kurlarından. CSV dosyası olarak da indirilebilir. TCMB kuru değildir.`, h1: "Yıllara göre euro kuru" }
+    return { title: `Yıllara göre euro kuru (${first}–${last}): yıl sonu ve ortalama`, description: `${first}'ten bu yana her yılın yıl sonu, ortalama, en düşük ve en yüksek euro/TL kuru, Avrupa Merkez Bankası'nın (ECB) günlük referans kurlarından. CSV dosyası olarak da indirilebilir. TCMB kuru değildir.`, h1: "Yıllara göre euro kuru" }
   },
 }
 

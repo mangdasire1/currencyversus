@@ -7,6 +7,9 @@
 // Years are never written out: {first} is the year of the first day the data
 // has (a pair page: the first day its two-dates tool accepts; a by-year page:
 // its first row), {last} the year of the series' latest publication day.
+//
+// The titles have no " | CurrencyVersus" after them (task C1 ek-2): the other
+// pages keep theirs.
 
 import { trAblative } from "./yearly.ts"
 
@@ -28,36 +31,34 @@ export interface TitleTestPage {
   h1: string
 }
 
-const SITE = " | CurrencyVersus"
-
 export const TITLE_TEST_PAGES: Readonly<Record<string, TitleTestPage>> = {
   "/usd-vs-eur/": {
-    title: () => `USD to EUR by Date: Converter and Historical Chart${SITE}`,
+    title: () => `USD to EUR by Date: Converter and Historical Chart`,
     description: (y) => `Convert US dollars to euros at today's ECB reference rate or on any date since ${y.first}. Compare two dates and see charts from 1 month to 10 years.`,
     h1: "US Dollar to Euro by Date",
   },
   "/usd-vs-eur/by-year/": {
-    title: (y) => `USD to EUR by Year (${y.first}–${y.last}): Yearly Average and Year-End Rates${SITE}`,
+    title: (y) => `USD to EUR by Year (${y.first}–${y.last}): Yearly Average and Year-End Rates`,
     description: (y) => `Yearly average and year-end US dollar to euro rates for every year from ${y.first} to ${y.last}, with each year's low and high, from the European Central Bank's daily reference rates. Also as a CSV file.`,
     h1: "US Dollar to Euro by Year",
   },
   "/usd-vs-inr/": {
-    title: () => `USD to INR Converter and Historical Rates by Date${SITE}`,
+    title: () => `USD to INR Converter and Historical Rates by Date`,
     description: (y) => `Convert US dollars to Indian rupees at today's ECB reference rate or on any date since ${y.first}, and compare the rate on two dates.`,
     h1: "US Dollar to Indian Rupee",
   },
   "/metals/": {
-    title: () => `Precious Metal Prices Today: Gold, Silver, Platinum, Palladium${SITE}`,
+    title: () => `Precious Metal Prices Today: Gold, Silver, Platinum, Palladium`,
     description: () => "Gold, silver, platinum and palladium prices per troy ounce and per gram. Spot prices from gold-api.com, shown with the provider's update time.",
     h1: "Precious metal prices: gold, silver, platinum and palladium",
   },
   "/tr/dolar-tl/yillara-gore/": {
-    title: (y) => `Yıllara göre dolar kuru (${y.first}–${y.last}): yıl sonu ve ortalama${SITE}`,
+    title: (y) => `Yıllara göre dolar kuru (${y.first}–${y.last}): yıl sonu ve ortalama`,
     description: (y) => `${y.first}'${trAblative(y.first)} bu yana her yılın yıl sonu, ortalama, en düşük ve en yüksek dolar/TL kuru, Avrupa Merkez Bankası'nın (ECB) günlük referans kurlarından. CSV dosyası olarak da indirilebilir. TCMB kuru değildir.`,
     h1: "Yıllara göre dolar kuru",
   },
   "/tr/euro-tl/yillara-gore/": {
-    title: (y) => `Yıllara göre euro kuru (${y.first}–${y.last}): yıl sonu ve ortalama${SITE}`,
+    title: (y) => `Yıllara göre euro kuru (${y.first}–${y.last}): yıl sonu ve ortalama`,
     description: (y) => `${y.first}'${trAblative(y.first)} bu yana her yılın yıl sonu, ortalama, en düşük ve en yüksek euro/TL kuru, Avrupa Merkez Bankası'nın (ECB) günlük referans kurlarından. CSV dosyası olarak da indirilebilir. TCMB kuru değildir.`,
     h1: "Yıllara göre euro kuru",
   },
