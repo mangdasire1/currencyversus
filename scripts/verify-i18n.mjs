@@ -9,7 +9,7 @@
 //   pointing to a page in out/; no other page carries hreflang;
 // - the visible language links on every version: one to each other version,
 //   named in that language, in LOCALES order;
-// - (task C1-2) below 390 px one menu button holds the row's links, the
+// - (task C1-2) below 430 px one menu button holds the row's links, the
 //   language versions too, its word in the page's language;
 // - (task D2-1) those links sit in the header's one language button, a
 //   <details> whose <summary> reads "Language EN" / "Dil TR" … (the word
@@ -102,7 +102,7 @@ const ok = (cond, page, what) => { checks++; if (!cond) fail(page, what) }
 // here, not imported, so that a wrong LANGUAGE_NAME fails too).
 const NAME = { en: "English", tr: "Türkçe", es: "Español", pt: "Português", fr: "Français" }
 // the header of each language (task D2-1): logo target and name, the language button's word;
-// the menu button below 390 px (task C1-2)
+// the menu button below 430 px (task C1-2)
 const HEADER = {
   en: { home: "/", logo: "CurrencyVersus home", button: "Language", menu: "Menu" },
   tr: { home: "/tr/", logo: "CurrencyVersus ana sayfası", button: "Dil", menu: "Menü" },
@@ -110,9 +110,9 @@ const HEADER = {
   pt: { home: "/pt/", logo: "CurrencyVersus, página inicial", button: "Idioma", menu: "Menu" },
   fr: { home: "/fr/", logo: "CurrencyVersus, page d’accueil", button: "Langue", menu: "Menu" },
 }
-// The header in two parts (task C1-2): the menu button shown below 390 px, and the
-// rest — the logo and the row shown from 390 px. Both are in the HTML.
-const NARROW = /<details class="min-\[390px\]:hidden">[\s\S]*?<\/details>/
+// The header in two parts (task C1-2): the menu button shown below 430 px, and the
+// rest — the logo and the row shown from 430 px. Both are in the HTML.
+const NARROW = /<details class="min-\[430px\]:hidden">[\s\S]*?<\/details>/
 function headerParts(h) {
   const header = h.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
   const narrow = header.match(NARROW)?.[0] ?? ""
@@ -122,7 +122,7 @@ const linksOf = (h) => [...h.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<
 // the menu button holds the row's links, the logo aside, in the same order
 function sameMenu(header, narrow, page, lang) {
   ok(narrow !== "", page, "no menu button for narrow screens")
-  ok(/<ul class="flex flex-wrap items-center max-\[390px\]:hidden">/.test(header), page, "the menu row is not hidden below 390 px")
+  ok(/<ul class="flex flex-wrap items-center max-\[430px\]:hidden">/.test(header), page, "the menu row is not hidden below 430 px")
   const summary = text(narrow.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/)?.[1] ?? "").trim()
   ok(summary === HEADER[lang].menu, page, `menu button reads "${summary}", not "${HEADER[lang].menu}"`)
   const row = linksOf(header).split(" ").slice(1).join(" ")

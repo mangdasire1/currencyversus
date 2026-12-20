@@ -27,10 +27,10 @@ import type { Locale } from "@/lib/i18n"
 //   real <a href> to each version, named in that language and marked with its
 //   lang and hreflang (languageLinksFor, src/lib/i18n-pages.ts, computed by
 //   the page on the server). A page with no other version shows no button.
-// - Below 390 px the three links and the language button go into one menu
+// - Below 430 px the three links and the language button go into one menu
 //   button (task C1-2), so that the logo's name fits beside it at 360 px in
 //   every language: the same details and summary, the page's links and then
-//   its language versions in the list under it. From 390 px the row is as
+//   its language versions in the list under it. From 430 px the row is as
 //   before. Both are in the static HTML; CSS shows one of them.
 //   Escape and a click outside close it (LANGUAGE_MENU_SCRIPT, once per
 //   document in src/app/site-document.tsx).
@@ -83,7 +83,7 @@ export function Header({
   lang?: Locale // the page's language, shown on the language button
   languageLabel?: string // "Language" in the page's language
   logoLabel?: string // the logo link's name: "CurrencyVersus home"
-  menuLabel?: string // the menu button below 390 px: "Menu" in the page's language
+  menuLabel?: string // the menu button below 430 px: "Menu" in the page's language
   languageLinks?: readonly LanguageLink[]
 }) {
   return (
@@ -106,8 +106,8 @@ export function Header({
         </Link>
       </div>
       <nav aria-label={navLabel} className="-mr-1 sm:-mr-3">
-        {/* below 390 px: one menu button with the links and the language versions (task C1-2) */}
-        <details className="min-[390px]:hidden">
+        {/* below 430 px: one menu button with the links and the language versions (task C1-2) */}
+        <details className="min-[430px]:hidden">
           <summary
             className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-1 text-sm whitespace-nowrap cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{ color: PV.text, outlineColor: PV.accentText }}
@@ -144,7 +144,7 @@ export function Header({
             )}
           </ul>
         </details>
-        <ul className="flex flex-wrap items-center max-[390px]:hidden">
+        <ul className="flex flex-wrap items-center max-[430px]:hidden">
           {nav.map(({ key, href, label }) => (
             <li key={key}>
               <Link

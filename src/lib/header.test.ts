@@ -70,8 +70,8 @@ test("D2-1: the script is a few hundred bytes and runs once per document", () =>
 })
 
 test("D2-1: one language button: <details>/<summary> with the page's language code, the links inside it, no button without other versions", () => {
-  // the row from 390 px (task C1-2: below it, the menu button — its own test below)
-  const code = header.replace(/\/\/.*$/gm, "").replace(/<details className="min-\[390px\]:hidden">[\s\S]*?<\/details>/, "")
+  // the row from 430 px (task C1-2: below it, the menu button — its own test below)
+  const code = header.replace(/\/\/.*$/gm, "").replace(/<details className="min-\[430px\]:hidden">[\s\S]*?<\/details>/, "")
   assert.match(code, /\{languageLinks\.length > 0 && \(\s*<li>\s*(\{\/\*[\s\S]*?\*\/\}\s*)?<details>\s*<summary/)
   const summary = code.match(/<summary[\s\S]*?<\/summary>/)?.[0] ?? ""
   assert.match(summary, /min-h-\[44px\] min-w-\[44px\]/)
@@ -89,12 +89,12 @@ test("D2-1: one language button: <details>/<summary> with the page's language co
 test("D2-1: one row at 320 px (logo's name where it fits, D2b-1; narrow padding), yet free to wrap with enlarged text", () => {
   // flex-wrap, not flex-nowrap: at 200 % text a no-wrap row made the page scroll sideways
   assert.match(header, /<header className=\{`[^`]*flex flex-wrap items-center justify-between/)
-  assert.match(header, /<nav aria-label=\{navLabel\} className="-mr-1 sm:-mr-3">[\s\S]*?<\/details>\s*<ul className="flex flex-wrap items-center max-\[390px\]:hidden">/)
+  assert.match(header, /<nav aria-label=\{navLabel\} className="-mr-1 sm:-mr-3">[\s\S]*?<\/details>\s*<ul className="flex flex-wrap items-center max-\[430px\]:hidden">/)
   assert.doesNotMatch(header, /flex-nowrap/)
   // the open list is placed against the header, not the button (which may wrap to the left), and never wider than it
   assert.match(header, /<header className=\{`relative /)
   assert.match(header, /<details>/)
-  assert.equal((header.match(/<details className/g) ?? []).length, 1) // the menu button below 390 px (task C1-2) only
+  assert.equal((header.match(/<details className/g) ?? []).length, 1) // the menu button below 430 px (task C1-2) only
   assert.match(header, /<ul className="absolute right-4 top-full -mt-1 w-max max-w-\[calc\(100%-2rem\)\]/)
   // the logo's name (task D2b-1): shown wherever it fits beside the menu, else it wraps to a
   // clipped second line and the icon stays; no width threshold, no script
@@ -124,12 +124,12 @@ test("D2 note: the logo leads to each language's own home and is named in that l
   }
 })
 
-test("C1-2: below 390 px one menu button holds the links and the language versions; from 390 px the row as before", () => {
+test("C1-2: below 430 px one menu button holds the links and the language versions; from 430 px the row as before", () => {
   const code = header.replace(/\/\/.*$/gm, "")
-  const menu = code.match(/<details className="min-\[390px\]:hidden">([\s\S]*?)<\/details>/)?.[1] ?? ""
+  const menu = code.match(/<details className="min-\[430px\]:hidden">([\s\S]*?)<\/details>/)?.[1] ?? ""
   assert.ok(menu, "no menu button")
-  // shown below 390 px only, the row from 390 px only: one of the two at every width
-  assert.match(code, /<ul className="flex flex-wrap items-center max-\[390px\]:hidden">/)
+  // shown below 430 px only, the row from 430 px only: one of the two at every width
+  assert.match(code, /<ul className="flex flex-wrap items-center max-\[430px\]:hidden">/)
   const summary = menu.match(/<summary\s+className="([^"]*)"[\s\S]*?<\/summary>/)
   assert.ok(summary, "no summary")
   for (const c of ["min-h-[44px]", "min-w-[44px]", "items-center", "focus-visible:outline-2"]) assert.ok(summary[1].split(" ").includes(c), c)
