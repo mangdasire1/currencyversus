@@ -35,6 +35,9 @@ interface PairChartProps {
 // ChartText.tabsOneRow; English here (the row: 351 px). In rem, so the width
 // grows with the reader's text size as the labels do.
 const PERIOD_GRID = "repeat(auto-fit, minmax(max(4em, calc((100% - 3 * 0.25rem) / 4)), 1fr))"
+// text-xl where it fits; smaller only when the card is narrower than the figure
+// (15% of the card's width), never below 20 px, the size at 100% text (task D2b-3)
+const STAT_FIGURE = "text-[length:max(20px,min(1.25rem,15cqi))] leading-[1.4]"
 const EN_TABS_ONE_ROW = "sm:@min-[23rem]:flex sm:@min-[23rem]:w-max sm:@min-[23rem]:gap-1.5"
 // The selected tab's mark besides its fill: an underline under its label.
 const SELECTED_MARK = { textDecorationLine: "underline", textDecorationThickness: "2px", textUnderlineOffset: "4px" } as const
@@ -153,9 +156,10 @@ export function PairChart({ base, target, periods, selected, onSelect, lag, text
             {fmt(g.domain[0])}
           </span>
         </div>
-        <div className="mt-3 flex justify-between text-xs" style={{ ...MONO, color: PV.faint }}>
+        {/* the two dates share a row where they fit and stack where they do not (task D2b-3) */}
+        <div className="mt-3 flex flex-wrap justify-between gap-x-4 text-xs" style={{ ...MONO, color: PV.faint }}>
           <span>{day(first?.date) ?? "—"}</span>
-          <span>{day(last?.date) ?? "—"}</span>
+          <span className="ml-auto">{day(last?.date) ?? "—"}</span>
         </div>
         {lag && (
           <p role="note" className="mt-2 text-xs" style={{ ...MONO, color: PV.up }}>
@@ -165,9 +169,11 @@ export function PairChart({ base, target, periods, selected, onSelect, lag, text
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-xl p-4" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
+        {/* A figure that would not fit its card (enlarged text, task D2b-3) gets smaller,
+            never below its size at 100% text and never split; where it fits, text-xl. */}
+        <div className="@container rounded-xl p-4" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
           <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>{t ? t.change : "Change"}</p>
-          <p className="mt-1 text-xl"><Direction value={period.changePct} text={t?.direction} /></p>
+          <p className={`mt-1 ${STAT_FIGURE}`}><Direction value={period.changePct} text={t?.direction} /></p>
           <p className="mt-1 text-xs" style={{ ...MONO, color: PV.dim }}>
             {period.start && period.end
               ? `${fmt(period.start.rate)} → ${fmt(period.end.rate)}`
@@ -182,9 +188,9 @@ export function PairChart({ base, target, periods, selected, onSelect, lag, text
             [t ? t.high : "High", period.high],
           ] as const
         ).map(([label, point]) => (
-          <div key={label} className="rounded-xl p-4" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
+          <div key={label} className="@container rounded-xl p-4" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
             <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>{label}</p>
-            <p className="mt-1 text-xl" style={{ ...MONO, color: PV.text }}>{point ? fmt(point.rate) : "—"}</p>
+            <p className={`mt-1 ${STAT_FIGURE}`} style={{ ...MONO, color: PV.text }}>{point ? fmt(point.rate) : "—"}</p>
             <p className="mt-1 text-xs" style={{ ...MONO, color: PV.dim }}>{day(point?.date) ?? ""}</p>
           </div>
         ))}

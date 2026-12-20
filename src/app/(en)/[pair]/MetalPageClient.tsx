@@ -180,9 +180,11 @@ export function MetalPageClient({
                 ].map(({ label, value }) => (
                   <div
                     key={label}
-                    className="flex flex-col gap-1 p-3 rounded-xl bg-white/5 border border-white/5"
+                    className="@container flex flex-col gap-1 p-3 rounded-xl bg-white/5 border border-white/5"
                   >
-                    <span className="text-xs text-slate-500 font-mono uppercase tracking-wider">
+                    {/* The label's longest word ("PROVIDER", 5.2 em) fits its tile at any text size
+                        (task D2b-3): 18% of the tile at most, never below 12 px (text-xs at 100% text). */}
+                    <span className="text-[length:max(12px,min(0.75rem,18cqi))] leading-[1.3334] text-slate-500 font-mono uppercase tracking-wider break-words">
                       {label}
                     </span>
                     <span className="text-sm font-bold text-white font-mono break-all">

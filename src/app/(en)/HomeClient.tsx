@@ -128,8 +128,11 @@ export function HomeClient({
             {/* Hero + Converter */}
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start animate-fade-in-up">
               <div className="flex flex-col gap-4">
-                <div>
-                  <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight font-heading">
+                {/* The heading's longest word ("Comparison", 5.74 em) fits the column at any text
+                    size (task D2b-3): 17% of the column at most, never below its size at 100% text
+                    (30 / 36 px); text-3xl / md:text-4xl wherever that is smaller. */}
+                <div className="@container">
+                  <h1 className="text-[length:max(30px,min(1.875rem,17cqi))] md:text-[length:max(36px,min(2.25rem,17cqi))] font-bold text-white leading-tight font-heading break-words">
                     Currency{" "}
                     <span className="text-[#6366f1]">Comparison</span>
                   </h1>
@@ -226,9 +229,10 @@ export function HomeClient({
                     <Link
                       key={code}
                       href={href}
-                      className="glass-card p-5 flex flex-col gap-3 hover:border-[#6366f1]/40 hover:scale-[1.01] transition-all group cursor-pointer"
+                      className="@container glass-card p-5 flex flex-col gap-3 hover:border-[#6366f1]/40 hover:scale-[1.01] transition-all group cursor-pointer"
                     >
-                      <div className="flex items-center justify-between">
+                      {/* name and unit, price and "/ oz": side by side where they fit, else stacked (task D2b-3) */}
+                      <div className="flex flex-wrap items-center justify-between gap-x-2">
                         <div className="flex items-center gap-2">
                           <MetalIcon code={code} className="w-6 h-6" />
                           <span className="text-base font-bold text-white font-heading group-hover:text-[#6366f1] transition-colors">
@@ -240,8 +244,9 @@ export function HomeClient({
                         </span>
                       </div>
                       <div className="flex flex-col gap-1">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-2xl font-bold font-mono text-white">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          {/* text-2xl where it fits; smaller (18% of the card) only when it would not, never below 24 px */}
+                          <span className="text-[length:max(24px,min(1.5rem,18cqi))] leading-[1.3334] font-bold font-mono text-white">
                             {usd !== null ? formatCardUsd(usd, code, usd) : "—"}
                           </span>
                           <span className="text-xs text-slate-500 font-mono">/ oz</span>
@@ -299,9 +304,12 @@ export function HomeClient({
 
             {/* What is CurrencyVersus? */}
             <section className="flex flex-col gap-6 animate-fade-in-up" style={{ animationDelay: "300ms" }}>
-              <div className="glass-card p-6 md:p-8 flex flex-col gap-4">
-                <h2 className="text-xl font-bold text-white font-heading">
-                  What is CurrencyVersus?
+              <div className="@container glass-card p-6 md:p-8 flex flex-col gap-4">
+                {/* With enlarged text (task D2b-3) the name breaks between its two words where it is
+                    wider than the card, and "Currency" (4.43 em) fits: 22% of the card at most,
+                    never below 20 px (text-xl at 100% text). */}
+                <h2 className="text-[length:max(20px,min(1.25rem,22cqi))] leading-[1.4] font-bold text-white font-heading break-words">
+                  What is Currency<wbr />Versus?
                 </h2>
                 <div className="flex flex-col gap-3 text-sm text-slate-300 leading-relaxed font-body">
                   <p>

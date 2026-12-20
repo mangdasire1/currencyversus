@@ -67,7 +67,8 @@ export function MetalRatioPageClient({
             {/* Title, under the breadcrumb trail */}
             <div className="flex flex-col gap-2">
               <Breadcrumbs crumbs={ratioCrumbs()} />
-              <div className="flex items-center gap-3">
+              {/* the two coins and the title share a row where they fit (task D2b-3) */}
+              <div className="flex flex-wrap items-center gap-3">
                 <MetalIcon code="XAU" className="w-9 h-9" />
                 <h1 className="text-3xl md:text-4xl font-bold text-white font-heading">
                   Gold <span className="text-slate-500">/</span>{" "}
@@ -120,14 +121,17 @@ export function MetalRatioPageClient({
             />
 
             {/* Ratio card */}
-            <div className="glass-card p-8 flex flex-col items-center gap-4 text-center">
+            {/* The ratio fits its card at any width and text size (task D2b-3): 27% of the
+                card's width at most, text-7xl where that is larger; the three tiles stack
+                where three in a row would not hold their figures. */}
+            <div className="@container glass-card p-4 sm:p-8 flex flex-col items-center gap-4 text-center">
               <p className="text-xs font-mono uppercase tracking-widest text-slate-500">
                 Gold / Silver Ratio
               </p>
-              <p className="text-7xl font-bold font-mono text-white">
+              <p className="text-[length:min(4.5rem,27cqi)] leading-none font-bold font-mono text-white">
                 {ratio !== null ? formatRatio(ratio) : "—"}
               </p>
-              <div className="w-full mt-2 grid grid-cols-3 gap-3 text-center">
+              <div className="w-full mt-2 grid grid-cols-1 @min-[23rem]:grid-cols-3 gap-3 text-center">
                 {[
                   { label: "Gold (USD/oz)", value: goldUsd !== null ? `$${formatSignificant(goldUsd, metalPriceSignificant("XAU", goldUsd))}` : "—" },
                   { label: "Silver (USD/oz)", value: silverUsd !== null ? `$${formatSignificant(silverUsd, metalPriceSignificant("XAG", silverUsd))}` : "—" },

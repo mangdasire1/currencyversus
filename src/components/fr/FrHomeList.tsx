@@ -26,9 +26,10 @@ function Card({ href, name, value }: { href: string; name: string; value: string
   const [unit, amount] = value.split(" = ") // the amount keeps its currency on its line
   return (
     <li className="min-w-0">
-      <Link href={href} className="flex flex-col gap-1 min-h-[44px] rounded-xl p-4" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
+      <Link href={href} className="@container flex flex-col gap-1 min-h-[44px] rounded-xl p-4" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
         <span className="text-sm underline underline-offset-4" style={{ color: PV.dim }}>{name}</span>{" "}
-        <span className="text-lg font-semibold break-words" style={{ ...MONO, color: PV.text }}>
+        {/* text-lg where the amount fits; smaller (13% of the card) only when it would not, never below 18 px (task D2b-3) */}
+        <span className="text-[length:max(18px,min(1.125rem,13cqi))] leading-[1.5556] font-semibold break-words" style={{ ...MONO, color: PV.text }}>
           {`${unit} = `}
           <span className="whitespace-nowrap">{amount}</span>
         </span>

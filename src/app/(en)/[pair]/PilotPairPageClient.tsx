@@ -265,7 +265,7 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
                   <p className="text-sm leading-relaxed" style={{ color: PV.dim }}>{info.description}</p>
                   <p className="text-sm leading-relaxed" style={{ color: PV.dim }}>{info.economy}</p>
                   <h4 className="text-xs uppercase tracking-widest mt-1" style={{ color: PV.faint }}>What moves it</h4>
-                  <ul className="list-disc pl-5 text-sm flex flex-col gap-1" style={{ color: PV.dim }}>
+                  <ul className="list-disc pl-5 text-sm flex flex-col gap-1 break-words" style={{ color: PV.dim }}>
                     {info.factors.map((f) => <li key={f}>{f}</li>)}
                   </ul>
                 </div>

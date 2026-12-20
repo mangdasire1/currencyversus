@@ -41,7 +41,8 @@ export function HomeHistoryTable({ base, target, rows, now, currentLabel, stale,
 
   return (
     <div className="glass-card p-6 flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      {/* the heading and the pair share a row where they fit (task D2b-3) */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h2 className="text-lg font-semibold text-white font-heading">
           Historical Comparison
         </h2>
