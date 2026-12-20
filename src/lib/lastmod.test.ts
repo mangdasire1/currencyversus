@@ -89,3 +89,17 @@ test("fingerprint: Turkish provider time ignored, Turkish price change caught", 
   assert.equal(fingerprint(tr("5.754,2", "21.11.2026 14:55 UTC")), fingerprint(tr("5.754,2", "21.11.2026 15:10 UTC")))
   assert.notEqual(fingerprint(tr("5.754,2", "21.11.2026 14:55 UTC")), fingerprint(tr("5.760,8", "21.11.2026 14:55 UTC")))
 })
+
+test("C1 ek-1: the narrow-screen menu button is not content — a page with it has the fingerprint it had without it", () => {
+  const row = `<nav aria-label="Main"><ul class="flex flex-wrap items-center max-[430px]:hidden"><li><a href="/currencies/">Currencies</a></li></ul></nav>`
+  const menu = (w: number) => `<details class="min-[${w}px]:hidden"><summary class="x"><span class="font-semibold">Menu</span></summary><ul><li><a href="/currencies/">Currencies</a></li><li><a href="/tr/" hrefLang="tr" lang="tr">Türkçe</a></li></ul></details>`
+  const page = (header: string, body: string) => `<html><body><header>${header}</header><main><p>${body}</p></main></body></html>`
+  const before = page(row, "1 USD = 0.93423 EUR")
+  assert.equal(fingerprint(page(menu(390) + row, "1 USD = 0.93423 EUR")), fingerprint(before))
+  assert.equal(fingerprint(page(menu(430) + row, "1 USD = 0.93423 EUR")), fingerprint(before))
+  assert.doesNotMatch(visibleContent(page(menu(430) + row, "x")), /Menu/)
+  // the content beside it still counts, and so does the language button of the row
+  assert.notEqual(fingerprint(page(menu(430) + row, "1 USD = 0.93424 EUR")), fingerprint(before))
+  const lang = `<details><summary>Language EN</summary><ul><li><a href="/tr/">Türkçe</a></li></ul></details>`
+  assert.match(visibleContent(page(menu(430) + row + lang, "x")), /Currencies Language EN Türkçe x/)
+})

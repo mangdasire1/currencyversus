@@ -35,8 +35,14 @@ export type Manifest = Record<string, ManifestEntry>
 // Measured 2026-11-08: with only these left in, two builds of the same data
 // marked 16 new-layout pages changed, and a weekend rebuild 38 metal pages.
 // A changed price, rate or ECB date is still caught: those stay in the text.
+//
+// Left out as well: the header's menu button for narrow screens (task C1-2,
+// C1 ek-1). It repeats the menu row's links and adds one word ("Menu"); counted,
+// it moved every page's date at once with no new content on any of them.
+const NARROW_MENU = /<details class="min-\[\d+px\]:hidden">[\s\S]*?<\/details>/g
 export function visibleContent(html: string): string {
   return html
+    .replace(NARROW_MENU, " ")
     .replace(/<script[\s\S]*?<\/script>/g, " ")
     .replace(/<style[\s\S]*?<\/style>/g, " ")
     .replace(/<!-- -->/g, "")
