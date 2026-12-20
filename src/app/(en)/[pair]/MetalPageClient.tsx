@@ -21,6 +21,7 @@ import { formatUtcTime } from "@/lib/utils"
 import { editorialReviewLabel } from "@/lib/editorial"
 import { localContextText } from "@/lib/editorial-sections"
 import { formatSignificant, metalPriceSignificant } from "@/lib/metal-units"
+import { tileValueFontSize } from "@/lib/metal-tiles"
 
 interface MetalPageClientProps {
   metal: MetalCode
@@ -151,9 +152,11 @@ export function MetalPageClient({
             {info.retailNote && <p className="text-sm text-slate-400 leading-relaxed">{info.retailNote}</p>}
 
             {/* Quick Stats */}
-            <div className="glass-card p-6 flex flex-col gap-4">
+            {/* Two tiles a row, four from 640 px, as long as the card is at least 13rem
+                (four: 33rem) wide; with enlarged text the tiles stack (task D2b ek-2) */}
+            <div className="@container glass-card p-6 flex flex-col gap-4">
               <h2 className="text-base font-semibold text-slate-300 font-heading">Quick Stats</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 @min-[13rem]:grid-cols-2 sm:@min-[33rem]:grid-cols-4 gap-3">
                 {[
                   {
                     label: "Price per oz",
@@ -187,7 +190,9 @@ export function MetalPageClient({
                     <span className="text-[length:max(12px,min(0.75rem,18cqi))] leading-[1.3334] text-slate-500 font-mono uppercase tracking-wider break-words">
                       {label}
                     </span>
-                    <span className="text-sm font-bold text-white font-mono break-all">
+                    {/* wraps at its spaces only, never inside a figure or a currency code; a
+                        word wider than the tile makes the figure smaller (task D2b ek-2) */}
+                    <span className="text-sm font-bold text-white font-mono" style={{ fontSize: tileValueFontSize(value) }}>
                       {value}
                     </span>
                   </div>
