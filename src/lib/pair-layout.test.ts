@@ -143,3 +143,14 @@ test("the built pages are checked after every build (scripts/verify-pair-layout.
   assert.match(scripts.build, /&& npm run verify:pair-layout &&/)
   assert.equal(scripts["verify:pair-layout"], "node scripts/verify-pair-layout.mjs")
 })
+
+test("D2b-2: the Turkish pair pages say official transactions use TCMB's rate, in view with the warning, no TCMB figure", () => {
+  const src = code("components", "tr", "TrFxPage.tsx")
+  const warning = src.match(/warning=\{([\s\S]*?)\n      \}/)?.[1] ?? ""
+  const flat = warning.replace(/\s+/g, " ")
+  assert.ok(flat.includes("<strong style={{ color: PV.text }}>Vergi, muhasebe ve resmî işlemlerde TCMB&apos;nin açıkladığı kur kullanılır; bu kur ondan farklı olabilir.</strong>"), "no TCMB note in the warning")
+  assert.doesNotMatch(src.match(/about=\{([\s\S]*?)\n      \}/)?.[1] ?? "", /TCMB/)
+  assert.doesNotMatch(src, /TCMB[^<]{0,60}\d+[.,]\d/)
+  // the by-year page says the same, hedged: "çoğunlukla TCMB kurudur … farklı olabilir"
+  assert.match(read("lib", "by-year-text.ts"), /Resmi işlemlerde \(vergi, gümrük, muhasebe\) geçerli kur çoğunlukla TCMB kurudur ve bu sayfadaki ECB referans kurundan farklı olabilir\./)
+})

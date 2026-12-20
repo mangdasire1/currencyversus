@@ -22,6 +22,7 @@
 // - /tr/: the five pages listed, four of them with exactly the English page's figure;
 // - its own share.png (1200x630 PNG, complete) in og:image and twitter:image;
 // - links to the other four Turkish pages;
+// - currency pages: the TCMB note in view under the result, no TCMB figure (task D2b-2);
 // - currency pages: the 7 Turkish chart tabs and the line, and the same rate
 //   as the English page in Turkish format ("1 USD = 50.572 TRY" ⇔ "1 dolar = 50,572 TL");
 // - currency pages' history table: the English table's seven rows, figure for
@@ -251,6 +252,8 @@ function checkHistory(page, trHtml, enHtml, base, target = "TRY", lang = "tr") {
   })
 }
 
+// written out here, not imported (src/components/tr/TrFxPage.tsx)
+const TCMB_NOTE = "Vergi, muhasebe ve resmî işlemlerde TCMB'nin açıkladığı kur kullanılır; bu kur ondan farklı olabilir."
 for (const p of TR_PAIRS) {
   const tr = html(p.tr)
   const en = html(p.en)
@@ -313,6 +316,14 @@ for (const p of TR_PAIRS) {
   }
   if (p.tr === "/tr/dolar-tl/" || p.tr === "/tr/euro-tl/") {
     const base = p.tr === "/tr/dolar-tl/" ? "USD" : "EUR"
+    // TCMB's rate is the official one (task D2b-2, the counterpart of FIX and PTAX):
+    // one sentence under the result, in view (between the warning and the link down,
+    // not in the folded box), the same sense as the by-year page's note; TCMB named,
+    // never a TCMB figure
+    const firstScreen = text(tr.slice(tr.indexOf("data-warning="), tr.indexOf('<a href="#two-dates"')))
+    ok(firstScreen.includes(TCMB_NOTE), p.tr, `no TCMB note in view under the result: "${firstScreen.slice(0, 200)}"`)
+    ok(text(tr).split(TCMB_NOTE).length === 2, p.tr, "the TCMB note not exactly once")
+    ok(!/TCMB[^.]{0,60}\d+[.,]\d/.test(text(tr)), p.tr, "a figure next to TCMB")
     const tabs = [...tr.matchAll(/role="tab"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1])
     ok(JSON.stringify(tabs) === JSON.stringify(Object.values(TR_PERIOD_SHORT)), p.tr, `chart tabs ${JSON.stringify(tabs)}`)
     ok(/<svg role="img" aria-label="[^"]+"[^>]*>[\s\S]*?<path d="M[\d.]+/.test(tr), p.tr, "no chart line in the static HTML")

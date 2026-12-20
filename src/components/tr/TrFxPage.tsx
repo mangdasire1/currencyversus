@@ -9,7 +9,8 @@ import { PV } from "@/components/pilot/palette"
 
 // Turkish pilot currency page (task C3-3): Dolar/TL, Euro/TL. The shared
 // one-pair page (LocaleFxPage, task C7-1) with the Turkish text (ui-tr.ts),
-// which only the Turkish pages load.
+// which only the Turkish pages load. Under the result, never folded: what the
+// rate is not, and that official transactions use TCMB's rate (task D2b-2).
 export function TrFxPage(props: LocaleFxPageProps & { base: "USD" | "EUR"; target: "TRY" }) {
   const yearly = yearlyPairByTrPath(`${props.path}yillara-gore/`)
   return (
@@ -17,10 +18,18 @@ export function TrFxPage(props: LocaleFxPageProps & { base: "USD" | "EUR"; targe
       {...props}
       text={TR_FX}
       warning={
-        <p>
-          <strong style={{ color: PV.text }}>Canlı piyasa kuru değildir; bir bankanın ya da döviz bürosunun alış/satış kuru da
-          değildir.</strong>
-        </p>
+        <>
+          <p>
+            <strong style={{ color: PV.text }}>Canlı piyasa kuru değildir; bir bankanın ya da döviz bürosunun alış/satış kuru da
+            değildir.</strong>
+          </p>
+          {/* the counterpart of the FIX and PTAX notes (task D2b-2): the official rate in
+              Türkiye is another one; named, never shown as a figure */}
+          <p>
+            <strong style={{ color: PV.text }}>Vergi, muhasebe ve resmî işlemlerde TCMB&apos;nin açıkladığı kur kullanılır; bu kur
+            ondan farklı olabilir.</strong>
+          </p>
+        </>
       }
       about={
         <>

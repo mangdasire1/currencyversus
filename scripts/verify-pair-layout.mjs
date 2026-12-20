@@ -3,7 +3,7 @@
 // pages in the other languages, in the static HTML, in this order:
 //   H1 → the result (the converter's aria-live block) → one source line
 //   ("ECB günlük referans kuru · 18 Aralık 2026") → the warning's core
-//   ("… değildir"; the country note: FIX, PTAX, Switzerland) outside any
+//   ("… değildir"; the country note: TCMB, FIX, PTAX, Switzerland) outside any
 //   <details> → the link down to the two-dates tool → the folded explanation
 //   (a closed <details>) → the chart's tabs → the two-dates tool (#two-dates) →
 //   the history table.
@@ -30,6 +30,8 @@ const LANG = {
 }
 // the country notes stay in view with the core (task D2-4)
 const NOTE = {
+  "tr/dolar-tl": "Vergi, muhasebe ve resmî işlemlerde TCMB'nin açıkladığı kur kullanılır; bu kur ondan farklı olabilir.",
+  "tr/euro-tl": "Vergi, muhasebe ve resmî işlemlerde TCMB'nin açıkladığı kur kullanılır; bu kur ondan farklı olabilir.",
   "es/dolar-peso-mexicano": "No es el tipo de cambio FIX del Banco de México.",
   "pt/dolar-real": "Não é a PTAX do Banco Central do Brasil.",
   "pt/euro-real": "Não é a PTAX do Banco Central do Brasil.",
