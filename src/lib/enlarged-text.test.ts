@@ -109,7 +109,7 @@ test("D2b-3: the Spanish, French and Portuguese home cards: the amount keeps its
 })
 
 test("D2b-3: the metal tile labels fit their tile; words wider than their box break in the currency notes, and nowhere page-wide", () => {
-  const label = metal.match(/className="@container flex flex-col gap-1 p-3 rounded-xl bg-white\/5 border border-white\/5"\s*>[\s\S]*?<span className="([^"]+)">\s*\{label\}/)
+  const label = metal.match(/className=\{`@container flex flex-col gap-1 p-3 rounded-xl bg-white\/5 border border-white\/5[^`]*`\}\s*>[\s\S]*?<span className="([^"]+)">\s*\{label\}/)
   assert.ok(label, "the metal tile label, its tile the container")
   const fl = fluid(label![1])
   assert.equal(fl.rem, 0.75)

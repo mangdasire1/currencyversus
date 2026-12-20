@@ -29,7 +29,17 @@ for (const slug of pages) {
     continue
   }
   const quote = NAME[target] ?? target // gold-vs-silver: quoted in silver
-  const { problems, price } = checkMetalPageHtml(fs.readFileSync(file, "utf8"), { metalName: NAME[base], quote })
+  const html = fs.readFileSync(file, "utf8")
+  const { problems, price } = checkMetalPageHtml(html, { metalName: NAME[base], quote })
+  // Quick Stats (task C1-3): no tile repeats another — on a USD page the price in
+  // USD is the price per oz, so that tile is not there
+  if (NAME[target] === undefined) {
+    const text = html.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")
+    const stats = text.slice(text.indexOf("Quick Stats"), text.indexOf("Download price image"))
+    const labels = ["Price per oz", "Price per gram", "Price in USD", "Provider update"].filter((l) => stats.includes(l)).join(", ")
+    const wanted = target === "USD" ? "Price per oz, Price per gram, Provider update" : "Price per oz, Price per gram, Price in USD, Provider update"
+    if (labels !== wanted) problems.push(`Quick Stats tiles "${labels}", expected "${wanted}"`)
+  }
   if (problems.length) failures.push(`${slug}: ${problems.join("; ")}`)
   else if (samples.length < 6 || /^(platinum|palladium)-vs-usd$/.test(slug)) samples.push(`${slug} ${price}`)
 }

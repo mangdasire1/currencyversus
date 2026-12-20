@@ -153,10 +153,13 @@ export function MetalPageClient({
 
             {/* Quick Stats */}
             {/* Two tiles a row, four from 640 px, as long as the card is at least 13rem
-                (four: 33rem) wide; with enlarged text the tiles stack (task D2b ek-2) */}
+                (four: 33rem) wide; with enlarged text the tiles stack (task D2b ek-2).
+                On a USD page the price in USD is the price per oz: that tile is left out
+                (task C1-3), and the three left are three a row from 640 px, the last one
+                across both columns below it. */}
             <div className="@container glass-card p-6 flex flex-col gap-4">
               <h2 className="text-base font-semibold text-slate-300 font-heading">Quick Stats</h2>
-              <div className="grid grid-cols-1 @min-[13rem]:grid-cols-2 sm:@min-[33rem]:grid-cols-4 gap-3">
+              <div className={`grid grid-cols-1 @min-[13rem]:grid-cols-2 ${target === "USD" ? "sm:@min-[33rem]:grid-cols-3" : "sm:@min-[33rem]:grid-cols-4"} gap-3`}>
                 {[
                   {
                     label: "Price per oz",
@@ -170,12 +173,15 @@ export function MetalPageClient({
                       ? `${formatMetal(gramPriceTarget)} ${target}`
                       : "—",
                   },
-                  {
-                    label: "Price in USD",
-                    value: livePriceUsd !== null
-                      ? `${formatSignificant(livePriceUsd, metalPriceSignificant(metal, livePriceUsd))} USD`
-                      : "—",
-                  },
+                  // not on a USD page: there it is the price per oz again (task C1-3)
+                  ...(target === "USD"
+                    ? []
+                    : [{
+                        label: "Price in USD",
+                        value: livePriceUsd !== null
+                          ? `${formatSignificant(livePriceUsd, metalPriceSignificant(metal, livePriceUsd))} USD`
+                          : "—",
+                      }]),
                   {
                     label: "Provider update",
                     value: priceTimeLabel ?? "—",
@@ -183,7 +189,7 @@ export function MetalPageClient({
                 ].map(({ label, value }) => (
                   <div
                     key={label}
-                    className="@container flex flex-col gap-1 p-3 rounded-xl bg-white/5 border border-white/5"
+                    className={`@container flex flex-col gap-1 p-3 rounded-xl bg-white/5 border border-white/5${target === "USD" && label === "Provider update" ? " @min-[13rem]:col-span-2 sm:@min-[33rem]:col-span-1" : ""}`}
                   >
                     {/* The label's longest word ("PROVIDER", 5.2 em) fits its tile at any text size
                         (task D2b-3): 18% of the tile at most, never below 12 px (text-xs at 100% text). */}
