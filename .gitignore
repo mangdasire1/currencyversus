@@ -45,3 +45,5 @@ next-env.d.ts
 
 # before/after screenshots of task D2 (docs/d2-mobil-ve-yerlesim-task.md): local only
 /docs/review/screens/d2/
+# before/after screenshots of task D2b: local only
+/docs/review/screens/d2b/

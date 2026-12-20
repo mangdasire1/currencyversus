@@ -85,7 +85,7 @@ test("D2-1: one language button: <details>/<summary> with the page's language co
   assert.equal((code.match(/languageLinks\.map/g) ?? []).length, 1) // and nowhere else
 })
 
-test("D2-1: one row at 320 px (logo's name hidden below 640 px, still in the HTML; narrow padding), yet free to wrap with enlarged text", () => {
+test("D2-1: one row at 320 px (logo's name where it fits, D2b-1; narrow padding), yet free to wrap with enlarged text", () => {
   // flex-wrap, not flex-nowrap: at 200 % text a no-wrap row made the page scroll sideways
   assert.match(header, /<header className=\{`[^`]*flex flex-wrap items-center justify-between/)
   assert.match(header, /<nav aria-label=\{navLabel\} className="-mr-1 sm:-mr-3">\s*<ul className="flex flex-wrap items-center">/)
@@ -95,7 +95,11 @@ test("D2-1: one row at 320 px (logo's name hidden below 640 px, still in the HTM
   assert.match(header, /<details>/)
   assert.doesNotMatch(header, /<details className/)
   assert.match(header, /<ul className="absolute right-4 top-full -mt-1 w-max max-w-\[calc\(100%-2rem\)\]/)
-  assert.match(header, /<span className="sr-only sm:not-sr-only text-lg font-bold tracking-tight"[^>]*>\s*Currency<span[^>]*>Versus<\/span>/)
+  // the logo's name (task D2b-1): shown wherever it fits beside the menu, else it wraps to a
+  // clipped second line and the icon stays; no width threshold, no script
+  assert.match(header, /<div className="flex-1 min-w-\[44px\] h-\[2\.75rem\] overflow-hidden">\s*<Link href=\{home\} aria-label=\{logoLabel\} className="flex flex-wrap items-center gap-x-2 max-w-full w-fit min-h-\[44px\] min-w-\[44px\]">\s*<span className="flex items-center h-\[2\.75rem\]">/)
+  assert.match(header, /<span data-wordmark="" className="whitespace-nowrap text-\[0\.9375rem\] sm:text-lg font-bold tracking-tight"[^>]*>\s*Currency<span[^>]*>Versus<\/span>/)
+  assert.doesNotMatch(header, /sr-only sm:not-sr-only text-lg/)
   assert.match(header, /className="inline-flex items-center justify-center min-h-\[44px\] min-w-\[44px\] px-1 sm:px-3 text-sm whitespace-nowrap/)
 })
 

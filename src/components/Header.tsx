@@ -9,9 +9,10 @@ import type { Locale } from "@/lib/i18n"
 //
 // - It sits in the same column as the page's content (`width`), so the logo
 //   lines up with the title and the menu with the content's right edge.
-// - One row at every width, down to 320 px (task D2-1): below 640 px the
-//   logo shows its icon only (the name stays in the HTML for screen readers
-//   and search engines) and the menu links get less padding; every link and
+// - One row at every width, down to 320 px (task D2-1): the logo's name
+//   shows wherever it fits beside the menu, else the icon alone (task D2b-1;
+//   the name stays in the HTML for screen readers and search engines), and
+//   below 640 px the menu links get less padding; every link and
 //   the language button stay at least 44 x 44 px. With enlarged text (200 %)
 //   that row no longer fits, so the header and the menu may still wrap: one
 //   row as long as it fits, never a page that scrolls sideways.
@@ -80,14 +81,23 @@ export function Header({
 }) {
   return (
     <header className={`relative z-10 w-full ${width} mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-x-2 sm:gap-x-6`}>
-      <Link href={home} aria-label={logoLabel} className="flex shrink-0 items-center gap-2 min-h-[44px] min-w-[44px]">
-        <span className="flex items-center justify-center w-8 h-8 rounded-lg" style={{ background: PV.raised, border: `1px solid ${PV.border}` }}>
-          <TrendingUp className="w-4 h-4" style={{ color: PV.accentText }} aria-hidden="true" />
-        </span>
-        <span className="sr-only sm:not-sr-only text-lg font-bold tracking-tight" style={{ color: PV.text, fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
-          Currency<span style={{ color: PV.accentText }}>Versus</span>
-        </span>
-      </Link>
+      {/* The name shows wherever it fits beside the menu (task D2b-1): the box is one
+          line tall (2.75rem: it grows with the reader's text size) and clips; icon and
+          name wrap inside the link, so a name that does not fit goes to the clipped
+          second line and the icon stays. No width written here: it holds for every
+          language's menu and text size. */}
+      <div className="flex-1 min-w-[44px] h-[2.75rem] overflow-hidden">
+        <Link href={home} aria-label={logoLabel} className="flex flex-wrap items-center gap-x-2 max-w-full w-fit min-h-[44px] min-w-[44px]">
+          <span className="flex items-center h-[2.75rem]">
+            <span className="flex items-center justify-center w-8 h-8 rounded-lg" style={{ background: PV.raised, border: `1px solid ${PV.border}` }}>
+              <TrendingUp className="w-4 h-4" style={{ color: PV.accentText }} aria-hidden="true" />
+            </span>
+          </span>
+          <span data-wordmark="" className="whitespace-nowrap text-[0.9375rem] sm:text-lg font-bold tracking-tight" style={{ color: PV.text, fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+            Currency<span style={{ color: PV.accentText }}>Versus</span>
+          </span>
+        </Link>
+      </div>
       <nav aria-label={navLabel} className="-mr-1 sm:-mr-3">
         <ul className="flex flex-wrap items-center">
           {nav.map(({ key, href, label }) => (
