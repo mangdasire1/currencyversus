@@ -24,8 +24,8 @@ import { titleTestFor } from "@/lib/title-test"
 // description and the H1 from src/lib/title-test.ts. The rest of og:/twitter:
 // stays the site's (image, url), as before.
 const TEST = titleTestFor("/metals/")!
-const TITLE = TEST.title({ first: 0, last: 0 })
-const DESCRIPTION = TEST.description({ first: 0, last: 0 })
+const TITLE = TEST.title({ first: 0, last: 0, firstDay: "" })
+const DESCRIPTION = TEST.description({ first: 0, last: 0, firstDay: "" })
 
 export const metadata: Metadata = {
   title: TITLE,

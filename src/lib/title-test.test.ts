@@ -7,7 +7,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { TITLE_TEST, TITLE_TEST_PAGES, titleTestFor, yearsOf } from "./title-test.ts"
+import { TITLE_TEST, TITLE_TEST_PAGES, titleTestFor, yearsOf, enDay, trSinceDay } from "./title-test.ts"
 import { currencyCard, yearlyCard, trYearlyCard } from "./og-card.ts"
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -21,25 +21,44 @@ test("C1: the test names six pages, its name and start in the source", () => {
   for (const p of ["/usd-vs-aud/", "/gbp-vs-usd/", "/usd-vs-brl/", "/eur-vs-usd/by-year/", "/", "/tr/dolar-tl/", "/constructor/", "/toString/"]) assert.equal(titleTestFor(p), null, p)
 })
 
-test("C1: years come from the data, never written out", () => {
-  const y = { first: 1234, last: 5678 }
+test("C1: years and the first day come from the data, never written out", () => {
+  const y = { first: 1234, last: 5678, firstDay: "1234-05-06" }
   for (const [p, t] of Object.entries(TITLE_TEST_PAGES)) {
     const words = `${t.title(y)} ${t.description(y)} ${t.h1}`
     assert.doesNotMatch(words.replace(/1234|5678/g, ""), /\b(19|20)\d\d\b/, `${p}: a year written out`)
+    assert.doesNotMatch(words, /\b(January|February|March|April|June|July|August|September|October|November|December)\b|Ocak|Şubat|Mart|Nisan|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık/, `${p}: a month written out`)
   }
   assert.match(TITLE_TEST_PAGES["/usd-vs-eur/by-year/"].title(y), /\(1234–5678\)/)
-  assert.match(TITLE_TEST_PAGES["/usd-vs-eur/by-year/"].description(y), /from 1234 to 5678/)
-  assert.match(TITLE_TEST_PAGES["/usd-vs-eur/"].description(y), /since 1234\./)
-  assert.match(TITLE_TEST_PAGES["/usd-vs-inr/"].description(y), /since 1234,/)
   assert.match(TITLE_TEST_PAGES["/tr/dolar-tl/yillara-gore/"].title(y), /\(1234–5678\)/)
-  // the Turkish ablative follows the year
-  assert.match(TITLE_TEST_PAGES["/tr/euro-tl/yillara-gore/"].description({ first: 2005, last: 2026 }), /^2005'ten bu yana/)
-  assert.match(TITLE_TEST_PAGES["/tr/euro-tl/yillara-gore/"].description({ first: 1999, last: 2026 }), /^1999'dan bu yana/)
-  assert.deepEqual(yearsOf([{ year: 2005 }, { year: 2006 }, { year: 2026 }]), { first: 2005, last: 2026 })
+  // yearsOf: the first row's year and first publication day, the last row's year
+  assert.deepEqual(yearsOf([{ year: 2005, first: "2005-01-03" }, { year: 2006, first: "2006-01-02" }, { year: 2026, first: "2026-01-02" }]), { first: 2005, last: 2026, firstDay: "2005-01-03" })
+})
+
+test("C1 ek-3: the descriptions name the data's first day, not its year", () => {
+  const inr = { first: 2000, last: 2026, firstDay: "2000-01-13" }
+  const eur = { first: 1999, last: 2026, firstDay: "1999-01-04" }
+  const tr = { first: 2005, last: 2026, firstDay: "2005-01-03" }
+  assert.match(TITLE_TEST_PAGES["/usd-vs-inr/"].description(inr), /on any date since 13 January 2000, and compare/)
+  assert.match(TITLE_TEST_PAGES["/usd-vs-eur/"].description(eur), /on any date since 4 January 1999\. Compare/)
+  assert.match(TITLE_TEST_PAGES["/usd-vs-eur/by-year/"].description(eur), /for every year since 4 January 1999, with/)
+  assert.match(TITLE_TEST_PAGES["/tr/dolar-tl/yillara-gore/"].description(tr), /^3 Ocak 2005'ten bu yana /)
+  assert.match(TITLE_TEST_PAGES["/tr/euro-tl/yillara-gore/"].description(tr), /^3 Ocak 2005'ten bu yana /)
+  // the ablative follows the year, the day and month from the data
+  assert.match(TITLE_TEST_PAGES["/tr/euro-tl/yillara-gore/"].description(eur), /^4 Ocak 1999'dan bu yana /)
+  assert.match(TITLE_TEST_PAGES["/usd-vs-inr/"].description({ first: 2001, last: 2026, firstDay: "2001-12-31" }), /since 31 December 2001,/)
+  assert.equal(enDay("2000-01-13"), "13 January 2000")
+  assert.equal(enDay("2019-05-01"), "1 May 2019")
+  assert.equal(trSinceDay("2005-01-03"), "3 Ocak 2005'ten")
+  assert.equal(trSinceDay("2000-08-15"), "15 Ağustos 2000'den")
+  // the titles keep the years
+  assert.equal(TITLE_TEST_PAGES["/usd-vs-eur/by-year/"].title(eur), "USD to EUR by Year (1999–2026): Yearly Average and Year-End Rates")
+  // the pages pass the data's first day: a pair page its first day, a by-year page its first row's
+  assert.match(read("app", "(en)", "[pair]", "page.tsx"), /firstDay: data\.firstDay \}/)
+  assert.match(read("lib", "title-test.ts"), /firstDay: rows\[0\]\.first \}/)
 })
 
 test("C1: no claims — no live, real-time, best, canlı, en iyi; 'today' only on /metals/ and in 'today's ECB reference rate'", () => {
-  const y = { first: 1999, last: 2026 }
+  const y = { first: 1999, last: 2026, firstDay: "1999-01-04" }
   for (const [p, t] of Object.entries(TITLE_TEST_PAGES)) {
     const words = `${t.title(y)} ${t.description(y)} ${t.h1}`
     assert.doesNotMatch(words, /\b(live|real-time|realtime|best)\b|canlı|en iyi/i, p)

@@ -102,7 +102,7 @@ export async function generateMetadata({
     const test = titleTestFor(`/${pair}/`)
     if (test) {
       const data = await getBuildTimePairData(base, target)
-      const years = { first: Number(data.firstDay.slice(0, 4)), last: Number((data.rate?.date ?? data.firstDay).slice(0, 4)) }
+      const years = { first: Number(data.firstDay.slice(0, 4)), last: Number((data.rate?.date ?? data.firstDay).slice(0, 4)), firstDay: data.firstDay }
       const title = test.title(years)
       const description = test.description(years)
       return {

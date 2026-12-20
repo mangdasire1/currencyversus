@@ -2,9 +2,11 @@
 //
 // - The six test pages: <title>, meta description, og:title, og:description,
 //   twitter:title, twitter:description and the H1 are the test's words, written
-//   out here, not imported, so that a wrong list there fails too. The years come
-//   from the page itself: the first day its two-dates tool accepts (min="…"),
-//   or the first and last row of its yearly table — never written out.
+//   out here, not imported, so that a wrong list there fails too. The years and
+//   the first day come from the pages: the first day the two-dates tool accepts
+//   (min="…"; a by-year page reads it from its pair's page and its year must be
+//   the table's first row), the first and last row of a yearly table — never
+//   written out (task C1 ek-3: the descriptions name the day).
 // - The control group: every other English currency pair page and by-year page
 //   keeps the old template; no other page carries a test page's title or H1.
 // - Nothing in the output names the test (its name, the module).
@@ -36,8 +38,15 @@ function fields(h) {
     h1: decode((h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "")),
   }
 }
-// years from the page: the two-dates tool's first day; the yearly table's rows
-const firstDayYear = (h) => Number(h.match(/\bmin="(\d{4})-\d{2}-\d{2}"/)?.[1])
+// the two-dates tool's first day ("2000-01-13"), in words: "13 January 2000",
+// "3 Ocak 2005"; the yearly table's rows
+const firstDay = (h) => h?.match(/\bmin="(\d{4}-\d{2}-\d{2})"/)?.[1] ?? "NaN-NaN-NaN"
+const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const TR_MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+const inWords = (iso, months) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${months[m - 1]} ${y}` }
+const enDay = (iso) => inWords(iso, EN_MONTHS)
+const trDay = (iso) => inWords(iso, TR_MONTHS)
+const yearOf = (iso) => Number(iso.slice(0, 4))
 function tableYears(h) {
   const years = [...h.matchAll(/<th scope="row"[^>]*>(\d{4})/g)].map((m) => Number(m[1]))
   return { first: Math.min(...years), last: Math.max(...years) }
@@ -46,25 +55,29 @@ function tableYears(h) {
 const S = " | CurrencyVersus"
 const TEST = {
   "/usd-vs-eur/": (h) => {
-    const first = firstDayYear(h)
-    return { title: `USD to EUR by Date: Converter and Historical Chart`, description: `Convert US dollars to euros at today's ECB reference rate or on any date since ${first}. Compare two dates and see charts from 1 month to 10 years.`, h1: "US Dollar to Euro by Date" }
+    return { title: `USD to EUR by Date: Converter and Historical Chart`, description: `Convert US dollars to euros at today's ECB reference rate or on any date since ${enDay(firstDay(h))}. Compare two dates and see charts from 1 month to 10 years.`, h1: "US Dollar to Euro by Date" }
   },
   "/usd-vs-eur/by-year/": (h) => {
     const { first, last } = tableYears(h)
-    return { title: `USD to EUR by Year (${first}–${last}): Yearly Average and Year-End Rates`, description: `Yearly average and year-end US dollar to euro rates for every year from ${first} to ${last}, with each year's low and high, from the European Central Bank's daily reference rates. Also as a CSV file.`, h1: "US Dollar to Euro by Year" }
+    const day = firstDay(html("/usd-vs-eur/"))
+    ok(yearOf(day) === first, "/usd-vs-eur/by-year/", `first day ${day} of /usd-vs-eur/ is not in the table's first year ${first}`)
+    return { title: `USD to EUR by Year (${first}–${last}): Yearly Average and Year-End Rates`, description: `Yearly average and year-end US dollar to euro rates for every year since ${enDay(day)}, with each year's low and high, from the European Central Bank's daily reference rates. Also as a CSV file.`, h1: "US Dollar to Euro by Year" }
   },
   "/usd-vs-inr/": (h) => {
-    const first = firstDayYear(h)
-    return { title: `USD to INR Converter and Historical Rates by Date`, description: `Convert US dollars to Indian rupees at today's ECB reference rate or on any date since ${first}, and compare the rate on two dates.`, h1: "US Dollar to Indian Rupee" }
+    return { title: `USD to INR Converter and Historical Rates by Date`, description: `Convert US dollars to Indian rupees at today's ECB reference rate or on any date since ${enDay(firstDay(h))}, and compare the rate on two dates.`, h1: "US Dollar to Indian Rupee" }
   },
   "/metals/": () => ({ title: `Precious Metal Prices Today: Gold, Silver, Platinum, Palladium`, description: "Gold, silver, platinum and palladium prices per troy ounce and per gram. Spot prices from gold-api.com, shown with the provider's update time.", h1: "Precious metal prices: gold, silver, platinum and palladium" }),
   "/tr/dolar-tl/yillara-gore/": (h) => {
     const { first, last } = tableYears(h)
-    return { title: `Yıllara göre dolar kuru (${first}–${last}): yıl sonu ve ortalama`, description: `${first}'ten bu yana her yılın yıl sonu, ortalama, en düşük ve en yüksek dolar/TL kuru, Avrupa Merkez Bankası'nın (ECB) günlük referans kurlarından. CSV dosyası olarak da indirilebilir. TCMB kuru değildir.`, h1: "Yıllara göre dolar kuru" }
+    const day = firstDay(html("/usd-vs-try/"))
+    ok(yearOf(day) === first, "/tr/dolar-tl/yillara-gore/", `first day ${day} of /usd-vs-try/ is not in the table's first year ${first}`)
+    return { title: `Yıllara göre dolar kuru (${first}–${last}): yıl sonu ve ortalama`, description: `${trDay(day)}'ten bu yana her yılın yıl sonu, ortalama, en düşük ve en yüksek dolar/TL kuru, Avrupa Merkez Bankası'nın (ECB) günlük referans kurlarından. CSV dosyası olarak da indirilebilir. TCMB kuru değildir.`, h1: "Yıllara göre dolar kuru" }
   },
   "/tr/euro-tl/yillara-gore/": (h) => {
     const { first, last } = tableYears(h)
-    return { title: `Yıllara göre euro kuru (${first}–${last}): yıl sonu ve ortalama`, description: `${first}'ten bu yana her yılın yıl sonu, ortalama, en düşük ve en yüksek euro/TL kuru, Avrupa Merkez Bankası'nın (ECB) günlük referans kurlarından. CSV dosyası olarak da indirilebilir. TCMB kuru değildir.`, h1: "Yıllara göre euro kuru" }
+    const day = firstDay(html("/eur-vs-try/"))
+    ok(yearOf(day) === first, "/tr/euro-tl/yillara-gore/", `first day ${day} of /eur-vs-try/ is not in the table's first year ${first}`)
+    return { title: `Yıllara göre euro kuru (${first}–${last}): yıl sonu ve ortalama`, description: `${trDay(day)}'ten bu yana her yılın yıl sonu, ortalama, en düşük ve en yüksek euro/TL kuru, Avrupa Merkez Bankası'nın (ECB) günlük referans kurlarından. CSV dosyası olarak da indirilebilir. TCMB kuru değildir.`, h1: "Yıllara göre euro kuru" }
   },
 }
 
