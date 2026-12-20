@@ -63,7 +63,7 @@ export const PT_NAV = [
 ] as const
 
 // The header of the Portuguese pages: Portuguese menu, logo to the Portuguese home.
-export const PT_HEADER = { nav: PT_NAV, home: PT_HOME.pt, navLabel: "Menu principal", lang: "pt", languageLabel: "Idioma", logoLabel: "CurrencyVersus, página inicial" } as const
+export const PT_HEADER = { nav: PT_NAV, home: PT_HOME.pt, navLabel: "Menu principal", lang: "pt", languageLabel: "Idioma", logoLabel: "CurrencyVersus, página inicial", menuLabel: "Menu" } as const
 
 // Portuguese trail: Início › Dólar/real; a by-year page sits under its pair
 // page: Início › Dólar/real › Por ano. Every step is a real page.

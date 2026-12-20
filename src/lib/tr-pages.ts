@@ -62,7 +62,7 @@ export const TR_NAV = [
 ] as const
 
 // The header of the Turkish pages: Turkish menu, logo to the Turkish home.
-export const TR_HEADER = { nav: TR_NAV, home: TR_HOME.tr, navLabel: "Ana menü", lang: "tr", languageLabel: "Dil", logoLabel: "CurrencyVersus ana sayfası" } as const
+export const TR_HEADER = { nav: TR_NAV, home: TR_HOME.tr, navLabel: "Ana menü", lang: "tr", languageLabel: "Dil", logoLabel: "CurrencyVersus ana sayfası", menuLabel: "Menü" } as const
 
 // Turkish trail: Ana sayfa › Dolar/TL. Two steps, since every step of a trail
 // is a real page (breadcrumbs.ts) and a section of /tr/ is not one; the site

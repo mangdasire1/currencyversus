@@ -136,6 +136,7 @@ used for every country.
 | English · Türkçe | Links to the other versions, each named in its own language | In the language button at the end of the menu (task D2-1), only where an equivalent exists |
 | Idioma ES | Language ES: the language button, last in the menu; the word shows from 640 px, the code always | Every page with a version in another language (task D2-1; written by Claude, not reviewed) |
 | CurrencyVersus, página de inicio | CurrencyVersus, home page | Screen-reader name of the logo, which leads to `/es/` (task D2-1; written by Claude, not reviewed) |
+| Menú | Menu: the menu button below 390 px; it holds the menu links and the language versions | Every page, on screens narrower than 390 px (task C1-2; written by Claude, not reviewed) |
 | Menú principal | Main menu | Name of the menu for screen readers |
 | Ruta de navegación | Breadcrumb | Name of the trail for screen readers |
 | Inicio › {página} | Home › {page} | Trail. By-year page: Inicio › Euro/dólar › Por año |

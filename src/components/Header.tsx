@@ -27,6 +27,11 @@ import type { Locale } from "@/lib/i18n"
 //   real <a href> to each version, named in that language and marked with its
 //   lang and hreflang (languageLinksFor, src/lib/i18n-pages.ts, computed by
 //   the page on the server). A page with no other version shows no button.
+// - Below 390 px the three links and the language button go into one menu
+//   button (task C1-2), so that the logo's name fits beside it at 360 px in
+//   every language: the same details and summary, the page's links and then
+//   its language versions in the list under it. From 390 px the row is as
+//   before. Both are in the static HTML; CSS shows one of them.
 //   Escape and a click outside close it (LANGUAGE_MENU_SCRIPT, once per
 //   document in src/app/site-document.tsx).
 // - The logo's accessible name says where it leads, in the page's language
@@ -67,6 +72,7 @@ export function Header({
   lang = "en",
   languageLabel = "Language",
   logoLabel = "CurrencyVersus home",
+  menuLabel = "Menu",
   languageLinks = [],
 }: {
   width?: HeaderWidth
@@ -77,6 +83,7 @@ export function Header({
   lang?: Locale // the page's language, shown on the language button
   languageLabel?: string // "Language" in the page's language
   logoLabel?: string // the logo link's name: "CurrencyVersus home"
+  menuLabel?: string // the menu button below 390 px: "Menu" in the page's language
   languageLinks?: readonly LanguageLink[]
 }) {
   return (
@@ -99,7 +106,45 @@ export function Header({
         </Link>
       </div>
       <nav aria-label={navLabel} className="-mr-1 sm:-mr-3">
-        <ul className="flex flex-wrap items-center">
+        {/* below 390 px: one menu button with the links and the language versions (task C1-2) */}
+        <details className="min-[390px]:hidden">
+          <summary
+            className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-1 text-sm whitespace-nowrap cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{ color: PV.text, outlineColor: PV.accentText }}
+          >
+            <span className="font-semibold">{menuLabel}</span>
+            <ChevronDown className="w-3.5 h-3.5" style={{ color: PV.dim }} aria-hidden="true" />
+          </summary>
+          <ul className="absolute right-4 top-full -mt-1 w-max max-w-[calc(100%-2rem)] py-1 rounded-lg shadow-lg" style={{ background: PV.raised, border: `1px solid ${PV.border}` }}>
+            {nav.map(({ key, href, label }) => (
+              <li key={key}>
+                <Link
+                  href={href}
+                  aria-current={current === key ? "page" : undefined}
+                  className="flex items-center min-h-[44px] min-w-[44px] px-4 text-sm underline-offset-4 hover:underline"
+                  style={{ color: current === key ? PV.text : PV.dim, fontWeight: current === key ? 600 : 400 }}
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+            {languageLinks.length > 0 && (
+              <li className="mt-1 pt-1" style={{ borderTop: `1px solid ${PV.border}` }}>
+                <span className="block px-4 pt-1 text-xs" style={{ color: PV.dim }}>{languageLabel}</span>
+                <ul>
+                  {languageLinks.map((link) => (
+                    <li key={link.lang}>
+                      <a href={link.href} hrefLang={link.lang} lang={link.lang} className="flex items-center min-h-[44px] min-w-[44px] px-4 text-sm underline underline-offset-4" style={{ color: PV.text }}>
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            )}
+          </ul>
+        </details>
+        <ul className="flex flex-wrap items-center max-[390px]:hidden">
           {nav.map(({ key, href, label }) => (
             <li key={key}>
               <Link

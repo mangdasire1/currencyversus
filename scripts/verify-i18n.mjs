@@ -9,6 +9,8 @@
 //   pointing to a page in out/; no other page carries hreflang;
 // - the visible language links on every version: one to each other version,
 //   named in that language, in LOCALES order;
+// - (task C1-2) below 390 px one menu button holds the row's links, the
+//   language versions too, its word in the page's language;
 // - (task D2-1) those links sit in the header's one language button, a
 //   <details> whose <summary> reads "Language EN" / "Dil TR" … (the word
 //   hidden below 640 px, the code always shown), and nowhere else in the
@@ -99,13 +101,32 @@ const ok = (cond, page, what) => { checks++; if (!cond) fail(page, what) }
 // A language's name in that language: the text of a link to it (written out
 // here, not imported, so that a wrong LANGUAGE_NAME fails too).
 const NAME = { en: "English", tr: "Türkçe", es: "Español", pt: "Português", fr: "Français" }
-// the header of each language (task D2-1): logo target and name, the language button's word
+// the header of each language (task D2-1): logo target and name, the language button's word;
+// the menu button below 390 px (task C1-2)
 const HEADER = {
-  en: { home: "/", logo: "CurrencyVersus home", button: "Language" },
-  tr: { home: "/tr/", logo: "CurrencyVersus ana sayfası", button: "Dil" },
-  es: { home: "/es/", logo: "CurrencyVersus, página de inicio", button: "Idioma" },
-  pt: { home: "/pt/", logo: "CurrencyVersus, página inicial", button: "Idioma" },
-  fr: { home: "/fr/", logo: "CurrencyVersus, page d’accueil", button: "Langue" },
+  en: { home: "/", logo: "CurrencyVersus home", button: "Language", menu: "Menu" },
+  tr: { home: "/tr/", logo: "CurrencyVersus ana sayfası", button: "Dil", menu: "Menü" },
+  es: { home: "/es/", logo: "CurrencyVersus, página de inicio", button: "Idioma", menu: "Menú" },
+  pt: { home: "/pt/", logo: "CurrencyVersus, página inicial", button: "Idioma", menu: "Menu" },
+  fr: { home: "/fr/", logo: "CurrencyVersus, page d’accueil", button: "Langue", menu: "Menu" },
+}
+// The header in two parts (task C1-2): the menu button shown below 390 px, and the
+// rest — the logo and the row shown from 390 px. Both are in the HTML.
+const NARROW = /<details class="min-\[390px\]:hidden">[\s\S]*?<\/details>/
+function headerParts(h) {
+  const header = h.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+  const narrow = header.match(NARROW)?.[0] ?? ""
+  return { header: header.replace(NARROW, ""), narrow }
+}
+const linksOf = (h) => [...h.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => `${text(m[2]).replace(/ /g, "")}→${m[1]}`).join(" ")
+// the menu button holds the row's links, the logo aside, in the same order
+function sameMenu(header, narrow, page, lang) {
+  ok(narrow !== "", page, "no menu button for narrow screens")
+  ok(/<ul class="flex flex-wrap items-center max-\[390px\]:hidden">/.test(header), page, "the menu row is not hidden below 390 px")
+  const summary = text(narrow.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/)?.[1] ?? "").trim()
+  ok(summary === HEADER[lang].menu, page, `menu button reads "${summary}", not "${HEADER[lang].menu}"`)
+  const row = linksOf(header).split(" ").slice(1).join(" ")
+  ok(linksOf(narrow) === row, page, `menu button links "${linksOf(narrow)}" ≠ row "${row}"`)
 }
 
 // ---------------------------------------------------------------------------
@@ -129,7 +150,8 @@ for (const [en, members] of sets) {
     const alt = alternates(h)
     ok(JSON.stringify(alt) === JSON.stringify(want), p, `hreflang ${JSON.stringify(alt)} ≠ ${JSON.stringify(want)}`)
     for (const url of Object.values(alt)) ok(fs.existsSync(fileFor(url)), p, `hreflang target ${url} is not a page in out/`)
-    const header = h.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+    const { header, narrow } = headerParts(h)
+    sameMenu(header, narrow, p, lang)
     const links = [...header.matchAll(/<a href="([^"]+)" hrefLang="([^"]+)" lang="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map((m) => `${m[4]}→${m[1]} (${m[2]}/${m[3]})`).join(" ")
     const wanted = versions.filter(([l]) => l !== lang).map(([l, q]) => `${NAME[l]}→${q} (${l}/${l})`).join(" ")
     ok(links === wanted, p, `language links "${links}" ≠ "${wanted}"`)
@@ -275,7 +297,8 @@ for (const p of TR_PAIRS) {
   if (!tr || !en) continue // reported above
 
   // logo and menu: written out here, not imported, so that a wrong TR_NAV fails too
-  const header = tr.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+  const { header, narrow } = headerParts(tr)
+  sameMenu(header, narrow, p.tr, "tr")
   const headerLinks = [...header.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => `${text(m[2]).replace(/ /g, "")}→${m[1]}`).join(" ")
   const languages = (sets.get(p.en) ?? []).filter(([l]) => l !== "tr").sort((a, b) => LOCALES.indexOf(a[0]) - LOCALES.indexOf(b[0])).map(([l, q]) => `${NAME[l]}→${q}`).join(" ")
   const menu = `CurrencyVersus→/tr/ Döviz→/tr/#doviz Altın→/tr/#altin Yöntem→/tr/yontem/ ${languages}`
@@ -375,7 +398,8 @@ for (const p of ES_PAIRS) {
   if (!es || !en) continue // reported above
 
   // logo and menu: written out here, not imported
-  const header = es.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+  const { header, narrow } = headerParts(es)
+  sameMenu(header, narrow, p.es, "es")
   const headerLinks = [...header.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => `${text(m[2]).replace(/ /g, "")}→${m[1]}`).join(" ")
   const languages = (sets.get(p.en) ?? []).filter(([l]) => l !== "es").sort((a, b) => LOCALES.indexOf(a[0]) - LOCALES.indexOf(b[0])).map(([l, q]) => `${NAME[l]}→${q}`).join(" ")
   const menu = `CurrencyVersus→/es/ Divisas→/es/#divisas Oro→/es/#oro Método→/es/metodo/ ${languages}`
@@ -515,7 +539,8 @@ for (const p of PT_PAIRS) {
   if (!pt || !en) continue // reported above
 
   // logo and menu: written out here, not imported
-  const header = pt.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+  const { header, narrow } = headerParts(pt)
+  sameMenu(header, narrow, p.pt, "pt")
   const headerLinks = [...header.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => `${text(m[2]).replace(/ /g, "")}→${m[1]}`).join(" ")
   const languages = (sets.get(p.en) ?? []).filter(([l]) => l !== "pt").sort((a, b) => LOCALES.indexOf(a[0]) - LOCALES.indexOf(b[0])).map(([l, q]) => `${NAME[l]}→${q}`).join(" ")
   const menu = `CurrencyVersus→/pt/ Moedas→/pt/#moedas Ouro→/pt/#ouro Método→/pt/metodo/ ${languages}`
@@ -621,7 +646,8 @@ for (const p of FR_PAIRS) {
   if (!fr || !en) continue // reported above
 
   // logo and menu: written out here, not imported
-  const header = fr.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+  const { header, narrow } = headerParts(fr)
+  sameMenu(header, narrow, p.fr, "fr")
   const headerLinks = [...header.matchAll(/<a\b[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => `${text(m[2]).replace(/ /g, "")}→${m[1]}`).join(" ")
   const languages = (sets.get(p.en) ?? []).filter(([l]) => l !== "fr").sort((a, b) => LOCALES.indexOf(a[0]) - LOCALES.indexOf(b[0])).map(([l, q]) => `${NAME[l]}→${q}`).join(" ")
   const menu = `CurrencyVersus→/fr/ Devises→/fr/#devises Or→/fr/#or Méthode→/fr/methode/ ${languages}`

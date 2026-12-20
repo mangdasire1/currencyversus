@@ -128,7 +128,7 @@ test("pages: six French pages paired with exact English equivalents, ASCII addre
   }
   assert.deepEqual(FR_HOME, { fr: "/fr/", en: "/" })
   assert.deepEqual(FR_NAV.map((n) => [n.label, n.href]), [["Devises", "/fr/#devises"], ["Or", "/fr/#or"], ["Méthode", "/fr/methode/"]])
-  assert.deepEqual(FR_HEADER, { nav: FR_NAV, home: "/fr/", navLabel: "Menu principal", lang: "fr", languageLabel: "Langue", logoLabel: "CurrencyVersus, page d’accueil" })
+  assert.deepEqual(FR_HEADER, { nav: FR_NAV, home: "/fr/", navLabel: "Menu principal", lang: "fr", languageLabel: "Langue", logoLabel: "CurrencyVersus, page d’accueil", menuLabel: "Menu" })
   assert.deepEqual(frCrumbs("/fr/cours-de-l-or/"), [{ name: "Accueil", path: "/fr/" }, { name: "Cours de l’or", path: "/fr/cours-de-l-or/" }])
   assert.deepEqual(frCrumbs("/fr/euro-dollar/par-annee/"), [{ name: "Accueil", path: "/fr/" }, { name: "Euro/dollar", path: "/fr/euro-dollar/" }, { name: "Par année", path: "/fr/euro-dollar/par-annee/" }])
   assert.equal(frSection("/fr/euro-dollar/par-annee/"), "currencies")

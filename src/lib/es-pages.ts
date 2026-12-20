@@ -63,7 +63,7 @@ export const ES_NAV = [
 ] as const
 
 // The header of the Spanish pages: Spanish menu, logo to the Spanish home.
-export const ES_HEADER = { nav: ES_NAV, home: ES_HOME.es, navLabel: "Menú principal", lang: "es", languageLabel: "Idioma", logoLabel: "CurrencyVersus, página de inicio" } as const
+export const ES_HEADER = { nav: ES_NAV, home: ES_HOME.es, navLabel: "Menú principal", lang: "es", languageLabel: "Idioma", logoLabel: "CurrencyVersus, página de inicio", menuLabel: "Menú" } as const
 
 // Spanish trail: Inicio › Euro/dólar; a by-year page sits under its pair page:
 // Inicio › Euro/dólar › Por año. Every step is a real page.
