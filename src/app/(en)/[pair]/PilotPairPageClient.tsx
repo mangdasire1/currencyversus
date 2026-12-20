@@ -43,6 +43,7 @@ interface PilotPairPageClientProps {
   // links to this page in other languages, from the server (i18n-pages.ts)
   languageLinks: LanguageLink[]
   yearlyHref: string | null // the pair's by-year page, where there is one (task C2)
+  h1?: string // the title test's H1 (task C1, src/lib/title-test.ts); none: the pair's name
 }
 
 // Pilot layout (Phase 7) for the fixed set in src/lib/pilot.ts. Answer first:
@@ -52,7 +53,7 @@ interface PilotPairPageClientProps {
 // shown), the folded details and a link down to the two-dates tool. From
 // 1024 px that is the left column and the chart the right one; the two-dates
 // tool, the by-year link, the history table and the related pairs follow.
-export function PilotPairPageClient({ base, target, data, builtAt, shareImage, languageLinks, yearlyHref }: PilotPairPageClientProps) {
+export function PilotPairPageClient({ base, target, data, builtAt, shareImage, languageLinks, yearlyHref, h1 }: PilotPairPageClientProps) {
   const serverRate: ExchangeRate | null = data.rate ? { base, date: data.rate.date, rates: { [target]: data.rate.rate } } : null
 
   const [amount, setAmount] = useState("1")
@@ -154,7 +155,7 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
             <div className="flex flex-col gap-1">
               <Breadcrumbs crumbs={pairCrumbs(base, target)} />
               <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>Exchange rate</p>
-              <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{pairTitle(base, target)}</h1>
+              <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{h1 ?? pairTitle(base, target)}</h1>
               <p className="text-sm" style={{ ...MONO, color: PV.dim }}>
                 {/* codes only: flag emoji render as two letters on Windows ("US") */}
                 {base} / {target}

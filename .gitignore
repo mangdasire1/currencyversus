@@ -47,3 +47,5 @@ next-env.d.ts
 /docs/review/screens/d2/
 # before/after screenshots of task D2b: local only
 /docs/review/screens/d2b/
+# before/after screenshots of task C1: local only
+/docs/review/screens/c1/

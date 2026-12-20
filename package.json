@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && npm run verify:routes && npm run verify:404 && npm run verify:locale && npm run verify:i18n && npm run verify:by-year && npm run verify:yearly-list && npm run verify:pair-layout && npm run verify:faq && npm run verify:history && npm run verify:metals && npm run security:txt && npm run sitemap:lastmod",
+    "build": "next build && npm run verify:routes && npm run verify:404 && npm run verify:locale && npm run verify:i18n && npm run verify:by-year && npm run verify:yearly-list && npm run verify:pair-layout && npm run verify:faq && npm run verify:history && npm run verify:metals && npm run verify:title-test && npm run security:txt && npm run sitemap:lastmod",
     "verify:routes": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-routes.mjs",
     "verify:404": "node scripts/verify-404.mjs",
     "verify:locale": "node scripts/verify-locale.mjs",
@@ -14,6 +14,7 @@
     "verify:pair-layout": "node scripts/verify-pair-layout.mjs",
     "verify:faq": "node scripts/verify-faq.mjs",
     "verify:history": "node scripts/verify-history.mjs",
+    "verify:title-test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-title-test.mjs",
     "verify:metals": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-metals.mjs",
     "security:txt": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/security-txt.mjs",
     "sitemap:lastmod": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sitemap-lastmod.mjs",

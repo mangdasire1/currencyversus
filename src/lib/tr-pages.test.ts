@@ -115,7 +115,7 @@ test("wiring: lang=\"tr\" root layout; every Turkish page uses its own alternate
   assert.match(header, /hrefLang=\{link\.lang\}\s+lang=\{link\.lang\}/)
   // English side: hreflang through alternatesFor, the links through languageLinksFor, on the server
   const pairPage = read("app", "(en)", "[pair]", "page.tsx")
-  assert.equal((pairPage.match(/alternates: alternatesFor\(/g) ?? []).length, 2) // currency and metal pages
+  assert.equal((pairPage.match(/alternates: alternatesFor\(/g) ?? []).length, 3) // currency (title test, task C1; the others) and metal pages
   assert.match(read("app", "(en)", "method", "page.tsx"), /alternates: alternatesFor\("\/method\/"\)[\s\S]*languageLinks=\{languageLinksFor\("\/method\/"\)\}/)
   assert.match(pairPage, /languageLinks=\{languageLinksFor\(pairPath\(base, target\)\)\}/)
   assert.match(pairPage, /languageLinks=\{languageLinksFor\(pairPath\(metal, target\)\)\}/)

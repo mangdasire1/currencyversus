@@ -10,6 +10,7 @@ import { yearlySlugs, yearlyPairBySlug, yearlyPath, yearlyTitleEn, yearlyH1En, y
 import { alternatesFor, languageLinksFor } from "@/lib/i18n-pages"
 import { yearlyCardFor } from "@/lib/share-image"
 import { OG_SIZE } from "@/lib/og-card"
+import { titleTestFor, yearsOf } from "@/lib/title-test"
 
 // By-year pages (task C2): six pairs. Everything on the page comes from the
 // full ECB series at build time; a missing series fails the build.
@@ -26,8 +27,10 @@ export async function generateMetadata({ params }: { params: Promise<{ pair: str
   const rows = await getBuildTimeYearly(p.base, p.target)
   const path = yearlyPath(p.base, p.target)
   const url = `https://currencyversus.com${path}`
-  const title = yearlyTitleEn(p.base, p.target, rows)
-  const description = yearlyDescriptionEn(p.base, p.target, rows)
+  // the title test (task C1): its pages take their words from src/lib/title-test.ts
+  const test = titleTestFor(path)
+  const title = test ? test.title(yearsOf(rows)) : yearlyTitleEn(p.base, p.target, rows)
+  const description = test ? test.description(yearsOf(rows)) : yearlyDescriptionEn(p.base, p.target, rows)
   const card = await yearlyCardFor(p.base, p.target, "en")
   const image = { url: `${url}share.png`, width: OG_SIZE.width, height: OG_SIZE.height, alt: card.alt, type: "image/png" }
   return {
@@ -52,7 +55,7 @@ export default async function ByYearPage({ params }: { params: Promise<{ pair: s
         <div className="flex flex-col gap-1">
           <Breadcrumbs crumbs={yearlyCrumbsEn(p.base, p.target)} />
           <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>Exchange rate history</p>
-          <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{yearlyH1En(p.base, p.target)}</h1>
+          <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{titleTestFor(yearlyPath(p.base, p.target))?.h1 ?? yearlyH1En(p.base, p.target)}</h1>
           <p className="text-sm" style={{ ...MONO, color: PV.dim }}>{p.base} / {p.target}</p>
         </div>
         <YearlyView pair={p} rows={rows} lang="en" />

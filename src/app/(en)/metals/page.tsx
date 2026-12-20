@@ -9,6 +9,8 @@ import { GRAMS_PER_TROY_OUNCE, GRAMS_PER_AVOIRDUPOIS_OUNCE, formatSignificant, m
 import { formatUtcTime } from "@/lib/utils"
 import { MetalIcon } from "@/components/MetalIcon"
 import { PV, MONO, SANS } from "@/components/pilot/palette"
+import { SITE_METADATA } from "@/app/site-metadata"
+import { titleTestFor } from "@/lib/title-test"
 
 // Metals index (Phase A6): one place that links to every metal page, with the
 // four current prices. Server-rendered from the same build-time prices as the
@@ -18,11 +20,19 @@ import { PV, MONO, SANS } from "@/components/pilot/palette"
 //
 // scripts/verify-metals.mjs fails the build if a price or a link is missing.
 
+// In the title test (task C1): title, description, og:/twitter: title and
+// description and the H1 from src/lib/title-test.ts. The rest of og:/twitter:
+// stays the site's (image, url), as before.
+const TEST = titleTestFor("/metals/")!
+const TITLE = TEST.title({ first: 0, last: 0 })
+const DESCRIPTION = TEST.description({ first: 0, last: 0 })
+
 export const metadata: Metadata = {
-  title: "Gold, Silver, Platinum and Palladium Prices by Currency | CurrencyVersus",
-  description:
-    "Current gold, silver, platinum and palladium prices per troy ounce and per gram in US dollars, with a page for each currency the metal is listed in. Spot prices from gold-api.com with the provider's update time.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: "https://currencyversus.com/metals/" },
+  openGraph: { ...SITE_METADATA.openGraph, title: TITLE, description: DESCRIPTION },
+  twitter: { ...SITE_METADATA.twitter, title: TITLE, description: DESCRIPTION },
 }
 
 export default async function MetalsIndexPage() {
@@ -36,7 +46,7 @@ export default async function MetalsIndexPage() {
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 pb-12 flex flex-col gap-10">
         <div className="flex flex-col gap-2">
           <Breadcrumbs crumbs={indexCrumbs("metals")} />
-          <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">Gold, silver, platinum and palladium prices</h1>
+          <h1 className="text-[28px] sm:text-4xl font-bold leading-tight">{TEST.h1}</h1>
           <p className="text-[15px] leading-relaxed" style={{ color: PV.dim }}>
             The price of one troy ounce of each metal in US dollars, and a page for every currency the metal is listed
             in. Each price shows the provider&apos;s own update time; the metal&apos;s page checks for a newer price

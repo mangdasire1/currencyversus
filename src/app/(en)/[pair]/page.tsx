@@ -9,6 +9,7 @@ import { routeCatalog, METAL_SLUGS, isValidPairRoute, codeToSlug, pairPath } fro
 import { yearlyPair, yearlyPath } from "@/lib/by-year"
 import { alternatesFor, languageLinksFor } from "@/lib/i18n-pages"
 import { METALS } from "@/lib/metals"
+import { titleTestFor } from "@/lib/title-test"
 import { PilotPairPageClient } from "./PilotPairPageClient"
 import { MetalPageClient } from "./MetalPageClient"
 import { MetalRatioPageClient } from "./MetalRatioPageClient"
@@ -24,6 +25,13 @@ const METAL_URL: Record<string, MetalCode> = Object.fromEntries(
 
 function metalName(code: MetalCode): string {
   return METALS.find((m) => m.code === code)?.name ?? code
+}
+
+// The title test's H1 for the page, as a prop only on its pages (task C1): the
+// control pages' HTML stays byte for byte as it was.
+function titleTestH1(pair: string): { h1?: string } {
+  const test = titleTestFor(`/${pair}/`)
+  return test ? { h1: test.h1 } : {}
 }
 
 function parsePair(pair: string): { base: string; target: string } | null {
@@ -90,6 +98,21 @@ export async function generateMetadata({
   const currencyParsed = parsePair(pair)
   if (currencyParsed) {
     const { base, target } = currencyParsed
+    // the title test (task C1): six pages, their words from src/lib/title-test.ts
+    const test = titleTestFor(`/${pair}/`)
+    if (test) {
+      const data = await getBuildTimePairData(base, target)
+      const years = { first: Number(data.firstDay.slice(0, 4)), last: Number((data.rate?.date ?? data.firstDay).slice(0, 4)) }
+      const title = test.title(years)
+      const description = test.description(years)
+      return {
+        title,
+        description,
+        alternates: alternatesFor(`/${base.toLowerCase()}-vs-${target.toLowerCase()}/`),
+        openGraph: { title, description, url: `https://currencyversus.com/${base.toLowerCase()}-vs-${target.toLowerCase()}`, images: share.openGraph.images },
+        twitter: { card: "summary_large_image", title, description, images: share.twitter.images },
+      }
+    }
     return {
       title: `${base} to ${target} Exchange Rate — Convert ${base} to ${target} | CurrencyVersus`,
       description: `Convert ${base} to ${target} with the latest ECB reference rate, updated each business day. Compare ${base} vs ${target} over 1 month, 1 year, 5 years, and 10 years. Free currency comparison tool.`,
@@ -177,6 +200,7 @@ export default async function PairPage({
           shareImage={shareImage}
           languageLinks={languageLinksFor(pairPath(base, target))}
           yearlyHref={yearlyPair(base, target) ? yearlyPath(base, target) : null}
+          {...titleTestH1(pair)}
         />
       </>
     )

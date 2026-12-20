@@ -51,8 +51,9 @@ export interface OgCard {
 
 const ascii = (s: string) => s.replace(/[^\x20-\x7E]/g, "")
 
-export function currencyCard(base: string, target: string, rateLabel: string | null, ecbDate: string | null, tenYear: ChartPeriod | null): OgCard {
-  const title = `${NAME[base]} to ${NAME[target]}`
+// `heading`: the page's H1 where the title test gives it another (task C1)
+export function currencyCard(base: string, target: string, rateLabel: string | null, ecbDate: string | null, tenYear: ChartPeriod | null, heading?: string): OgCard {
+  const title = heading ?? `${NAME[base]} to ${NAME[target]}`
   const d = tenYear?.changePct != null ? directionOf(tenYear.changePct) : null
   const path = tenYear && tenYear.points.length > 1 ? chartGeometry(tenYear.points, OG_CHART_BOX).path : null
   const first = tenYear?.points[0]?.date
@@ -119,8 +120,8 @@ export interface YearEndLine {
   latestDate: string // the last point: the latest ECB rate
 }
 
-export function yearlyCard(base: string, target: string, line: YearEndLine): OgCard {
-  const title = `${NAME[base]} to ${NAME[target]} by year`
+export function yearlyCard(base: string, target: string, line: YearEndLine, heading?: string): OgCard {
+  const title = heading ?? `${NAME[base]} to ${NAME[target]} by year`
   const path = line.points.length > 1 ? chartGeometry(line.points, OG_CHART_BOX).path : null
   const card: OgCard = {
     eyebrow: "Exchange rate by year",
@@ -138,9 +139,9 @@ export function yearlyCard(base: string, target: string, line: YearEndLine): OgC
   return asciiCard(card)
 }
 
-export function trYearlyCard(base: string, target: string, line: YearEndLine): OgCard {
+export function trYearlyCard(base: string, target: string, line: YearEndLine, heading?: string): OgCard {
   const pair = `${trCurrencyName(base)}/${trCurrencyName(target)}`
-  const title = `Yıllara göre ${pair}`
+  const title = heading ?? `Yıllara göre ${pair}`
   return {
     eyebrow: "Yıllara göre döviz kuru",
     title,

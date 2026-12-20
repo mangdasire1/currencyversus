@@ -3,7 +3,7 @@ import path from "node:path"
 import { ImageResponse } from "next/og"
 import { parsePairSlug } from "@/lib/routes"
 import { getInitialRateData, getBuildTimeChart, getBuildTimeMetalPrice, getBuildTimeYearly } from "@/lib/build-data"
-import { yearEndPoints, yearlyPairByTrPath, yearlyPair } from "@/lib/by-year"
+import { yearEndPoints, yearlyPairByTrPath, yearlyPair, yearlyPath } from "@/lib/by-year"
 import { yearlyCard, trYearlyCard, esYearlyCard, esCurrencyCard, esGoldCard, esHomeCard, esMethodCard } from "@/lib/og-card"
 import { ptYearlyCard, ptCurrencyCard, ptGoldCard, ptHomeCard, ptMethodCard } from "@/lib/og-card"
 import { yearlyPairByPtPath } from "@/lib/pt-pages"
@@ -23,6 +23,7 @@ import { trMoney } from "@/lib/format-tr"
 import type { OgCard } from "@/lib/og-card"
 import type { MetalCode } from "@/lib/metals"
 import { PV } from "@/components/pilot/palette"
+import { titleTestFor } from "@/lib/title-test"
 
 // Per-page share image (package B6), drawn at build time. Content rules:
 // src/lib/og-card.ts. Served as /<page>/share.png (share.png/route.tsx) and
@@ -35,7 +36,8 @@ export async function cardFor(slug: string): Promise<OgCard | null> {
   if (!isMetalCode(base)) {
     const [rate, chart] = await Promise.all([getInitialRateData(base, target), getBuildTimeChart(base, target)])
     const label = rate ? `1 ${base} = ${formatFxRate(rate.rate, pairSignificantDigits(base, target))} ${target}` : null
-    return currencyCard(base, target, label, rate?.date ?? null, chart?.find((c) => c.key === "10y") ?? null)
+    // the title test's H1, on its pages (task C1)
+    return currencyCard(base, target, label, rate?.date ?? null, chart?.find((c) => c.key === "10y") ?? null, titleTestFor(`/${slug}/`)?.h1)
   }
   if (isMetalCode(target)) {
     const [gold, silver] = await Promise.all([getBuildTimeMetalPrice("XAU"), getBuildTimeMetalPrice("XAG")])
@@ -118,7 +120,10 @@ export async function yearlyCardFor(base: string, target: string, lang: "en" | "
   if (lang === "es") return esYearlyCard(base, target, yearlyPair(base, target)!.es!.name, line)
   if (lang === "pt") return ptYearlyCard(base, target, yearlyPair(base, target)!.pt!.name, line)
   if (lang === "fr") return frYearlyCard(base, target, yearlyPair(base, target)!.fr!.name, line)
-  return lang === "tr" ? trYearlyCard(base, target, line) : yearlyCard(base, target, line)
+  // the title test's H1, on its pages (task C1)
+  return lang === "tr"
+    ? trYearlyCard(base, target, line, titleTestFor(yearlyPair(base, target)!.tr!.path)?.h1)
+    : yearlyCard(base, target, line, titleTestFor(yearlyPath(base, target))?.h1)
 }
 
 export async function yearlyShareImage(base: string, target: string, lang: "en" | "tr" | "es" | "pt" | "fr"): Promise<ImageResponse> {

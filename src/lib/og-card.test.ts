@@ -72,8 +72,8 @@ test("share image wiring: a .png route prerendered for every page, named in og:i
   assert.match(route, /routeCatalog\(\)\.map\(\(pair\) => \(\{ pair \}\)\)/)
   const page = fs.readFileSync(path.join(SRC, "app", "(en)", "[pair]", "page.tsx"), "utf8")
   assert.match(page, /url: `https:\/\/currencyversus\.com\/\$\{slug\}\/share\.png`/)
-  assert.equal((page.match(/images: share\.openGraph\.images/g) ?? []).length, 3) // currency, ratio, metal
-  assert.equal((page.match(/images: share\.twitter\.images/g) ?? []).length, 3)
+  assert.equal((page.match(/images: share\.openGraph\.images/g) ?? []).length, 4) // currency (title test, task C1; the others), ratio, metal
+  assert.equal((page.match(/images: share\.twitter\.images/g) ?? []).length, 4)
   assert.doesNotMatch(page, /logo\.png/)
   assert.match(fs.readFileSync(path.join(SRC, "..", "scripts", "verify-routes.mjs"), "utf8"), /share images —/)
 })
