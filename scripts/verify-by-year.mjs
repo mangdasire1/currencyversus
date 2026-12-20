@@ -221,7 +221,7 @@ for (const p of PAGES) {
     // notes
     const t = text(h)
     ok(t.includes(WARNING[lang]), page, "no change warning")
-    ok(tr ? /çoğunlukla TCMB kurudur.*farklı olabilir\. Bu sayfa TCMB kurunu göstermez\./.test(t) : !/TCMB/.test(t), page, tr ? "no TCMB note" : "TCMB note on an English page")
+    ok(tr ? t.includes("Vergi, muhasebe ve resmî işlemlerde geçerli kur çoğunlukla TCMB'nin açıkladığı kurdur; buradaki ECB kuru ondan farklı olabilir. Bu sayfa TCMB kurunu göstermez.") : !/TCMB/.test(t), page, tr ? "no TCMB note" : "TCMB note on an English page")
     // the Portuguese page says its rate is not the PTAX and shows no PTAX figure (task C7-2)
     if (lang === "pt") ok(/não é a PTAX do Banco Central do Brasil e pode ser diferente dela\. Esta página não mostra a PTAX\./.test(t), page, "no PTAX note")
     ok(h.includes(`href="${p.en.replace(/\/by-year\/$/, "/by-year.csv")}" download`), page, "no CSV link")

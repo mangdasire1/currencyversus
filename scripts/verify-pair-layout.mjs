@@ -30,8 +30,8 @@ const LANG = {
 }
 // the country notes stay in view with the core (task D2-4)
 const NOTE = {
-  "tr/dolar-tl": "Vergi, muhasebe ve resmî işlemlerde TCMB'nin açıkladığı kur kullanılır; bu kur ondan farklı olabilir.",
-  "tr/euro-tl": "Vergi, muhasebe ve resmî işlemlerde TCMB'nin açıkladığı kur kullanılır; bu kur ondan farklı olabilir.",
+  "tr/dolar-tl": "Vergi, muhasebe ve resmî işlemlerde geçerli kur çoğunlukla TCMB'nin açıkladığı kurdur; buradaki ECB kuru ondan farklı olabilir.",
+  "tr/euro-tl": "Vergi, muhasebe ve resmî işlemlerde geçerli kur çoğunlukla TCMB'nin açıkladığı kurdur; buradaki ECB kuru ondan farklı olabilir.",
   "es/dolar-peso-mexicano": "No es el tipo de cambio FIX del Banco de México.",
   "pt/dolar-real": "Não é a PTAX do Banco Central do Brasil.",
   "pt/euro-real": "Não é a PTAX do Banco Central do Brasil.",

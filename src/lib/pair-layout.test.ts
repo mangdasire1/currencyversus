@@ -14,6 +14,7 @@ import { TR_FX } from "./ui-tr.ts"
 import { ES_FX, ES_MX_FX } from "./ui-es.ts"
 import { PT_FX } from "./ui-pt.ts"
 import { FR_FX } from "./ui-fr.ts"
+import { TR_TCMB_NOTE } from "./tr-official.ts"
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
 const read = (...p: string[]) => fs.readFileSync(path.join(SRC, ...p), "utf8")
@@ -148,9 +149,11 @@ test("D2b-2: the Turkish pair pages say official transactions use TCMB's rate, i
   const src = code("components", "tr", "TrFxPage.tsx")
   const warning = src.match(/warning=\{([\s\S]*?)\n      \}/)?.[1] ?? ""
   const flat = warning.replace(/\s+/g, " ")
-  assert.ok(flat.includes("<strong style={{ color: PV.text }}>Vergi, muhasebe ve resmî işlemlerde TCMB&apos;nin açıkladığı kur kullanılır; bu kur ondan farklı olabilir.</strong>"), "no TCMB note in the warning")
+  assert.ok(flat.includes("<strong style={{ color: PV.text }}>{TR_TCMB_NOTE}</strong>"), "no TCMB note in the warning")
   assert.doesNotMatch(src.match(/about=\{([\s\S]*?)\n      \}/)?.[1] ?? "", /TCMB/)
   assert.doesNotMatch(src, /TCMB[^<]{0,60}\d+[.,]\d/)
-  // the by-year page says the same, hedged: "çoğunlukla TCMB kurudur … farklı olabilir"
-  assert.match(read("lib", "by-year-text.ts"), /Resmi işlemlerde \(vergi, gümrük, muhasebe\) geçerli kur çoğunlukla TCMB kurudur ve bu sayfadaki ECB referans kurundan farklı olabilir\./)
+  // the by-year page says the same sentence (task D2b ek-1): one constant, hedged
+  assert.match(read("lib", "by-year-text.ts"), /official: `\$\{TR_TCMB_NOTE\} Bu sayfa TCMB kurunu göstermez\.`/)
+  assert.equal(TR_TCMB_NOTE, "Vergi, muhasebe ve resmî işlemlerde geçerli kur çoğunlukla TCMB'nin açıkladığı kurdur; buradaki ECB kuru ondan farklı olabilir.")
+  assert.doesNotMatch(read("lib", "by-year-text.ts"), /"Resmi /)
 })

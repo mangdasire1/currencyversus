@@ -120,8 +120,7 @@ test("by-year: the notes — warning, Turkish TCMB note in hedged words, no regu
   const usd = yearlyPairByTrPath("/tr/dolar-tl/yillara-gore/")!
   const tr = yearlyText(usd, "tr", 2005)
   assert.equal(tr.warning, "Yıllık değişim iki referans kurunu karşılaştırır; bir yatırım getirisi değildir: enflasyonu, faizi ve masrafları hesaba katmaz.")
-  assert.match(tr.official!, /çoğunlukla TCMB kurudur/)
-  assert.match(tr.official!, /farklı olabilir/)
+  assert.equal(tr.official, "Vergi, muhasebe ve resmî işlemlerde geçerli kur çoğunlukla TCMB'nin açıkladığı kurdur; buradaki ECB kuru ondan farklı olabilir. Bu sayfa TCMB kurunu göstermez.")
   assert.match(tr.official!, /Bu sayfa TCMB kurunu göstermez\./)
   assert.doesNotMatch(tr.official!, /[Tt]ebliğ|[Kk]anun|[Yy]önetmelik|[Mm]evzuat|VUK|[Mm]adde/)
   assert.match(tr.intro, /2005'ten bu yana/)

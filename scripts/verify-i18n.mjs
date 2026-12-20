@@ -23,6 +23,7 @@
 // - its own share.png (1200x630 PNG, complete) in og:image and twitter:image;
 // - links to the other four Turkish pages;
 // - currency pages: the TCMB note in view under the result, no TCMB figure (task D2b-2);
+//   the same sentence, exactly once, on every Turkish by-year page; "resmî" (task D2b ek-1);
 // - currency pages: the 7 Turkish chart tabs and the line, and the same rate
 //   as the English page in Turkish format ("1 USD = 50.572 TRY" ⇔ "1 dolar = 50,572 TL");
 // - currency pages' history table: the English table's seven rows, figure for
@@ -252,8 +253,22 @@ function checkHistory(page, trHtml, enHtml, base, target = "TRY", lang = "tr") {
   })
 }
 
-// written out here, not imported (src/components/tr/TrFxPage.tsx)
-const TCMB_NOTE = "Vergi, muhasebe ve resmî işlemlerde TCMB'nin açıkladığı kur kullanılır; bu kur ondan farklı olabilir."
+// written out here, not imported (src/lib/tr-official.ts): one sentence on the
+// currency pages and on every Turkish by-year page (task D2b ek-1)
+const TCMB_NOTE = "Vergi, muhasebe ve resmî işlemlerde geçerli kur çoğunlukla TCMB'nin açıkladığı kurdur; buradaki ECB kuru ondan farklı olabilir."
+{
+  const yearly = []
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) walk(path.join(d, e.name)); else if (e.name === "index.html" && /[\\/]yillara-gore$/.test(d)) yearly.push(d) }
+  walk(path.join(outDir, "tr"))
+  ok(yearly.length >= 2, "/tr/", `${yearly.length} Turkish by-year pages, expected at least 2`)
+  for (const d of yearly) {
+    const page = "/" + path.relative(outDir, d).split(path.sep).join("/") + "/"
+    const t = text(fs.readFileSync(path.join(d, "index.html"), "utf8"))
+    ok(t.split(TCMB_NOTE).length === 2, page, "the TCMB note not exactly once")
+    ok(!/[Rr]esmi\b/.test(t), page, "\"resmi\" without the circumflex")
+    ok(!/TCMB[^.]{0,60}\d+[.,]\d/.test(t), page, "a figure next to TCMB")
+  }
+}
 for (const p of TR_PAIRS) {
   const tr = html(p.tr)
   const en = html(p.en)
@@ -318,11 +333,12 @@ for (const p of TR_PAIRS) {
     const base = p.tr === "/tr/dolar-tl/" ? "USD" : "EUR"
     // TCMB's rate is the official one (task D2b-2, the counterpart of FIX and PTAX):
     // one sentence under the result, in view (between the warning and the link down,
-    // not in the folded box), the same sense as the by-year page's note; TCMB named,
+    // not in the folded box), the same sentence as the by-year pages' note; TCMB named,
     // never a TCMB figure
     const firstScreen = text(tr.slice(tr.indexOf("data-warning="), tr.indexOf('<a href="#two-dates"')))
     ok(firstScreen.includes(TCMB_NOTE), p.tr, `no TCMB note in view under the result: "${firstScreen.slice(0, 200)}"`)
     ok(text(tr).split(TCMB_NOTE).length === 2, p.tr, "the TCMB note not exactly once")
+    ok(!/[Rr]esmi\b/.test(text(tr)), p.tr, '"resmi" without the circumflex')
     ok(!/TCMB[^.]{0,60}\d+[.,]\d/.test(text(tr)), p.tr, "a figure next to TCMB")
     const tabs = [...tr.matchAll(/role="tab"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1])
     ok(JSON.stringify(tabs) === JSON.stringify(Object.values(TR_PERIOD_SHORT)), p.tr, `chart tabs ${JSON.stringify(tabs)}`)

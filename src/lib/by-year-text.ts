@@ -10,6 +10,7 @@ import { esDateShort } from "./format-es.ts"
 import { ptDateShort } from "./format-pt.ts"
 import { frDateShort } from "./format-fr.ts"
 import { yearSpan } from "./by-year.ts"
+import { TR_TCMB_NOTE } from "./tr-official.ts"
 
 export interface YearlyText {
   intro: string
@@ -125,7 +126,7 @@ export function yearlyText(pair: YearlyPair, lang: YearlyLang, first?: number): 
         `Nasıl hesaplanıyor: Rakamlar ECB'nin iş günlerinde yayımladığı günlük euro referans kurlarından hesaplanır; gün içi piyasa seviyeleri değildir. Bir günün ${name} kuru, iki para biriminin euro kurlarının oranıdır. Yıl sonu kuru, yılın son yayın günündeki kurdur (31 Aralık hafta sonuna ya da tatile denk gelirse ondan önceki son yayın günü). Yıl ortalaması, o yılın günlük kurlarının aritmetik ortalamasıdır. En düşük ve en yüksek, yıl içindeki en düşük ve en yüksek günlük kurdur. Hafta sonları ve ECB tatillerinde kur yayımlanmaz; bu günler hesaba girmez. Rakamlar yalnız gösterimde yuvarlanır ve ECB'nin o yıl yayımladığından fazla anlamlı basamakla gösterilmez.`,
       methodLink: "Yöntem sayfası",
       warning: "Yıllık değişim iki referans kurunu karşılaştırır; bir yatırım getirisi değildir: enflasyonu, faizi ve masrafları hesaba katmaz.",
-      official: "Resmi işlemlerde (vergi, gümrük, muhasebe) geçerli kur çoğunlukla TCMB kurudur ve bu sayfadaki ECB referans kurundan farklı olabilir. Bu sayfa TCMB kurunu göstermez.",
+      official: `${TR_TCMB_NOTE} Bu sayfa TCMB kurunu göstermez.`,
       source: (d) => `Kaynak: Avrupa Merkez Bankası (Frankfurter API üzerinden) · Son kur: ${d}`,
       back: `Bugünkü ${name}: çevirici, grafik ve geçmiş tarihlerle karşılaştırma`,
     }

@@ -6,6 +6,7 @@ import { TR_FX } from "@/lib/ui-tr"
 import { LocaleFxPage } from "@/components/pilot/LocaleFxPage"
 import type { LocaleFxPageProps } from "@/components/pilot/LocaleFxPage"
 import { PV } from "@/components/pilot/palette"
+import { TR_TCMB_NOTE } from "@/lib/tr-official"
 
 // Turkish pilot currency page (task C3-3): Dolar/TL, Euro/TL. The shared
 // one-pair page (LocaleFxPage, task C7-1) with the Turkish text (ui-tr.ts),
@@ -24,10 +25,10 @@ export function TrFxPage(props: LocaleFxPageProps & { base: "USD" | "EUR"; targe
             değildir.</strong>
           </p>
           {/* the counterpart of the FIX and PTAX notes (task D2b-2): the official rate in
-              Türkiye is another one; named, never shown as a figure */}
+              Türkiye is another one; named, never shown as a figure; the same sentence as
+              the by-year pages' note (task D2b ek-1) */}
           <p>
-            <strong style={{ color: PV.text }}>Vergi, muhasebe ve resmî işlemlerde TCMB&apos;nin açıkladığı kur kullanılır; bu kur
-            ondan farklı olabilir.</strong>
+            <strong style={{ color: PV.text }}>{TR_TCMB_NOTE}</strong>
           </p>
         </>
       }
