@@ -16,6 +16,7 @@ import { fingerprint, isManifest, nextManifest, sitemapXml } from "../src/lib/la
 import { routeCatalog } from "../src/lib/routes.ts"
 import { TR_PAIRS } from "../src/lib/tr-pages.ts"
 import { TR_YEARLY_PAIRS } from "../src/lib/tr-pages.ts"
+import { INFO_PAGES } from "../src/lib/info-pages.ts"
 import { ES_PAIRS } from "../src/lib/es-pages.ts"
 import { PT_PAIRS } from "../src/lib/pt-pages.ts"
 import { FR_PAIRS } from "../src/lib/fr-pages.ts"
@@ -37,6 +38,8 @@ urls.push(...ES_PAIRS.map((p) => p.es))
 urls.push(...PT_PAIRS.map((p) => p.pt))
 // the French home, its four pages and its by-year page (task C7-3)
 urls.push(...FR_PAIRS.map((p) => p.fr))
+// About and Privacy, English and Turkish (task E1)
+urls.push(...INFO_PAGES.flatMap((p) => [p.en, p.tr]))
 const fingerprints = {}
 for (const url of urls) {
   const file = path.join(outDir, url, "index.html")

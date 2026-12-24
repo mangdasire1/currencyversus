@@ -22,6 +22,7 @@ import { readShareState, shareQuery, sharedLinkNote, shareFieldCount, SHARE_DEFA
 import type { LinkDates } from "@/lib/share-state"
 import { pairRelatedLinks } from "@/lib/related"
 import { RelatedLinks, MethodFooterLink } from "@/components/RelatedLinks"
+import { FooterSiteLinks } from "@/components/FooterSiteLinks"
 import { ShareImageLink } from "@/components/ShareImageLink"
 import type { ShareImageDownload } from "@/components/ShareImageLink"
 import { DEFAULT_CHART_PERIOD } from "@/lib/history"
@@ -308,6 +309,7 @@ export function PilotPairPageClient({ base, target, data, builtAt, shareImage, l
       <footer className="text-center py-6 text-xs px-4 flex flex-col items-center" style={{ color: PV.faint }}>
         <span>CurrencyVersus · Data from ECB via Frankfurter API · For information only, not financial advice</span>
         <MethodFooterLink />
+        <FooterSiteLinks />
       </footer>
     </div>
   )

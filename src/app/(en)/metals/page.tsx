@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { indexCrumbs } from "@/lib/breadcrumbs"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { Header } from "@/components/Header"
+import { FooterSiteLinks } from "@/components/FooterSiteLinks"
 import Link from "next/link"
 import { getBuildTimeMetalPrice } from "@/lib/build-data"
 import { metalsIndex, RATIO_LINK } from "@/lib/metals-index"
@@ -141,6 +142,7 @@ export default async function MetalsIndexPage() {
 
       <footer className="text-center py-6 text-xs px-4" style={{ color: PV.faint }}>
         CurrencyVersus · Metal prices from gold-api.com · For information only, not financial advice
+        <FooterSiteLinks />
       </footer>
     </div>
   )

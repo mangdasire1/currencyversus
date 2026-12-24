@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Header } from "@/components/Header"
 import { PV, MONO, SANS } from "@/components/pilot/palette"
 import { MethodFooterLink } from "@/components/RelatedLinks"
+import { FooterSiteLinks } from "@/components/FooterSiteLinks"
 
 // Content of the 404 page, rendered by src/app/global-not-found.tsx (out/404.html).
 // Not an (en)/not-found.tsx: a group's not-found goes into every page of the
@@ -64,6 +65,7 @@ export default function NotFound() {
       <footer className="text-center py-6 text-xs px-4 flex flex-col items-center" style={{ color: PV.faint }}>
         <span>CurrencyVersus · Data from ECB via Frankfurter API and gold-api.com</span>
         <MethodFooterLink />
+        <FooterSiteLinks />
       </footer>
     </div>
   )

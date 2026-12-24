@@ -15,6 +15,7 @@ import { DEFAULT_CHART_BOX } from "@/lib/chart"
 import { DEFAULT_CHART_PERIOD } from "@/lib/history"
 import { MetalIcon } from "@/components/MetalIcon"
 import { MethodFooterLink } from "@/components/RelatedLinks"
+import { FooterSiteLinks } from "@/components/FooterSiteLinks"
 import { useConversion } from "@/hooks/useConversion"
 import { useMetalRate } from "@/hooks/useMetalRate"
 import { buildPairData } from "@/lib/pair-view"
@@ -361,6 +362,10 @@ export function HomeClient({
                     <Link href="/method/" className="inline-flex items-center min-h-[44px] underline underline-offset-4 hover:text-white">
                       How we source and calculate the figures
                     </Link>
+                    {" · "}
+                    <Link href="/about/" className="inline-flex items-center min-h-[44px] underline underline-offset-4 hover:text-white">
+                      About the site
+                    </Link>
                   </p>
                 </div>
               </div>
@@ -394,6 +399,7 @@ export function HomeClient({
           <p className="text-xs text-slate-600">
             Built for learning · Not financial advice
           </p>
+          <FooterSiteLinks />
         </footer>
       </div>
     </>

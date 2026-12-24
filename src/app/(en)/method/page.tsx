@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Header } from "@/components/Header"
+import { FooterSiteLinks } from "@/components/FooterSiteLinks"
 import { alternatesFor, languageLinksFor } from "@/lib/i18n-pages"
 import Link from "next/link"
 import { CHART_PERIODS } from "@/lib/history"
@@ -180,6 +181,7 @@ export default function MethodPage() {
 
       <footer className="text-center py-6 text-xs px-4" style={{ color: PV.faint }}>
         CurrencyVersus · Data from ECB via Frankfurter API and gold-api.com · For information only, not financial advice
+        <FooterSiteLinks />
       </footer>
     </div>
   )

@@ -403,3 +403,8 @@ Alt texts of the images (`og:image:alt`):
    for example "formato de México: 19.989 = diecinueve con 989 milésimas" or
    just "(formato de México)", or is the pair name enough? Nothing is added
    until you decide.
+
+## Added on 2026-12-24 (task E1): footer links — not reviewed
+
+Two links in every Spanish page's footer, to the English About and Privacy pages
+(no Spanish version of those pages yet): “Acerca de (en inglés)”, “Privacidad (en inglés)”; the list's name for screen readers: “Sobre este sitio”.

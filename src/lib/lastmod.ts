@@ -40,13 +40,17 @@ export type Manifest = Record<string, ManifestEntry>
 //
 // Left out as well: the header's menu button for narrow screens (task C1-2,
 // C1 ek-1). It repeats the menu row's links and adds one word ("Menu"); counted,
-// it moved every page's date at once with no new content on any of them.
+// it moved every page's date at once with no new content on any of them. And
+// the footer's links to About and Privacy (task E1), for the same reason; the
+// rest of the footer stays in.
 const NARROW_MENU = /<details class="min-\[\d+px\]:hidden">[\s\S]*?<\/details>/g
+const SITE_LINKS = /<nav data-site-links=""[\s\S]*?<\/nav>/g
 const PROVIDER_TIME_ES_PT_FR =
   /(Hora del precio \(según el proveedor\)|Horário do preço \(informado pelo fornecedor\)|Heure du cours \(indiquée par le fournisseur\))\s*:\s*\d{2}\/\d{2}\/\d{4} \d{2}:\d{2} UTC/g
 export function visibleContent(html: string): string {
   return html
     .replace(NARROW_MENU, " ")
+    .replace(SITE_LINKS, " ")
     .replace(/<script[\s\S]*?<\/script>/g, " ")
     .replace(/<style[\s\S]*?<\/style>/g, " ")
     .replace(/<!-- -->/g, "")

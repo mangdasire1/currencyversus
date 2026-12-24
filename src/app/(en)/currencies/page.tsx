@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { indexCrumbs } from "@/lib/breadcrumbs"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { Header } from "@/components/Header"
+import { FooterSiteLinks } from "@/components/FooterSiteLinks"
 import Link from "next/link"
 import { currenciesIndex } from "@/lib/currencies-index"
 import { YEARLY_PAIRS, yearlyPath } from "@/lib/by-year"
@@ -101,6 +102,7 @@ export default function CurrenciesIndexPage() {
 
       <footer className="text-center py-6 text-xs px-4" style={{ color: PV.faint }}>
         CurrencyVersus · Data from ECB via Frankfurter API · For information only, not financial advice
+        <FooterSiteLinks />
       </footer>
     </div>
   )

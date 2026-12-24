@@ -9,7 +9,7 @@ import { cmapCodePoints, missingGlyphs } from "./glyphs.ts"
 import { trCurrencyCard, trGoldCard, trHomeCard, trMethodCard } from "./og-card.ts"
 import type { OgCard } from "./og-card.ts"
 import type { ChartPeriod } from "./history.ts"
-import { TR_PAIRS } from "./tr-pages.ts"
+import { TR_PAIRS, TR_INFO_PAGES } from "./tr-pages.ts"
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
 const SRC = path.join(ROOT, "src")
@@ -82,7 +82,7 @@ test("Turkish gold cards: the page's figure, provider time in UTC, conversion da
 })
 
 test("wiring: /tr/<page>/share.png for each of the six pages, in og:image and twitter:image; missing glyph fails the build", () => {
-  for (const p of TR_PAIRS) {
+  for (const p of [...TR_PAIRS, ...TR_INFO_PAGES]) {
     const route = fs.readFileSync(path.join(SRC, "app", "(tr)", ...p.tr.split("/").filter(Boolean), "share.png", "route.tsx"), "utf8")
     assert.ok(route.includes(`return trShareImage("${p.tr}")`), p.tr)
     assert.match(route, /export const dynamic = "force-static"/)

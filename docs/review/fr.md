@@ -441,3 +441,8 @@ Alt texts of the images (`og:image:alt`):
    other days without a suffix.
 10. **"cours au comptant"** for "spot price": natural, or is "prix spot" more
     common?
+
+## Added on 2026-12-24 (task E1): footer links — not reviewed
+
+Two links in every French page's footer, to the English About and Privacy pages
+(no French version of those pages yet): “À propos (en anglais)”, “Confidentialité (en anglais)”; the list's name for screen readers: “À propos de ce site”.

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { Header } from "@/components/Header"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { MethodFooterLink } from "@/components/RelatedLinks"
+import { FooterSiteLinks } from "@/components/FooterSiteLinks"
 import { YearlyView } from "@/components/yearly/YearlyView"
 import { PV, MONO, SANS } from "@/components/pilot/palette"
 import { getBuildTimeYearly } from "@/lib/build-data"
@@ -63,6 +64,7 @@ export default async function ByYearPage({ params }: { params: Promise<{ pair: s
       <footer className="text-center py-6 text-xs px-4 flex flex-col items-center" style={{ color: PV.faint }}>
         <span>CurrencyVersus · Data from ECB via Frankfurter API · For information only, not financial advice</span>
         <MethodFooterLink />
+        <FooterSiteLinks />
       </footer>
     </div>
   )

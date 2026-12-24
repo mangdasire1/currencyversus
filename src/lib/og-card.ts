@@ -240,6 +240,39 @@ export function trMethodCard(): OgCard {
   }
 }
 
+// About and Privacy (task E1): no figure.
+export function trAboutCard(): OgCard {
+  return {
+    eyebrow: "Hakkında",
+    title: "CurrencyVersus ne yapar, ne yapmaz?",
+    codes: "ECB referans kurları · gold-api.com spot fiyatları",
+    figure: null,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: ["Verilerin kaynağı, denetimler, kaynak kod, iletişim"],
+    source: "Canlı kur değil, banka kuru değil",
+    alt: "Hakkında: CurrencyVersus ne yapar, ne yapmaz; verilerin kaynağı, rakamların denetimi ve iletişim. CurrencyVersus",
+    date: null,
+  }
+}
+
+export function trPrivacyCard(): OgCard {
+  return {
+    eyebrow: "Gizlilik",
+    title: "Tarayıcınız ne gönderir, ne saklar?",
+    codes: "Üyelik yok · siteye ait çerez yok",
+    figure: null,
+    change: null,
+    path: null,
+    range: null,
+    dataLines: ["Bağlanılan hizmetler, saklanan veriler, nasıl silinir"],
+    source: "Barındırma ve ziyaret istatistikleri: Cloudflare",
+    alt: "Gizlilik: CurrencyVersus'u kullanırken tarayıcınızın ne gönderdiği ve ne sakladığı. CurrencyVersus",
+    date: null,
+  }
+}
+
 const capitalTr = (s: string) => s.replace(/^./, (c) => c.toLocaleUpperCase("tr"))
 
 // ---- Spanish pilot pages (task C7-1) -------------------------------------

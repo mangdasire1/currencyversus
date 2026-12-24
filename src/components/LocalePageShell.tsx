@@ -2,6 +2,8 @@ import Link from "next/link"
 import { Header } from "@/components/Header"
 import type { HeaderWidth, NavItem } from "@/components/Header"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
+import { FooterSiteLinks } from "@/components/FooterSiteLinks"
+import type { FooterSiteLinksText } from "@/components/FooterSiteLinks"
 import { PV, SANS } from "@/components/pilot/palette"
 import type { Crumb } from "@/lib/breadcrumbs"
 import { trSection, trCrumbs, TR_HOME, TR_PAGES, TR_HEADER } from "@/lib/tr-pages"
@@ -30,6 +32,7 @@ interface ShellText {
   footer: string
   method: string
   methodLink: string
+  siteLinks: FooterSiteLinksText // About and Privacy (task E1): Turkish, or the English pages
 }
 
 const SHELL: Record<Exclude<Locale, "en">, ShellText> = {
@@ -45,6 +48,7 @@ const SHELL: Record<Exclude<Locale, "en">, ShellText> = {
     footer: "CurrencyVersus · Veriler: ECB (Frankfurter API üzerinden) ve gold-api.com · Yalnızca bilgi amaçlıdır, yatırım tavsiyesi değildir",
     method: "/tr/yontem/",
     methodLink: "Rakamlar nereden geliyor, nasıl hesaplanıyor",
+    siteLinks: { label: "Site hakkında", links: [{ href: "/tr/hakkinda/", label: "Hakkında" }, { href: "/tr/gizlilik/", label: "Gizlilik" }] },
   },
   es: {
     header: ES_HEADER,
@@ -58,6 +62,7 @@ const SHELL: Record<Exclude<Locale, "en">, ShellText> = {
     footer: "CurrencyVersus · Datos: BCE (a través de Frankfurter API) y gold-api.com · Solo con fines informativos; no es asesoramiento de inversión",
     method: "/es/metodo/",
     methodLink: "De dónde salen las cifras y cómo se calculan",
+    siteLinks: { label: "Sobre este sitio", links: [{ href: "/about/", label: "Acerca de (en inglés)", hrefLang: "en" }, { href: "/privacy/", label: "Privacidad (en inglés)", hrefLang: "en" }] },
   },
   pt: {
     header: PT_HEADER,
@@ -71,6 +76,7 @@ const SHELL: Record<Exclude<Locale, "en">, ShellText> = {
     footer: "CurrencyVersus · Dados: BCE (via Frankfurter API) e gold-api.com · Apenas para fins informativos; não é recomendação de investimento",
     method: "/pt/metodo/",
     methodLink: "De onde vêm os números e como são calculados",
+    siteLinks: { label: "Sobre este site", links: [{ href: "/about/", label: "Sobre (em inglês)", hrefLang: "en" }, { href: "/privacy/", label: "Privacidade (em inglês)", hrefLang: "en" }] },
   },
   fr: {
     header: FR_HEADER,
@@ -84,6 +90,7 @@ const SHELL: Record<Exclude<Locale, "en">, ShellText> = {
     footer: "CurrencyVersus · Données\u00a0: BCE (via Frankfurter API) et gold-api.com · À titre d’information uniquement\u00a0; ne constitue pas un conseil en investissement",
     method: "/fr/methode/",
     methodLink: "D’où viennent les chiffres et comment ils sont calculés",
+    siteLinks: { label: "À propos de ce site", links: [{ href: "/about/", label: "À propos (en anglais)", hrefLang: "en" }, { href: "/privacy/", label: "Confidentialité (en anglais)", hrefLang: "en" }] },
   },
 }
 
@@ -142,6 +149,7 @@ export function LocalePageShell({
             {s.methodLink}
           </Link>
         )}
+        <FooterSiteLinks text={s.siteLinks} />
       </footer>
     </div>
   )

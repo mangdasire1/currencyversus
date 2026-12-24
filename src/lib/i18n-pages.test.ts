@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 import { LOCALE_PAGES, versionsOf, hreflangFor, alternatesFor, languageLinksFor } from "./i18n-pages.ts"
 import type { LocalePage } from "./i18n-pages.ts"
 import { LOCALES, LANGUAGE_NAME } from "./i18n.ts"
-import { TR_PAIRS, TR_YEARLY_PAIRS } from "./tr-pages.ts"
+import { TR_PAIRS, TR_YEARLY_PAIRS, TR_INFO_PAGES } from "./tr-pages.ts"
 import { ES_PAIRS } from "./es-pages.ts"
 import { PT_PAIRS } from "./pt-pages.ts"
 import { FR_PAIRS } from "./fr-pages.ts"
@@ -14,7 +14,7 @@ const S = "https://currencyversus.com"
 test("the site's sets: every Turkish, Spanish and Portuguese page once, at most one page per language in a set, English first", () => {
   assert.deepEqual(LOCALES, ["en", "tr", "es", "pt", "fr"])
   assert.deepEqual(LANGUAGE_NAME, { en: "English", tr: "Türkçe", es: "Español", pt: "Português", fr: "Français" })
-  assert.equal(LOCALE_PAGES.length, TR_PAIRS.length + TR_YEARLY_PAIRS.length + ES_PAIRS.length + PT_PAIRS.length + FR_PAIRS.length)
+  assert.equal(LOCALE_PAGES.length, TR_PAIRS.length + TR_YEARLY_PAIRS.length + TR_INFO_PAGES.length + ES_PAIRS.length + PT_PAIRS.length + FR_PAIRS.length)
   assert.equal(LOCALE_PAGES.filter((p) => p.lang === "es").length, 6)
   assert.equal(LOCALE_PAGES.filter((p) => p.lang === "pt").length, 6)
   assert.equal(LOCALE_PAGES.filter((p) => p.lang === "fr").length, 6)
@@ -26,6 +26,16 @@ test("the site's sets: every Turkish, Spanish and Portuguese page once, at most 
     assert.deepEqual(v[0], ["en", p.en])
     assert.equal(new Set(v.map(([l]) => l)).size, v.length, `${p.en}: two pages in one language`)
     assert.ok(LOCALES.includes(p.lang) && (p.lang as string) !== "en", p.path)
+  }
+})
+
+test("About and Privacy (task E1): English and Turkish, two-way; not in the Turkish pages' own list", () => {
+  assert.deepEqual(TR_INFO_PAGES.map((p) => [p.en, p.tr, p.section]), [["/about/", "/tr/hakkinda/", "info"], ["/privacy/", "/tr/gizlilik/", "info"]])
+  for (const p of TR_INFO_PAGES) {
+    const want = { en: `${S}${p.en}`, tr: `${S}${p.tr}`, "x-default": `${S}${p.en}` }
+    assert.deepEqual(hreflangFor(p.en), want)
+    assert.deepEqual(hreflangFor(p.tr), want)
+    assert.ok(!TR_PAIRS.some((x) => x.tr === p.tr))
   }
 })
 

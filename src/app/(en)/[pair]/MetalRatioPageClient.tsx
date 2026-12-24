@@ -7,6 +7,7 @@ import { Header } from "@/components/Header"
 import { MetalIcon } from "@/components/MetalIcon"
 import { MetalUnitConverter } from "@/components/MetalUnitConverter"
 import { RelatedLinks, MethodFooterLink } from "@/components/RelatedLinks"
+import { FooterSiteLinks } from "@/components/FooterSiteLinks"
 import { ShareImageLink } from "@/components/ShareImageLink"
 import type { ShareImageDownload } from "@/components/ShareImageLink"
 import { ratioRelatedLinks } from "@/lib/related"
@@ -214,6 +215,7 @@ export function MetalRatioPageClient({
         <footer className="text-center py-4 text-xs text-slate-600 font-mono flex flex-col items-center">
           <span>CurrencyVersus · Metal prices from gold-api.com · For educational purposes only</span>
           <MethodFooterLink />
+          <FooterSiteLinks />
         </footer>
       </div>
     </>

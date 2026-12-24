@@ -7,9 +7,11 @@
 // Addresses use no Turkish letters (ş, ğ, ı): /tr/dolar-tl/, /tr/gram-altin/.
 
 import type { Crumb } from "./breadcrumbs.ts"
+import { INFO_PAGES } from "./info-pages.ts"
 import { YEARLY_PAIRS, yearlyPath, yearlyPairByTrPath, yearlyCrumbsTr } from "./by-year.ts"
 
-export type TrSection = "currencies" | "metals" | "method"
+// "info": About and Privacy, in no menu section (task E1)
+export type TrSection = "currencies" | "metals" | "method" | "info"
 
 export interface TrPage {
   tr: string // "/tr/dolar-tl/"
@@ -26,6 +28,10 @@ export const TR_PAGES: readonly TrPage[] = [
   { tr: "/tr/yontem/", en: "/method/", crumb: "Yöntem", section: "method" },
 ]
 
+// About and Privacy (task E1): in the footer, not in the list above, which
+// every Turkish page prints.
+export const TR_INFO_PAGES: readonly TrPage[] = INFO_PAGES.map(({ tr, en, crumb }) => ({ tr, en, crumb, section: "info" }))
+
 // The Turkish home, paired with the English one. Not in TR_PAGES: it lists
 // those five, and has no trail of its own.
 export const TR_HOME = { tr: "/tr/", en: "/" } as const
@@ -39,7 +45,7 @@ export function trSection(trPath: string): TrSection {
 }
 
 export function trPage(trPath: string): TrPage {
-  const p = TR_PAGES.find((x) => x.tr === trPath)
+  const p = [...TR_PAGES, ...TR_INFO_PAGES].find((x) => x.tr === trPath)
   if (!p) throw new Error(`not a Turkish page: ${trPath}`)
   return p
 }

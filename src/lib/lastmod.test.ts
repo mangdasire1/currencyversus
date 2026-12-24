@@ -22,6 +22,17 @@ test("fingerprint changes when a price or a data date changes (new ECB observati
   assert.notEqual(fingerprint(page("49.6020", "2026-10-22")), base)
 })
 
+test("the footer's About and Privacy links are no change of the page (task E1); the rest of the footer is", () => {
+  const foot = (text: string, links: string) => `<body><h1>USD vs TRY</h1><footer><span>${text}</span><a href="/method/">Method</a>${links}</footer></body>`
+  const nav = '<nav data-site-links="" aria-label="About this site" class="x"><a href="/about/">About</a><a href="/privacy/">Privacy</a></nav>'
+  const before = fingerprint(foot("Data from ECB", ""))
+  assert.equal(fingerprint(foot("Data from ECB", nav)), before)
+  assert.equal(fingerprint(foot("Data from ECB", nav.replace("About</a>", "Hakkında</a>"))), before)
+  assert.notEqual(fingerprint(foot("Data from the ECB", nav)), before)
+  assert.notEqual(fingerprint(foot("Data from ECB", nav.replace(' data-site-links=""', ""))), before)
+  assert.match(fs.readFileSync(new URL("../components/FooterSiteLinks.tsx", import.meta.url), "utf8"), /<nav data-site-links="" aria-label/) // first attribute, as matched
+})
+
 test("same content rebuilt → previous lastmod carried, not moved to today", () => {
   const prev = { "/usd-vs-try/": { fingerprint: "abc", lastmod: "2026-10-01" } }
   const { manifest, summary } = nextManifest(prev, { "/usd-vs-try/": "abc" }, "2026-10-22")

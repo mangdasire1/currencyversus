@@ -71,7 +71,7 @@ import path from "node:path"
 import { LOCALE_PAGES } from "../src/lib/i18n-pages.ts"
 import { woff2CodePoints } from "../src/lib/glyphs.ts"
 import { LOCALES } from "../src/lib/i18n.ts"
-import { TR_HOME, TR_PAGES, TR_PAIRS, trCrumbs } from "../src/lib/tr-pages.ts"
+import { TR_HOME, TR_PAGES, TR_PAIRS, TR_INFO_PAGES, trCrumbs } from "../src/lib/tr-pages.ts"
 import { trNumber } from "../src/lib/format-tr.ts"
 import { TR_PERIOD_SHORT, TR_SAVED_DATA } from "../src/lib/pilot-format-tr.ts"
 import { TR_CHART, TR_TWO_DATES, TR_DIRECTION, TR_METAL_CONVERTER } from "../src/lib/ui-tr.ts"
@@ -166,6 +166,50 @@ for (const [en, members] of sets) {
     const logo = header.match(/<a\b[^>]*>/)?.[0] ?? ""
     ok(logo.includes(`href="${HEADER[lang].home}"`) && logo.includes(`aria-label="${HEADER[lang].logo}"`), p, `logo ${logo} does not lead to ${HEADER[lang].home} named "${HEADER[lang].logo}"`)
   }
+}
+
+// ---------------------------------------------------------------------------
+// About and Privacy (task E1, Görev 3): two links in every page's footer, once,
+// in the page's language; Spanish, Portuguese and French lead to the English
+// pages and say so (words and hreflang); in no menu. Written out here, not imported.
+const SITE_LINKS = {
+  en: "About→/about/ Privacy→/privacy/",
+  tr: "Hakkında→/tr/hakkinda/ Gizlilik→/tr/gizlilik/",
+  es: "Acercade(eninglés)→/about/(en) Privacidad(eninglés)→/privacy/(en)",
+  pt: "Sobre(eminglês)→/about/(en) Privacidade(eminglês)→/privacy/(en)",
+  fr: "Àpropos(enanglais)→/about/(en) Confidentialité(enanglais)→/privacy/(en)",
+}
+{
+  let pages = 0
+  for (const f of fs.readdirSync(outDir, { recursive: true }).map(String).filter((f) => f.endsWith(".html"))) {
+    const h = fs.readFileSync(path.join(outDir, f), "utf8")
+    const lang = h.match(/^<!DOCTYPE html><html lang="([a-z]+)"/)?.[1]
+    if (!lang) continue // Next's internal _not-found shell
+    pages++
+    const page = "/" + f.split(path.sep).join("/").replace(/index\.html$/, "")
+    const navs = [...h.matchAll(/<nav data-site-links=""[\s\S]*?<\/nav>/g)].map((m) => m[0])
+    const footer = h.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? ""
+    ok(navs.length === 1 && footer.includes(navs[0]), page, `${navs.length} blocks of About and Privacy links, expected one in the footer`)
+    const links = [...(navs[0] ?? "").matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].map((m) => `${m[2].replace(/ /g, "")}→${m[1].match(/href="([^"]+)"/)?.[1]}${m[1].includes('hrefLang="en"') ? "(en)" : ""}`).join(" ")
+    ok(links === SITE_LINKS[lang], page, `footer links "${links}" ≠ "${SITE_LINKS[lang]}"`)
+    const header = h.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ""
+    if (!/^\/(about|privacy|tr\/hakkinda|tr\/gizlilik)\/$/.test(page)) ok(!/href="\/(about|privacy|tr\/hakkinda|tr\/gizlilik)\/"/.test(header), page, "About or Privacy in the header")
+  }
+  ok(pages >= 291, "every page", `${pages} pages read`)
+}
+// the new pages, as served: one H1, the address, no half sentence about an owner nobody named
+for (const [p, h1, words] of [
+  ["/about/", "About CurrencyVersus", ["contact@currencyversus.com", "github.com/mangdasire1/currencyversus", "It does not show live rates."]],
+  ["/privacy/", "Privacy", ["contact@currencyversus.com", "api.frankfurter.dev", "api.gold-api.com", "Cloudflare Web Analytics", "up to 10 hours", "up to 5 days", "up to 2.5 hours"]],
+  ["/tr/hakkinda/", "CurrencyVersus hakkında", ["contact@currencyversus.com", "github.com/mangdasire1/currencyversus", "Canlı kur göstermez."]],
+  ["/tr/gizlilik/", "Gizlilik", ["contact@currencyversus.com", "api.frankfurter.dev", "api.gold-api.com", "Cloudflare Web Analytics", "en fazla 10 saat", "en fazla 5 gün", "en fazla 2,5 saat"]],
+]) {
+  const h = html(p) ?? ""
+  const h1s = [...h.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => decode(m[1].replace(/<[^>]+>/g, "")))
+  ok(h1s.length === 1 && h1s[0] === h1, p, `H1 ${JSON.stringify(h1s)}`)
+  for (const w of words) ok(text(h).includes(w), p, `"${w}" missing`)
+  ok(!/\bnull\b|undefined|run by\s*\.|işleten:?\s*\./i.test(text(h)), p, "an empty owner sentence")
+  ok(h.includes('<!--email_off--><a href="mailto:contact@currencyversus.com"'), p, "the address without the comments that stop Cloudflare from rewriting it")
 }
 
 // ---------------------------------------------------------------------------
@@ -291,7 +335,7 @@ const TCMB_NOTE = "Vergi, muhasebe ve resmî işlemlerde geçerli kur çoğunluk
     ok(!/TCMB[^.]{0,60}\d+[.,]\d/.test(t), page, "a figure next to TCMB")
   }
 }
-for (const p of TR_PAIRS) {
+for (const p of [...TR_PAIRS, ...TR_INFO_PAGES]) {
   const tr = html(p.tr)
   const en = html(p.en)
   if (!tr || !en) continue // reported above

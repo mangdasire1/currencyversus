@@ -427,3 +427,8 @@ Alt texts of the images (`og:image:alt`):
    mention, with no tax named and no rate. Is it accurate and enough?
 8. **"comerciante de metais"** for "bullion dealer".
 9. **"Trilha de navegação"** as the screen-reader name of the breadcrumb.
+
+## Added on 2026-12-24 (task E1): footer links — not reviewed
+
+Two links in every Portuguese page's footer, to the English About and Privacy pages
+(no Portuguese version of those pages yet): “Sobre (em inglês)”, “Privacidade (em inglês)”; the list's name for screen readers: “Sobre este site”.

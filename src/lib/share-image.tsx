@@ -16,7 +16,7 @@ import { esMoney, esPairFormat } from "@/lib/format-es"
 import { computeConversion, isMetalCode } from "@/lib/conversion"
 import { pairSignificantDigits } from "@/lib/ecb"
 import { formatFxRate } from "@/lib/format"
-import { currencyCard, metalCard, trCurrencyCard, trGoldCard, trHomeCard, trMethodCard, OG_SIZE, OG_CHART_BOX } from "@/lib/og-card"
+import { currencyCard, metalCard, trCurrencyCard, trGoldCard, trHomeCard, trMethodCard, trAboutCard, trPrivacyCard, OG_SIZE, OG_CHART_BOX } from "@/lib/og-card"
 import { cmapCodePoints, missingGlyphs } from "@/lib/glyphs"
 import { formatSignificant } from "@/lib/metal-units"
 import { trMoney } from "@/lib/format-tr"
@@ -79,6 +79,8 @@ export async function shareImage(pair: string): Promise<ImageResponse> {
 export async function trCardFor(trPath: string): Promise<OgCard> {
   if (trPath === "/tr/") return trHomeCard()
   if (trPath === "/tr/yontem/") return trMethodCard()
+  if (trPath === "/tr/hakkinda/") return trAboutCard()
+  if (trPath === "/tr/gizlilik/") return trPrivacyCard()
   const yearly = yearlyPairByTrPath(trPath)
   if (yearly) return yearlyCardFor(yearly.base, yearly.target, "tr")
   if (trPath === "/tr/dolar-tl/" || trPath === "/tr/euro-tl/") {
