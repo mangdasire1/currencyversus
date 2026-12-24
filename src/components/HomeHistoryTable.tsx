@@ -12,6 +12,13 @@ import { tableComparisons } from "@/lib/pair-view"
 import type { PeriodHistory } from "@/lib/history"
 import type { HistoricalPoint, TimePeriod } from "@/lib/types"
 
+// A row on two lines where the table is narrower than its three columns: the
+// period, then its rate and its change.
+const STACKED_HEAD = "@max-[14rem]:sr-only"
+const STACKED_ROW = "@max-[14rem]:flex @max-[14rem]:flex-wrap @max-[14rem]:items-baseline @max-[14rem]:justify-between @max-[14rem]:gap-x-4 @max-[14rem]:py-2"
+const STACKED_PERIOD = "@max-[14rem]:w-full @max-[14rem]:p-0"
+const STACKED_CELL = "@max-[14rem]:p-0"
+
 interface HomeHistoryTableProps {
   base: string
   target: string
@@ -40,7 +47,7 @@ export function HomeHistoryTable({ base, target, rows, now, currentLabel, stale,
   const sig = pairSignificantDigits(base, target)
 
   return (
-    <div className="glass-card p-6 flex flex-col gap-4">
+    <div className="glass-card p-4 sm:p-6 flex flex-col gap-4">
       {/* the heading and the pair share a row where they fit (task D2b-3) */}
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h2 className="text-lg font-semibold text-white font-heading">
@@ -53,7 +60,7 @@ export function HomeHistoryTable({ base, target, rows, now, currentLabel, stale,
 
       <p className="text-sm text-slate-300 font-mono">
         Now: {currentLabel ?? "—"}
-        {now ? <span className="text-slate-500"> (ECB reference rate of {now.date})</span> : null}
+        {now ? <span className="text-slate-500"> (ECB reference rate of <span className="whitespace-nowrap">{now.date}</span>)</span> : null}
       </p>
       {unavailable && rows === null && <p className="text-sm text-amber-400">Historical rates unavailable right now</p>}
       {/* the rows below are saved ones: the request for newer ones failed */}
@@ -63,16 +70,19 @@ export function HomeHistoryTable({ base, target, rows, now, currentLabel, stale,
         </p>
       )}
 
-      <div className="overflow-x-auto">
+      {/* Below 640 px (task E1): Period, Then and Change; Low and High are in the tiles
+          under the chart. Where even those three do not fit side by side (enlarged
+          text), each period takes two lines. From 640 px all six columns. */}
+      <div className="@container relative overflow-x-auto">
         <table className="w-full text-sm">
-          <thead>
+          <thead className={STACKED_HEAD}>
             <tr className="text-slate-500 text-xs font-mono uppercase tracking-wider border-b border-white/5">
-              <th className="text-left py-2 pr-4">Period</th>
-              <th className="text-right py-2 px-4">Then</th>
-              <th className="text-right py-2 px-4">Change</th>
-              <th className="text-right py-2 px-4">Low</th>
-              <th className="text-right py-2 px-4">High</th>
-              <th className="text-right py-2 pl-4">Trend</th>
+              <th className="text-left py-2 pr-2 sm:pr-2 md:pr-4">Period</th>
+              <th className="text-right py-2 px-2 sm:px-2 md:px-4">Then</th>
+              <th className="text-right py-2 pl-2 sm:px-2 md:px-4">Change</th>
+              <th className="text-right py-2 px-2 md:px-4 max-sm:hidden">Low</th>
+              <th className="text-right py-2 px-2 md:px-4 max-sm:hidden">High</th>
+              <th className="text-right py-2 pl-2 md:pl-4 max-sm:hidden">Trend</th>
             </tr>
           </thead>
           <tbody>
@@ -92,16 +102,16 @@ export function HomeHistoryTable({ base, target, rows, now, currentLabel, stale,
                   </td>
                 </tr>
               ) : (
-                <tr key={c.period.key} className="border-b border-white/5 hover:bg-white/2 transition-colors">
-                  <td className="py-3 pr-4 text-slate-300 font-mono text-xs whitespace-nowrap">
+                <tr key={c.period.key} className={`border-b border-white/5 hover:bg-white/2 transition-colors ${STACKED_ROW}`}>
+                  <td className={`py-3 pr-2 sm:pr-2 md:pr-4 text-slate-300 font-mono text-xs whitespace-nowrap ${STACKED_PERIOD}`}>
                     {c.period.label}
                     {c.coverageStart && (
                       // The series does not reach back that far: say how far it goes.
-                      <div className="text-[10px] text-amber-400">data only from {c.coverageStart}</div>
+                      <div className="text-xs text-amber-400 max-sm:whitespace-normal">data only from <span className="whitespace-nowrap">{c.coverageStart}</span></div>
                     )}
                   </td>
                   <td
-                    className="py-3 px-4 text-right text-slate-400 font-mono text-xs"
+                    className={`py-3 px-2 sm:px-2 md:px-4 text-right text-slate-400 font-mono text-xs whitespace-nowrap ${STACKED_CELL}`}
                     title={[
                       c.historicalRate !== null ? `Rate ${c.historicalRate}` : null,
                       c.historicalDate && c.historicalDate !== c.requestedDate
@@ -110,22 +120,22 @@ export function HomeHistoryTable({ base, target, rows, now, currentLabel, stale,
                     ].filter(Boolean).join(" · ") || undefined}
                   >
                     {c.historicalRate !== null ? formatFxRate(c.historicalRate, sig) : "—"}
-                    {c.historicalDate && <div className="text-[10px] text-slate-600">{c.historicalDate}</div>}
+                    {c.historicalDate && <div className="text-xs text-slate-600">{c.historicalDate}</div>}
                   </td>
-                  <td className="py-3 px-4 text-right text-sm">
+                  <td className={`py-3 pl-2 sm:px-2 md:px-4 text-right text-sm ${STACKED_CELL}`}>
                     <Direction value={c.percentChange} />
                   </td>
                   {[c.low, c.high].map((point, i) => (
                     <td
                       key={i === 0 ? "low" : "high"}
-                      className="py-3 px-4 text-right text-slate-400 font-mono text-xs"
+                      className="py-3 px-2 md:px-4 text-right text-slate-400 font-mono text-xs whitespace-nowrap max-sm:hidden"
                       title={point ? `Daily ECB reference rate ${point.rate} on ${point.date}` : undefined}
                     >
                       {point ? formatFxRate(point.rate, sig) : "—"}
-                      {point && <div className="text-[10px] text-slate-600">{point.date}</div>}
+                      {point && <div className="text-xs text-slate-600">{point.date}</div>}
                     </td>
                   ))}
-                  <td className="py-3 pl-4">
+                  <td className="py-3 pl-2 md:pl-4 max-sm:hidden">
                     {/* Flex on the wrapper, not the <td>: a flex table cell breaks table layout. */}
                     <div className="flex justify-end">
                       <Sparkline
@@ -144,11 +154,12 @@ export function HomeHistoryTable({ base, target, rows, now, currentLabel, stale,
       </div>
 
       <p className="text-xs text-slate-600 font-mono">
-        Then, Low and High are daily ECB reference rates (one observation per business day, not
+        All rates here, each period{"'"}s low and high included, are daily ECB reference rates (one observation per business day, not
         intraday highs or lows); Then is the last business day on or before the start of the period.
-        Change runs from Then to the current rate above. Trend lines plot daily (1 month), weekly
-        (3 months–1 year) or monthly (3–10 years) observations, always keeping the first and last.
-        Missing days are left out, not estimated. Source: European Central Bank via Frankfurter API
+        Change runs from Then to the current rate above.
+        <span className="max-sm:hidden"> Trend lines plot daily (1 month), weekly (3 months–1 year) or monthly
+        (3–10 years) observations, always keeping the first and last.</span>
+        {" "}Missing days are left out, not estimated. Source: European Central Bank via Frankfurter API
       </p>
     </div>
   )

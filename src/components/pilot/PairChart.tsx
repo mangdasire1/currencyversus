@@ -9,6 +9,7 @@ import { formatFxRate } from "@/lib/format"
 import { pairSignificantDigits } from "@/lib/ecb"
 import { usedDayNote } from "@/lib/pilot-format"
 import type { ChartText } from "@/lib/ui-text"
+import { KeepDates } from "@/components/KeepDates"
 import { Direction } from "./Direction"
 import { PV, MONO, SANS } from "./palette"
 
@@ -23,6 +24,7 @@ interface PairChartProps {
   // set when the current rate is newer than the chart's last day and could
   // not be added to it (pair-view.ts): said under the plot
   lag?: { chartEnd: string; rateDate: string } | null
+  keepDates?: boolean // dates in the sentence under the chart stay on one line (the home page, task E1)
   text?: ChartText // a page in another language hands in its text (ui-text.ts); English by default
 }
 
@@ -38,6 +40,10 @@ const PERIOD_GRID = "repeat(auto-fit, minmax(max(4em, calc((100% - 3 * 0.25rem) 
 // text-xl where it fits; smaller only when the card is narrower than the figure
 // (15% of the card's width), never below 20 px, the size at 100% text (task D2b-3)
 const STAT_FIGURE = "text-[length:max(20px,min(1.25rem,15cqi))] leading-[1.4]"
+// keepDates (the home page): a date is never split; where its box is narrower than
+// it (enlarged text) it gets smaller, never below 12 px, text-xs at 100% text
+const TILE_DATE = "text-[length:max(12px,min(0.75rem,16cqi))] leading-[1.3334] whitespace-nowrap"
+const END_DATE = "text-[length:max(12px,min(0.75rem,7cqi))] leading-[1.3334] whitespace-nowrap"
 const EN_TABS_ONE_ROW = "sm:@min-[23rem]:flex sm:@min-[23rem]:w-max sm:@min-[23rem]:gap-1.5"
 // The selected tab's mark besides its fill: an underline under its label.
 const SELECTED_MARK = { textDecorationLine: "underline", textDecorationThickness: "2px", textUnderlineOffset: "4px" } as const
@@ -56,7 +62,7 @@ const SELECTED_MARK = { textDecorationLine: "underline", textDecorationThickness
 // a label may wrap, but no tab overlaps another. From 640 px, one row. The
 // selected tab is marked by its fill and also by an underline, so colour is
 // not the only sign.
-export function PairChart({ base, target, periods, selected, onSelect, lag, text: t }: PairChartProps) {
+export function PairChart({ base, target, periods, selected, onSelect, lag, keepDates = false, text: t }: PairChartProps) {
   const id = useId()
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const period = periods.find((p) => p.key === selected) ?? periods[periods.length - 1]
@@ -158,8 +164,8 @@ export function PairChart({ base, target, periods, selected, onSelect, lag, text
         </div>
         {/* the two dates share a row where they fit and stack where they do not (task D2b-3) */}
         <div className="mt-3 flex flex-wrap justify-between gap-x-4 text-xs" style={{ ...MONO, color: PV.faint }}>
-          <span>{day(first?.date) ?? "—"}</span>
-          <span className="ml-auto">{day(last?.date) ?? "—"}</span>
+          <span className={keepDates ? END_DATE : undefined}>{day(first?.date) ?? "—"}</span>
+          <span className={keepDates ? `ml-auto ${END_DATE}` : "ml-auto"}>{day(last?.date) ?? "—"}</span>
         </div>
         {lag && (
           <p role="note" className="mt-2 text-xs" style={{ ...MONO, color: PV.up }}>
@@ -191,14 +197,14 @@ export function PairChart({ base, target, periods, selected, onSelect, lag, text
           <div key={label} className="@container rounded-xl p-4" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
             <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>{label}</p>
             <p className={`mt-1 ${STAT_FIGURE}`} style={{ ...MONO, color: PV.text }}>{point ? fmt(point.rate) : "—"}</p>
-            <p className="mt-1 text-xs" style={{ ...MONO, color: PV.dim }}>{day(point?.date) ?? ""}</p>
+            <p className={keepDates ? `mt-1 ${TILE_DATE}` : "mt-1 text-xs"} style={{ ...MONO, color: PV.dim }}>{day(point?.date) ?? ""}</p>
           </div>
         ))}
       </div>
 
       <p className="text-sm" style={{ color: PV.dim }}>
-        {(t ? t.observation : observationSentence)(period)}
-        {shiftNote && <> {shiftNote}</>}
+        {keepDates ? <KeepDates text={observationSentence(period)} /> : (t ? t.observation : observationSentence)(period)}
+        {shiftNote && <> {keepDates ? <KeepDates text={shiftNote} /> : shiftNote}</>}
       </p>
     </section>
   )

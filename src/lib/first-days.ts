@@ -24,8 +24,11 @@
 
 import { ECB_FIRST_DAY, CURRENCY_FIRST_DAY, pairFirstDay, seriesSpans } from "./yearly.ts"
 import type { DailyEuroRates, SpanRange } from "./yearly.ts"
+import { pairFirstDayOf } from "./pair-first-day-of.ts"
+import type { FirstDays } from "./pair-first-day-of.ts"
 
-export type FirstDays = Record<string, string>
+export { pairFirstDayOf }
+export type { FirstDays }
 
 // The environment variable the build workers read (next.config.ts sets it).
 export const FIRST_DAYS_ENV = "CV_CURRENCY_FIRST_DAYS"
@@ -52,14 +55,6 @@ export function currencyFirstDays(euro: DailyEuroRates, codes: readonly string[]
     }
   }
   return out
-}
-
-// A pair's first publication day: the later of its two currencies' first days.
-export function pairFirstDayOf(days: FirstDays, base: string, target: string): string | null {
-  const a = days[base]
-  const b = days[target]
-  if (!a || !b) return null
-  return a > b ? a : b
 }
 
 // Every pair whose first day by the rule above is not the first day the

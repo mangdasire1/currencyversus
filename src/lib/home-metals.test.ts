@@ -106,8 +106,7 @@ test("home copy names all four metals (no gold-and-silver-only wording on the ho
   for (const [where, text] of [["HomeClient.tsx", home], ["layout.tsx description", layoutDescription]] as const) {
     assert.doesNotMatch(text, /gold and silver prices|\(Gold, Silver\)/i, where)
   }
-  assert.equal((home.match(/[Gg]old, silver, platinum and palladium prices/g) ?? []).length, 3)
-  assert.match(home, /precious metals \(Gold, Silver, Platinum, Palladium\)/)
+  assert.equal((home.match(/[Gg]old, silver, platinum and palladium prices/g) ?? []).length, 2) // under the heading and in "What is CurrencyVersus?" (task E1)
   assert.match(layoutDescription, /plus gold, silver, platinum and palladium prices\./)
 })
 

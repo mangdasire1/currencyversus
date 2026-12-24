@@ -14,7 +14,7 @@ const code = (s: string) => s.replace(/^\s*\/\/.*$/gm, "") // without line comme
 test("shared components: English by default, another language only with its text handed in", () => {
   for (const [f, sig] of [
     ["components/pilot/PairChart.tsx", /text: t \}: PairChartProps/],
-    ["components/pilot/TwoDatesTool.tsx", /text: t,\n\}: TwoDatesToolProps/],
+    ["components/pilot/TwoDatesTool.tsx", /text: t,\n  onOtherPage = false,\n\}: TwoDatesToolProps/],
     ["components/pilot/Direction.tsx", /text \}: \{ value: number \| null; className\?: string; text\?: DirectionText \}/],
     ["components/MetalUnitConverter.tsx", /text: t, initialUnit = DEFAULT_WEIGHT_UNIT, resultNote \}/],
   ] as const) {

@@ -172,7 +172,7 @@ export function CurrencyConverter({
         <div className="text-sm text-slate-400 font-mono">{rateLine}</div>
         <DataFreshness conv={conv} onRefresh={base !== target ? conv.refresh : undefined} refreshing={conv.refreshing} />
         {base !== target && (
-          <p className="text-[11px] text-slate-600 font-body mt-1">
+          <p className="text-xs text-slate-600 mt-1">
             Mid-market reference value. Bank buy/sell spreads and fees are not included.
           </p>
         )}

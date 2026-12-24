@@ -130,7 +130,7 @@ export function CurrencySelect({ value, onChange, label, includeMetals = false, 
                   {includeMetals && (
                     <Combobox.GroupLabel
                       className={cn(
-                        "px-3 py-1.5 text-[10px] font-mono uppercase tracking-widest text-slate-600",
+                        "px-3 py-1.5 text-xs font-mono uppercase tracking-widest text-slate-600",
                         group.value === "Commodities" && "border-t border-white/5 mt-1 pt-2"
                       )}
                     >

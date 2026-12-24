@@ -1,4 +1,4 @@
-import { getBuildTimeMetalPrice, getInitialRateData, getBuildTimePairData } from "@/lib/build-data"
+import { getBuildTimeMetalPrice, getInitialRateData, getBuildTimePairData, getBuildTimeFirstDays } from "@/lib/build-data"
 import { HomeClient } from "./HomeClient"
 import { alternatesFor, languageLinksFor } from "@/lib/i18n-pages"
 import type { Metadata } from "next"
@@ -43,6 +43,8 @@ export default async function Page() {
       initialRate={rateData?.rate ?? null}
       initialDate={rateData?.date ?? null}
       initialView={view}
+      firstDays={getBuildTimeFirstDays()}
+      builtAt={new Date().toISOString()}
       languageLinks={languageLinksFor("/")}
     />
   )

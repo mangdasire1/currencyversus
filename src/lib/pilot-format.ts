@@ -72,11 +72,18 @@ export interface TwoDatesPoint {
   value: number // amount × that day's rate
 }
 
+function sentenceMoney(n: number, code: string): string {
+  const d = CURRENCY_MAP[code]?.decimals ?? 2
+  return n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })
+}
+
+// The home page's first sentence (task E1, Görev 2): the same two values as
+// twoDatesSentence gives for 100 units on the same two days.
+export function thenNowSentence(base: string, target: string, then: { date: string; rate: number }, now: { date: string; rate: number }): string {
+  return `100 ${base} was worth ${sentenceMoney(100 * then.rate, target)} ${target} on ${then.date}. On ${now.date} it was worth ${sentenceMoney(100 * now.rate, target)} ${target}.`
+}
+
 export function twoDatesSentence(amount: number, base: string, target: string, first: TwoDatesPoint, second: TwoDatesPoint): string {
-  const money = (n: number, code: string) => {
-    const d = CURRENCY_MAP[code]?.decimals ?? 2
-    return n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })
-  }
   const amountText = amount.toLocaleString("en-US", { maximumFractionDigits: CURRENCY_MAP[base]?.decimals ?? 2 })
-  return `${amountText} ${base} was worth ${money(first.value, target)} ${target} on ${first.date} and ${money(second.value, target)} ${target} on ${second.date} (ECB reference rates).`
+  return `${amountText} ${base} was worth ${sentenceMoney(first.value, target)} ${target} on ${first.date} and ${sentenceMoney(second.value, target)} ${target} on ${second.date} (ECB reference rates).`
 }

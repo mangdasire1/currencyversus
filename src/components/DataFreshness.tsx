@@ -1,4 +1,5 @@
 import { RefreshCw } from "lucide-react"
+import { KeepDates } from "./KeepDates"
 import type { ConversionResult } from "@/lib/conversion"
 import { formatUtcTime } from "@/lib/utils"
 import { formatAge } from "@/lib/format"
@@ -53,7 +54,9 @@ export function DataFreshness({ conv, onRefresh, refreshing = false }: DataFresh
         </span>
       )}
       {lines.map((l) => (
-        <span key={l}>{l}</span>
+        // Only the exchange rate's line: lastmod.ts recognises the other lines by
+        // their exact words, time included.
+        <span key={l}>{l.startsWith("Exchange rate") ? <KeepDates text={l} /> : l}</span>
       ))}
     </div>
   )

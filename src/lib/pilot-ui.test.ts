@@ -87,7 +87,10 @@ test("home table: no repeated Now column; the current rate is stated once above 
   assert.equal((t.match(/Now: \{currentLabel/g) ?? []).length, 1)
   assert.match(t, /<Direction value=\{c\.percentChange\} \/>/)
   assert.match(read("components/Sparkline.tsx"), /sparklineIsUp\(data\) \? PV\.up : PV\.down/)
-  assert.match(t, /<div className="overflow-x-auto">/) // the table scrolls sideways on phones, not squeezed
+  // on phones three columns, nothing to scroll for (task E1); Low, High and Trend from 640 px
+  assert.deepEqual([...t.matchAll(/<th className="[^"]*max-sm:hidden[^"]*">([^<]+)<\/th>/g)].map((m) => m[1]), ["Low", "High", "Trend"])
+  assert.equal((t.match(/<td className="[^"]*max-sm:hidden"/g) ?? []).length, 1)
+  assert.match(t, /className="py-3 px-2 md:px-4 text-right text-slate-400 font-mono text-xs whitespace-nowrap max-sm:hidden"/)
 })
 
 test("direction colours: up/down are the amber/teal tokens and the arrows are ▲/▼", () => {

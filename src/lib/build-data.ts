@@ -244,9 +244,15 @@ function fullEuroSeries(): Promise<DailyEuroRates> {
 // stops rather than publish an open date range.
 let firstDaysMemo: FirstDays | null = null
 
-export async function getBuildTimeFirstDay(base: string, target: string): Promise<string> {
+// Every currency's first day, for the home page: its two-dates tool works for
+// whichever pair is selected (task E1, Görev 2).
+export function getBuildTimeFirstDays(): FirstDays {
   firstDaysMemo ??= readFirstDays(process.env.CV_CURRENCY_FIRST_DAYS, ALL_CODES, process.env.CV_FIRST_DAYS_OWNER, process.pid, process.ppid)
-  const day = pairFirstDayOf(firstDaysMemo, base, target)
+  return firstDaysMemo
+}
+
+export async function getBuildTimeFirstDay(base: string, target: string): Promise<string> {
+  const day = pairFirstDayOf(getBuildTimeFirstDays(), base, target)
   if (!day) throw new Error(`[build-data] first day: no ECB rates for ${base}/${target}`)
   return day
 }

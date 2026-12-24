@@ -48,7 +48,7 @@ test("D2b-3: the change, high and low figures shrink only when their card is nar
 })
 
 test("D2b-3: the chart's two dates share a row where they fit and stack where they do not, the last one on the right", () => {
-  assert.match(chart, /<div className="mt-3 flex flex-wrap justify-between gap-x-4 text-xs"[^>]*>\s*<span>\{day\(first\?\.date\)[^\n]*\n\s*<span className="ml-auto">\{day\(last\?\.date\)/)
+  assert.match(chart, /<div className="mt-3 flex flex-wrap justify-between gap-x-4 text-xs"[^>]*>\s*<span className=\{keepDates \? END_DATE : undefined\}>\{day\(first\?\.date\)[^\n]*\n\s*<span className=\{keepDates \? `ml-auto \$\{END_DATE\}` : "ml-auto"\}>\{day\(last\?\.date\)/)
 })
 
 test("D2b-3: the gold/silver ratio fits its card, and its three tiles stack where three in a row would not hold their figures", () => {
@@ -75,14 +75,14 @@ test("D2b-3: the home metal cards: name and unit, price and \"/ oz\" stack when 
 })
 
 test("D2b-3: the home headings: their longest word fits rather than breaks, never below the size at 100% text; the history table's heading row", () => {
-  const h1 = home.match(/<div className="@container">\s*<h1 className="([^"]+)">\s*Currency\{" "\}/)
+  const h1 = home.match(/<div className="@container">\s*<h1 className="([^"]+)">\s*Compare exchange rates, <span/)
   assert.ok(h1, "the h1 and its column as container")
   const [base, md] = h1![1].split(" md:")
   for (const [cls, rem] of [[base, 1.875], [md, 2.25]] as const) {
     const f = fluid(cls)
     assert.equal(f.rem, rem, "text-3xl / md:text-4xl where they fit")
     assert.equal(f.floor, rem * 16)
-    assert.ok(f.cqi <= 100 / 5.74, "\"Comparison\" (5.74 em) fits the column")
+    assert.ok(f.cqi <= 100 / 4.72, "\"exchange\" (4.72 em) fits the column")
   }
   assert.match(h1![1], /\bbreak-words\b/, "a last resort")
   const h2 = home.match(/<div className="@container glass-card p-6 md:p-8 flex flex-col gap-4">[\s\S]*?<h2 className="([^"]+)">\s*What is Currency<wbr \/>Versus\?/)

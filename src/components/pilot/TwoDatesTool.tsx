@@ -10,8 +10,14 @@ import type { LinkDates } from "@/lib/share-state"
 import { CURRENCY_MAP } from "@/lib/currencies"
 import type { HistoricalPoint } from "@/lib/types"
 import type { ParsedAmount, TwoDatesText } from "@/lib/ui-text"
+import { KeepDates } from "@/components/KeepDates"
 import { AmountReadout } from "./AmountRead"
 import { PV, MONO, SANS } from "./palette"
+
+// onOtherPage: a day or an amount wider than its box (enlarged text) gets smaller,
+// never below its size at 100% text (12 / 24 px), rather than split
+const BOX_DAY = "text-[length:max(12px,min(0.75rem,12cqi))] leading-[1.3334] uppercase tracking-widest"
+const BOX_FIGURE = "mt-1 text-[length:max(24px,min(1.5rem,18cqi))] leading-[1.3334] break-words"
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
@@ -50,6 +56,11 @@ interface TwoDatesToolProps {
   // A page in another language hands in its text, figures and amount input
   // ("1.000,5") (ui-text.ts); the arithmetic and the fetches are the same.
   text?: TwoDatesText
+  // The tool stands on another page than its link's (the home page, task E1):
+  // "Share" leaves the address bar alone — it would name a page that is not the
+  // one shown — and a failed copy shows the link itself. Dates in the sentence
+  // and the figures are never split.
+  onOtherPage?: boolean
 }
 
 interface Loaded {
@@ -108,6 +119,7 @@ export function TwoDatesTool({
   currentDate,
   builtAt,
   text: t,
+  onOtherPage = false,
 }: TwoDatesToolProps) {
   const id = useId()
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle")
@@ -161,7 +173,7 @@ export function TwoDatesTool({
   // is written here and only here: while the view is edited it stays in
   // memory (replaceState: no new history entry).
   async function share() {
-    window.history.replaceState(window.history.state, "", sharePath)
+    if (!onOtherPage) window.history.replaceState(window.history.state, "", sharePath)
     const url = `${window.location.origin}${sharePath}`
     try {
       await navigator.clipboard.writeText(url)
@@ -185,6 +197,8 @@ export function TwoDatesTool({
   const firstIsLinkDefault = linkDates !== null && !linkDates.from && date === defaultRequested
   const secondIsLinkDefault = linkDates !== null && !linkDates.to && secondDate === null
   const defaultLabel = t ? t.defaultDate : "Default (moves with today)"
+
+  const secondLabel = secondDate === null ? `Today${currentDate ? ` (ECB ${currentDate})` : ""}` : `On ${second.used ? second.used.date : secondDate}`
 
   const inputStyle = { ...MONO, background: PV.raised, border: `1px solid ${PV.border}`, color: PV.text, colorScheme: "dark" as const }
 
@@ -288,33 +302,33 @@ export function TwoDatesTool({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" aria-live="polite">
-        <div className="rounded-xl p-4 min-w-0" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
-          <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>
-            {t ? t.onDay(day(first.used ? first.used.date : date)) : <>On {first.used ? first.used.date : date}</>}
+        <div className={onOtherPage ? "@container rounded-xl p-4 min-w-0" : "rounded-xl p-4 min-w-0"} style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
+          <p className={onOtherPage ? BOX_DAY : "text-xs uppercase tracking-widest"} style={{ color: PV.faint }}>
+            {t ? t.onDay(day(first.used ? first.used.date : date)) : onOtherPage ? <KeepDates text={`On ${first.used ? first.used.date : date}`} /> : <>On {first.used ? first.used.date : date}</>}
           </p>
-          <p className="mt-1 text-2xl break-words" style={{ ...MONO, color: PV.text }}>
+          <p className={onOtherPage ? BOX_FIGURE : "mt-1 text-2xl break-words"} style={{ ...MONO, color: PV.text }}>
             {first.loading ? "…" : firstValue !== null ? money(firstValue) : "—"}
           </p>
         </div>
-        <div className="rounded-xl p-4 min-w-0" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
-          <p className="text-xs uppercase tracking-widest" style={{ color: PV.faint }}>
+        <div className={onOtherPage ? "@container rounded-xl p-4 min-w-0" : "rounded-xl p-4 min-w-0"} style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
+          <p className={onOtherPage ? BOX_DAY : "text-xs uppercase tracking-widest"} style={{ color: PV.faint }}>
             {t
               ? secondDate === null ? t.today(currentDate ? day(currentDate) : null) : t.onDay(day(second.used ? second.used.date : secondDate))
-              : secondDate === null ? `Today${currentDate ? ` (ECB ${currentDate})` : ""}` : `On ${second.used ? second.used.date : secondDate}`}
+              : onOtherPage ? <KeepDates text={secondLabel} /> : secondLabel}
           </p>
-          <p className="mt-1 text-2xl break-words" style={{ ...MONO, color: PV.text }}>
+          <p className={onOtherPage ? BOX_FIGURE : "mt-1 text-2xl break-words"} style={{ ...MONO, color: PV.text }}>
             {second.loading ? "…" : secondValue !== null ? money(secondValue) : "—"}
           </p>
         </div>
       </div>
 
-      {notes.map((n) => <p key={n} className="text-sm" style={{ color: PV.dim }}>{n}</p>)}
+      {notes.map((n) => <p key={n} className="text-sm" style={{ color: PV.dim }}>{onOtherPage ? <KeepDates text={n} /> : n}</p>)}
       {first.error && <p role="alert" className="text-sm" style={{ color: PV.up }}>{first.error}</p>}
       {second.error && <p role="alert" className="text-sm" style={{ color: PV.up }}>{second.error}</p>}
 
       {sentence && (
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl p-4" style={{ background: PV.surface, border: `1px solid ${PV.border}` }}>
-          <p className="text-sm flex-1 min-w-0 break-words" style={{ color: PV.text }}>{sentence}</p>
+          <p className="text-sm flex-1 min-w-0 break-words" style={{ color: PV.text }}>{onOtherPage ? <KeepDates text={sentence} /> : sentence}</p>
           <button
             type="button"
             onClick={copy}
@@ -349,13 +363,13 @@ export function TwoDatesTool({
         >
           {t ? t.share : "Share this comparison"}
         </button>
-        <span role="status" className="text-xs" style={{ color: PV.dim }}>
+        <span role="status" className={onOtherPage ? "text-xs min-w-0 break-words" : "text-xs"} style={{ color: PV.dim }}>
           {shareState === "copied"
             ? shareFixesDates(sharePath.slice(sharePath.indexOf("?") + 1 || sharePath.length))
               ? t ? t.linkCopiedFixed : "Link copied. Both dates are fixed in it."
               : t ? t.linkCopiedToday : "Link copied. It carries no dates: it opens with the page's default dates, which move with today."
             : shareState === "failed"
-              ? t ? t.shareFailed : "Could not copy; the link is in the address bar."
+              ? t ? t.shareFailed : onOtherPage ? `Could not copy. The link: ${window.location.origin}${sharePath}` : "Could not copy; the link is in the address bar."
               : ""}
         </span>
       </div>
