@@ -11,3 +11,5 @@ export const CONTACT_EMAIL = "contact@currencyversus.com"
 
 export const REPO_URL = "https://github.com/mangdasire1/currencyversus"
 export const ISSUES_URL = `${REPO_URL}/issues`
+// GitHub's private report form (Private vulnerability reporting is on): only the owner sees it
+export const ADVISORY_URL = `${REPO_URL}/security/advisories/new`

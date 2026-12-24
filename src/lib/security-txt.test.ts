@@ -8,19 +8,34 @@ import { securityTxt, SECURITY_EXPIRES_DAYS } from "./security-txt.ts"
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
 
-test("security.txt: RFC 9116 required fields, https contact, no e-mail address", () => {
+test("security.txt: RFC 9116 required fields; the private report form first, then the site's address, never the public issues", () => {
   const now = new Date("2026-11-16T05:00:00Z")
   const text = securityTxt(now)
   console.log(text.trim().split("\n").map((l) => `    ${l}`).join("\n"))
   const fields = Object.fromEntries(text.trim().split("\n").map((l) => [l.slice(0, l.indexOf(":")), l.slice(l.indexOf(":") + 2)]))
-  assert.equal(fields.Contact, "https://github.com/mangdasire1/currencyversus/issues")
+  assert.deepEqual(text.split("\n").filter((l) => l.startsWith("Contact:")), [
+    "Contact: https://github.com/mangdasire1/currencyversus/security/advisories/new",
+    "Contact: mailto:contact@currencyversus.com",
+  ])
+  assert.doesNotMatch(text, /\/issues/)
   assert.equal(fields.Canonical, "https://currencyversus.com/.well-known/security.txt")
-  // no e-mail anywhere: the owner has not approved publishing one
-  assert.doesNotMatch(text, /mailto:|@/)
   // Expires: a valid date in the future, less than a year ahead
   assert.match(fields.Expires, /^\d{4}-\d{2}-\d{2}T00:00:00Z$/)
   const days = (Date.parse(fields.Expires) - now.getTime()) / 86_400_000
   assert.ok(days > SECURITY_EXPIRES_DAYS - 1 && days <= SECURITY_EXPIRES_DAYS && days < 365, `${days} days`)
+})
+
+test("method pages: an error can be reported without a GitHub account, by e-mail", () => {
+  for (const [p, title] of [["(en)/method", 'title="Report an error"'], ["(tr)/tr/yontem", 'title="Hata bildirimi"']]) {
+    const page = fs.readFileSync(path.join(ROOT, "src", "app", ...p.split("/"), "page.tsx"), "utf8")
+    const section = page.slice(page.indexOf(title))
+    assert.ok(section.indexOf("ISSUES_URL") > 0 && section.includes("<ContactEmail />"), p)
+    assert.match(page, /import \{ ISSUES_URL \} from "@\/lib\/site-owner"/)
+  }
+})
+
+test("public/ holds only files the site uses", () => {
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, "public")).filter((f) => f.endsWith(".svg")), [])
 })
 
 test("security.txt is written by the build, so its Expires date cannot run out unnoticed", () => {

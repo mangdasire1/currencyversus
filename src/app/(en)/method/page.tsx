@@ -6,13 +6,13 @@ import Link from "next/link"
 import { CHART_PERIODS } from "@/lib/history"
 import type { ChartSampling } from "@/lib/history"
 import { GRAMS_PER_TROY_OUNCE, GRAMS_PER_AVOIRDUPOIS_OUNCE } from "@/lib/metal-units"
+import { ContactEmail } from "@/components/InfoText"
+import { ISSUES_URL } from "@/lib/site-owner"
 import { PV, MONO, SANS } from "@/components/pilot/palette"
 
 // Method page (Phase 8): what the site already does, in one place. No new
 // figures or rankings: every number below is a definition or comes from the
 // code it describes (CHART_PERIODS, the unit constants).
-
-const ISSUES_URL = "https://github.com/mangdasire1/currencyversus/issues"
 
 export const metadata: Metadata = {
   title: "Method — Where the Rates and Prices Come From | CurrencyVersus",
@@ -166,7 +166,7 @@ export default function MethodPage() {
 
         <Section id="report" title="Report an error">
           <p>
-            If a figure looks wrong, please open an issue at{" "}
+            If a figure looks wrong, please write to <ContactEmail /> or, if you have a GitHub account, open an issue at{" "}
             <a href={ISSUES_URL} className="underline underline-offset-4 [overflow-wrap:anywhere]" style={{ color: PV.accentText }}>
               github.com/mangdasire1/currencyversus/issues
             </a>

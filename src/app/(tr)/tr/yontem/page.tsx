@@ -7,6 +7,8 @@ import type { ChartSampling } from "@/lib/history"
 import { GRAMS_PER_TROY_OUNCE, GRAMS_PER_AVOIRDUPOIS_OUNCE } from "@/lib/metal-units"
 import { trNumber, trDateLong } from "@/lib/format-tr"
 import { TR_PERIOD_SHORT } from "@/lib/pilot-format-tr"
+import { ContactEmail } from "@/components/InfoText"
+import { ISSUES_URL } from "@/lib/site-owner"
 import { PV, MONO, SANS } from "@/components/pilot/palette"
 
 // Turkish counterpart of /method/ (task C3): the same facts in Turkish, plus a
@@ -17,7 +19,6 @@ const PATH = "/tr/yontem/"
 const TITLE = "Yöntem: kurlar ve fiyatlar nereden geliyor | CurrencyVersus"
 const DESCRIPTION =
   "CurrencyVersus'taki döviz kurlarının (ECB referans kurları, çapraz kurlar) ve altın fiyatlarının (spot fiyat, troy ons) kaynağı ve hesaplanışı; banka kuru ve kuyumcu fiyatı neden farklı; hata bildirimi."
-const ISSUES_URL = "https://github.com/mangdasire1/currencyversus/issues"
 const FIRST_ECB_RATE = "1999-01-04"
 
 // title, description, canonical + hreflang, and the page's Turkish share image
@@ -161,7 +162,7 @@ export default function Page() {
 
       <Section id="hata" title="Hata bildirimi">
         <p>
-          Bir rakam yanlış görünüyorsa lütfen{" "}
+          Bir rakam yanlış görünüyorsa lütfen <ContactEmail /> adresine yazın ya da GitHub hesabınız varsa{" "}
           <a href={ISSUES_URL} className="underline underline-offset-4 [overflow-wrap:anywhere]" style={link}>
             github.com/mangdasire1/currencyversus/issues
           </a>{" "}
