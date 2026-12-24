@@ -29,7 +29,9 @@ export type Manifest = Record<string, ManifestEntry>
 //   - the metal provider's "last update" time (gold-api moves it on each poll
 //     even when the price is unchanged, e.g. at weekends) — in the price line
 //     and in the "Provider update" card of the metal pages; on the Turkish
-//     gold pages, "Fiyat zamanı (sağlayıcının bildirdiği): 21.11.2026 14:55 UTC";
+//     gold pages, "Fiyat zamanı (sağlayıcının bildirdiği): 21.11.2026 14:55 UTC",
+//     and the same line on the Spanish, Portuguese and French home and gold
+//     pages (measured 2026-12-20: those six moved with the price unchanged);
 //   - the build time the new pair layout shows as "Last checked: … (when this
 //     page was built)".
 // Measured 2026-11-08: with only these left in, two builds of the same data
@@ -40,6 +42,8 @@ export type Manifest = Record<string, ManifestEntry>
 // C1 ek-1). It repeats the menu row's links and adds one word ("Menu"); counted,
 // it moved every page's date at once with no new content on any of them.
 const NARROW_MENU = /<details class="min-\[\d+px\]:hidden">[\s\S]*?<\/details>/g
+const PROVIDER_TIME_ES_PT_FR =
+  /(Hora del precio \(según el proveedor\)|Horário do preço \(informado pelo fornecedor\)|Heure du cours \(indiquée par le fournisseur\))\s*:\s*\d{2}\/\d{2}\/\d{4} \d{2}:\d{2} UTC/g
 export function visibleContent(html: string): string {
   return html
     .replace(NARROW_MENU, " ")
@@ -54,6 +58,7 @@ export function visibleContent(html: string): string {
     .replace(/silver: \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/g, "silver:")
     .replace(/Provider update\s*\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/g, "Provider update")
     .replace(/Fiyat zamanı \(sağlayıcının bildirdiği\):\s*\d{2}\.\d{2}\.\d{4} \d{2}:\d{2} UTC/g, "Fiyat zamanı (sağlayıcının bildirdiği):")
+    .replace(PROVIDER_TIME_ES_PT_FR, "$1:")
     .replace(/Last checked: \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC \(when this page was built\)/g, "Last checked (when this page was built)")
     .replace(/\s+/g, " ")
     .trim()

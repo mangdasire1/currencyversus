@@ -1,5 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
+import fs from "node:fs"
 import { fingerprint, visibleContent, nextManifest, sitemapXml, isManifest } from "./lastmod.ts"
 
 const page = (rate: string, ecbDate: string, providerTime = "2026-10-22 13:05 UTC") =>
@@ -102,4 +103,32 @@ test("C1 ek-1: the narrow-screen menu button is not content — a page with it h
   assert.notEqual(fingerprint(page(menu(430) + row, "1 USD = 0.93424 EUR")), fingerprint(before))
   const lang = `<details><summary>Language EN</summary><ul><li><a href="/tr/">Türkçe</a></li></ul></details>`
   assert.match(visibleContent(page(menu(430) + row + lang, "x")), /Currencies Language EN Türkçe x/)
+})
+
+// Spanish, Portuguese and French home and gold pages: the line is read from the
+// component, so a reworded label fails here instead of moving lastmod again.
+test("fingerprint: Spanish, Portuguese and French provider time ignored; price, label and other times caught", () => {
+  for (const [file, price, moved] of [
+    ["es/EsGoldPage.tsx", "3.657,75 USD", "3.657,76 USD"],
+    ["es/EsHomeList.tsx", "3.657,75 USD", "3.657,76 USD"],
+    ["pt/PtGoldPage.tsx", "R$ 667,45", "R$ 667,46"],
+    ["pt/PtHomeList.tsx", "R$ 667,45", "R$ 667,46"],
+    ["fr/FrGoldPage.tsx", "3 417,2 €", "3 417,3 €"],
+    ["fr/FrHomeList.tsx", "3 417,2 €", "3 417,3 €"],
+  ]) {
+    const source = fs.readFileSync(new URL(`../components/${file}`, import.meta.url), "utf8")
+    const label = source.match(/(Hora del precio|Horário do preço|Heure du cours)[^\n]*?(?=\{(?:es|pt|fr)UtcTime\()/)?.[0].replace(/\{"(\s)"\}/g, "<!-- -->$1<!-- -->")
+    assert.ok(label, `${file}: no provider time line`)
+    const page = (p: string, time: string, l = label) => `<body><p>${p}</p><p>${l}<!-- -->${time}<!-- --> · gold-api.com</p></body>`
+    const base = fingerprint(page(price, "20/12/2026 16:27 UTC"))
+    assert.equal(fingerprint(page(price, "20/12/2026 17:44 UTC")), base, `${file}: a new poll time`)
+    assert.equal(fingerprint(page(price, "21/12/2026 06:05 UTC")), base, `${file}: a new poll day`)
+    assert.notEqual(fingerprint(page(moved, "20/12/2026 16:27 UTC")), base, `${file}: the price moved`)
+    // every such line of a page, not only the first
+    const twice = (time: string) => fingerprint(page(price, time) + page(price, time))
+    assert.equal(twice("20/12/2026 17:44 UTC"), twice("20/12/2026 16:27 UTC"), `${file}: two lines`)
+    // the label itself stays in the text, and so does a time that is not the provider's
+    assert.match(visibleContent(page(price, "20/12/2026 16:27 UTC")), /\((según el proveedor|informado pelo fornecedor|indiquée par le fournisseur)\): · gold-api\.com/, file)
+    assert.match(visibleContent("<p>UTC: 20/12/2026 16:27 UTC</p>"), /16:27 UTC/)
+  }
 })
