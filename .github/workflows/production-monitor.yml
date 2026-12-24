@@ -13,7 +13,7 @@ name: Production freshness monitor
 # crawl the old page.
 on:
   schedule:
-    - cron: "0 18 * * *" # daily, after the 16:30 UTC weekday rebuild has had time to deploy
+    - cron: "0 18 * * *" # daily, after the last weekday rebuild check (17:20 UTC, workers/daily-rebuild/) has had time to deploy
   workflow_dispatch:
     inputs:
       indexnow_dry_run:

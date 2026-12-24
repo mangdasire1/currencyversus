@@ -1,12 +1,22 @@
 name: Daily rebuild trigger
+# Backup of the Cloudflare Worker in workers/daily-rebuild/ (task E1, Görev 1).
+# GitHub started this job 4 to 7 hours late (measured 2026-12-16 to 2026-12-23),
+# so the Worker does the daily work; this run makes the same check with the same
+# code and calls the deploy hook only when the live site is still behind.
+#
+# Started by hand ("Run workflow"), it always calls the hook, without the check.
 on:
   schedule:
-    - cron: "30 16 * * 1-5" # ECB rates publish ~16:00 CET; trigger at 16:30 UTC on weekdays
+    - cron: "30 16 * * 1-5" # weekdays; the ECB publishes ~16:00 Frankfurt time
   workflow_dispatch:
+
+permissions: {}
 
 jobs:
   trigger:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # the checkout below; nothing else
     steps:
       - name: Check secret is set
         run: |
@@ -17,7 +27,19 @@ jobs:
         env:
           DEPLOY_HOOK_URL: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
 
-      - name: Trigger Cloudflare Pages deploy hook
-        run: curl --fail --silent --show-error --retry 3 -X POST "$DEPLOY_HOOK_URL"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: github.event_name == 'schedule'
+        with:
+          persist-credentials: false
+
+      - name: Call the deploy hook if the ECB has published a newer day
+        if: github.event_name == 'schedule'
+        run: node scripts/daily-rebuild.mjs
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
+
+      - name: Call the deploy hook (started by hand)
+        if: github.event_name == 'workflow_dispatch'
+        run: curl --fail --silent --show-error --output /dev/null --retry 3 -X POST "$DEPLOY_HOOK_URL"
         env:
           DEPLOY_HOOK_URL: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}

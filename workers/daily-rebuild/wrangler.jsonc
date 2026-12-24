@@ -1,0 +1,17 @@
+{
+  // Setup, step by step: docs/worker-kurulum.md
+  // The secret DEPLOY_HOOK_URL is set in the Cloudflare dashboard, never here.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "currencyversus-daily-rebuild",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  // Not reachable from the internet: no routes, no workers.dev address, no
+  // preview addresses, and the code has no `fetch` handler.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Weekdays 14:20, 15:20, 16:20 and 17:20 UTC. The ECB publishes around 16:00
+  // Frankfurt time: 14:00 UTC in summer, 15:00 UTC in winter. Day names, not
+  // numbers: Cloudflare counts 1 as Sunday.
+  "triggers": { "crons": ["20 14-17 * * MON-FRI"] },
+  "observability": { "enabled": true }
+}
